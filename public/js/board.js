@@ -1,6 +1,7 @@
 // Construit l'île d'un plateau : relief autour du chemin, cases, végétation, comète.
 import * as THREE from 'three';
 import { buildMap } from '/shared/maps.js';
+import { buildShibuya } from './brume/shibuya.js';
 import { SPACES, PLACES } from '/shared/content.js';
 import { buildBrume } from './brume/board.js';
 import { buildCarte, carteReady } from './brume/carte.js';
@@ -65,7 +66,7 @@ const PLANTS = {
 };
 
 export function buildBoard(id, renderer) {
-  const map = buildMap(id); if (map.scene === 'brume') return carteReady() ? buildCarte(map, renderer) : buildBrume(map);
+  const map = buildMap(id); if (map.scene === 'shibuya') return buildShibuya(map, renderer); if (map.scene === 'brume') return carteReady() ? buildCarte(map, renderer) : buildBrume(map);
   const { nodes, theme } = map, root = new THREE.Group(), rand = seeded(id);
   const segs = nodes.flatMap((a) => a.next.map((b) => [a.x, a.z, nodes[b].x, nodes[b].z]));
   const pathDist = (x, z) => {

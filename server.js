@@ -26,7 +26,7 @@ const DIRS = {
   '/shared/': 'shared', '/three/': 'node_modules/three/build', '/addons/': 'node_modules/three/examples/jsm',
   '/fonts/': 'node_modules/@fontsource', '/': 'public',
 };
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.json': 'application/json', '.bin': 'application/octet-stream', '.mp3': 'audio/mpeg' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.json': 'application/json', '.bin': 'application/octet-stream', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
 
 // Fichiers compressés une seule fois, puis gardés en mémoire tant qu'ils ne changent pas.
 const PACK = { br: (b) => promisify(zlib.brotliCompress)(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6, [zlib.constants.BROTLI_PARAM_LGWIN]: 22 } }), gzip: (b) => promisify(zlib.gzip)(b, { level: 6 }) }, packed = new Map();
@@ -43,9 +43,9 @@ const server = http.createServer(async (req, res) => {
     const base = path.join(ROOT, DIRS[prefix]), file = path.join(base, url.slice(prefix.length));
     const type = MIME[path.extname(file)];
     if (!file.startsWith(base + path.sep) || !type) throw new Error('refusé');
-    const info = await stat(file), tag = `"${info.size.toString(36)}-${Math.round(info.mtimeMs).toString(36)}"`, head = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: tag, Vary: 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff' };
+    const info = await stat(file), tag = `"${info.size.toString(36)}-${Math.round(info.mtimeMs).toString(36)}"`, head = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: tag, Vary: 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff', 'X-Taille': info.size };
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
-    const ok = String(req.headers['accept-encoding'] || ''), enc = /\.(js|css|html|svg|json|bin)$/.test(file) ? ['br', 'gzip'].find((e) => ok.includes(e)) : null;
+    const ok = String(req.headers['accept-encoding'] || ''), enc = /\.(js|css|html|svg|json|bin|glb)$/.test(file) ? ['br', 'gzip'].find((e) => ok.includes(e)) : null;
     const body = enc ? await encoded(file, tag, enc) : await readFile(file);
     res.writeHead(200, enc ? { ...head, 'Content-Encoding': enc } : head); res.end(body);
   } catch { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Introuvable'); }

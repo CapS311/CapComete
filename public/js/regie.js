@@ -56,8 +56,11 @@ export class Regie {
   fait(pid, g) { this.gestes.set(pid, { t0: performance.now(), ...g }); }
   place(pid) { return this.world.people.get(pid)?.h.root.position ?? V(); }
 
+  // Direction de départ des gros plans : le sud, sauf si le plateau en donne une pour chaque case.
+  base(node, d) { const b = this.world.board; return b.plans?.[d]?.[b.nodes[node].point][0] ?? 0; }
   // Angle d'où l'on voit bien une case : la caméra tourne de a × de à a × vers ; on garde le premier côté où rien ne la gêne. Retenu pour chaque case.
   angle(node, d, h, prefere, de = 1.5, vers = 0.55) {
+    const fait = this.world.board.plans?.[d]; if (fait) return fait[this.world.board.nodes[node].point][1];
     const cle = `${this.world.board.map.id}:${node}:${d}`; if (this.rayons.has(cle)) return this.rayons.get(cle); const n = this.world.board.nodes[node], tete = V(n.x, n.y + 1.7, n.z), ray = this.ray ??= new THREE.Raycaster();
     const objets = []; this.world.board.root.traverse((o) => { if (o.isMesh && o.visible) objets.push(o); }); let bon = prefere, moins = 99;
     for (const a of [prefere, -prefere, prefere * 0.3, -prefere * 0.3, prefere * 1.7, -prefere * 1.7]) {
@@ -112,7 +115,7 @@ export class Regie {
       [1.47, () => { const at = this.place(pid).clone(); this.sfx('pose2'); this.onde(at.clone().setY(at.y + 0.1), 2.6, c); w.burst(at.clone().setY(at.y + 0.1), c, 12, 0.7); this.confettis(at.clone().setY(at.y + 1.6), 34, 0.8, [c, '#ffffff', '#ffce3a']); }],
       [D - 0.75, () => this.ecran.tourSort()],
     ], cadre: (t, look, eye) => {
-      const at = this.place(pid), g = this.gestes.get(pid) ? p.haut || 0 : 0, sol = at.y - g, b = mix(a * 1.5, a * 0.55, doux(0.5, 2.6, t)), d = mix(6.4, 5.2, doux(0.6, 2, t)), pres = V(at.x + sin(b) * d, sol + 3.1 - doux(0.8, 2.2, t) * 0.5, at.z + cos(b) * d), vise = V(at.x, sol + 1.15 + g * 0.45, at.z);
+      const at = this.place(pid), g = this.gestes.get(pid) ? p.haut || 0 : 0, sol = at.y - g, b = this.base(n, 5.2) + mix(a * 1.5, a * 0.55, doux(0.5, 2.6, t)), d = mix(6.4, 5.2, doux(0.6, 2, t)), pres = V(at.x + sin(b) * d, sol + 3.1 - doux(0.8, 2.2, t) * 0.5, at.z + cos(b) * d), vise = V(at.x, sol + 1.15 + g * 0.45, at.z);
       const k = doux(0, 0.85, t), r = doux(D - 0.95, D, t), v = this.entre(this.eye0, pres, k); v.y += sin(k * PI) * min(7, this.eye0.distanceTo(pres) * 0.16); return [v.lerp(eye, r), this.entre(this.look0, vise, k).lerp(look, r)];
     } });
   }
@@ -131,7 +134,7 @@ export class Regie {
       const but = bras(), k = doux(0, 1.28, t), r = (1 - k) * 1.5; T.position.copy(depart ?? but).lerp(but, k); T.position.x += sin(t * 9) * r; T.position.z += cos(t * 9) * r; T.position.y += t > 1.28 ? sin(t * 5) * 0.08 : 0; T.scale.setScalar(t < 1.28 ? 1 : 1 + 0.12 * elastique(t - 1.28)); T.userData.core.rotation.y += dt * (t < 1.28 ? 12 : 3.4);
       if (t < 1.28) this.trainee(T.position, 2); this.halo.visible = t > 1.28 && !sort; this.halo.position.copy(T.position); this.halo.scale.setScalar(7.5 * elastique(max(0, t - 1.28))); this.halo.material.rotation = t * 0.7;
     }, cadre: (t, look, eye) => {
-      const at = this.place(pid), sol = at.y - (p.haut || 0), b = mix(a * 1.7, a * 0.2, doux(0.4, D - 0.8, t)), d = mix(8, 6.8, doux(0.9, 1.5, t)), pres = V(at.x + sin(b) * d, sol + mix(4.2, 2.9, doux(0.2, 1.4, t)), at.z + cos(b) * d), vise = V(at.x, sol + mix(2.7, 2.15, doux(0.6, 1.4, t)), at.z), k = doux(0, 0.7, t), r = doux(D - 0.7, D, t);
+      const at = this.place(pid), sol = at.y - (p.haut || 0), b = this.base(p.node, 6.8) + mix(a * 1.7, a * 0.2, doux(0.4, D - 0.8, t)), d = mix(8, 6.8, doux(0.9, 1.5, t)), pres = V(at.x + sin(b) * d, sol + mix(4.2, 2.9, doux(0.2, 1.4, t)), at.z + cos(b) * d), vise = V(at.x, sol + mix(2.7, 2.15, doux(0.6, 1.4, t)), at.z), k = doux(0, 0.7, t), r = doux(D - 0.7, D, t);
       return [this.entre(this.eye0, pres, k).lerp(eye, r), this.entre(this.look0, vise, k).lerp(look, r)];
     } });
   }
@@ -157,7 +160,7 @@ export class Regie {
       else { const u = t - t1; P.copy(sol).lerp(B, elastique(max(0, u - 0.12) * 0.75)); for (const r of ['y', 'z']) { C.rotation[r] = Math.atan2(sin(C.rotation[r]), cos(C.rotation[r])) * exp(-dt * 6); } const e = exp(-u * 5) * cos(u * 16) * 0.5; const z = 2.1 - 1.1 * doux(0, 0.8, u); C.scale.set(z + e, z - e, z + e); const o = this.colonne; o.visible = u < 1.5; o.position.set(sol.x, sol.y + 11, sol.z); const k = 1 - doux(0.2, 1.5, u); o.scale.set(1.15 * k, 22, 1.15 * k); }
       avant.copy(P); C.position.copy(P); suivi.lerp(P, 1 - exp(-dt * 9)); this.halo.visible = t > t0 && t < t1; this.halo.position.copy(P); this.halo.scale.setScalar(6); this.halo.material.rotation = t * 1.6;
     }, cadre: (t, look, eye) => {
-      const u = doux(t0 - 0.2, t1 - 0.25, t), b = mix(a, a * 0.2, doux(t1, D, t)), but = V(n.x + sin(b) * 9.5, n.y + 5.6, n.z + cos(b) * 9.5), pres = envol ? V(m.x, m.y + 6.2, m.z + 10.5) : chute ? V(n.x * 0.5, 23, n.z + 30) : V(m.x, m.y + 5.2, m.z + 12), k = doux(0, 0.7, t), r = doux(D - 0.7, D, t);
+      const u = doux(t0 - 0.2, t1 - 0.25, t), b = this.base(node, 9.5) + mix(a, a * 0.2, doux(t1, D, t)), but = V(n.x + sin(b) * 9.5, n.y + 5.6, n.z + cos(b) * 9.5), pres = envol ? V(m.x + sin(m.azimut ?? 0) * 10.5, m.y + 6.2, m.z + cos(m.azimut ?? 0) * 10.5) : chute ? V(n.x * 0.5, w.board.salon ? 32 : 23, n.z + 30) : V(m.x + sin(m.azimut ?? 0) * 12, m.y + 5.2, m.z + cos(m.azimut ?? 0) * 12), k = doux(0, 0.7, t), r = doux(D - 0.7, D, t);
       const v = this.entre(this.entre(this.eye0, pres, k), but, u); v.y += sin(u * PI) * min(13, loin * 0.17); const vise = t < t1 ? suivi.clone().lerp(V(n.x, n.y + 1.5, n.z), doux(t1 - 0.7, t1, t) * 0.7) : this.entre(suivi, V(n.x, n.y + 2.1, n.z), 0.75); return [v.lerp(eye, r), this.entre(this.look0, vise, k).lerp(look, r)];
     } });
   }
@@ -173,7 +176,7 @@ export class Regie {
       [o - 0.05, () => { this.ecran.carteSort(); this.sfx('rideau'); }],
       [o + 0.05, () => this.ecran.ouvrir(0.65)],
     ], cadre: (t, look, eye) => {
-      if (ferme) return null; const k = doux(0, 1.9, t), c = w.board.brume ? V(2, 0, 2) : V(0, 0, 0), l = this.look0.clone().lerp(c, k * 0.55), b = mix(0, 0.5, k); return [this.entre(this.eye0, V(l.x + sin(b) * 26, 25, l.z + cos(b) * 26), k), l];
+      if (ferme) return null; const k = doux(0, 1.9, t), c = w.board.centre ?? (w.board.brume ? V(2, 0, 2) : V(0, 0, 0)), l = this.look0.clone().lerp(c, k * 0.55), b = mix(0, 0.5, k); return [this.entre(this.eye0, V(l.x + sin(b) * 26, w.board.centre ? 34 : 25, l.z + cos(b) * 26), k), l];
     } });
   }
 

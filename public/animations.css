@@ -60,3 +60,11 @@
 @media (prefers-reduced-motion: reduce) { .soleil, #regie .titre-scene.geant strong { animation: none; } }
 /* Le nom du gagnant passe seul : les titres propres aux mini-jeux et la bannière se taisent. */
 .gagne-la #tags ~ div:not(#regie) > :is(.titre, .mot, .dit, .pop), .gagne-la #banner { visibility: hidden; }
+
+/* Chargement d'un grand décor pendant que le salon ou la partie continue */
+.arrive { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 30; padding: 8px 20px; border-radius: 20px; background: rgba(24, 22, 56, .92); color: #fff6e2; font: 18px "Lilita One", sans-serif; pointer-events: none; }
+.arrive[hidden] { display: none; }
+
+/* Compteur d'images par seconde (F3) */
+.compteur { position: fixed; left: 8px; bottom: 8px; z-index: 40; padding: 4px 10px; border-radius: 10px; background: rgba(10, 9, 32, .8); color: #fff; font: 12px/1.35 monospace; white-space: pre; pointer-events: none; }
+.compteur[hidden] { display: none; }

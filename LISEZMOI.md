@@ -42,6 +42,13 @@ La carte et les personnages sont sculptés avec Blender 4.5, à partir de script
 - `public/js/mapview.js` : carte vue du ciel
 - `public/pate.css` : style des menus, panneaux et choix (chargé après `style.css`, retirer sa ligne dans `index.html` pour revenir à l'ancien habillage) ; `blender/icones.py` : icônes, rangées dans `public/icones` ; `public/js/icones.js` : symbole vers image
 
+## Shibuya
+Grand plateau de 107 cases, toujours de nuit, à choisir dans le salon.
+- `blender/shibuya/convertir.mjs` : part de la ville exportée de Blender (.glb entier, non fusionné) et fabrique `public/brume3d/shibuya.glb` (24 Mo) et `shared/shibuya.js` (cases, lampes, caméra). À relancer après chaque nouvel export ; la commande est en haut du fichier.
+- `public/js/brume/shibuya.js` : chargement, regroupement des objets, lampes, cases, et immeubles qui s'effacent devant le joueur.
+- `shared/maps.js` : chemins, types de cases et lieux.
+- `F3` (ou `?images` dans l'adresse) : images par seconde et carte graphique.
+
 Party game de plateau original, de 2 à 8 joueurs, sur le même écran ou en ligne.
 
 ## Jouer
