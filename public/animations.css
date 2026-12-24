@@ -1,0 +1,62 @@
+/* Scènes animées : bandeau du joueur, titres, carte du mini-jeu, entrée, décompte, gagnants, rideau. Textes et rideau : js/regie-ecran.js. */
+#rideau, #regie { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; } #rideau { z-index: 3; visibility: hidden; } #rideau.la { visibility: visible; } #regie { z-index: 4; }
+.annonce #ui, .annonce #banner { visibility: hidden; }
+#regie strong, #regie h1, .contre, .genre { font-family: "Lilita One", Nunito, sans-serif; font-weight: 400; line-height: 1.02; }
+#regie strong, #regie h1 { color: #fffaf0; -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill; text-shadow: 0 8px 0 var(--ink); display: block; }
+.lettres .mot { display: inline-block; white-space: nowrap; } .lettres i { font-style: normal; display: inline-block; animation: lettre .5s cubic-bezier(.2, 1.7, .4, 1) both; }
+@keyframes lettre { from { transform: translateY(-.9em) rotate(-24deg) scale(.3); opacity: 0; } 35% { opacity: 1; } }
+#passer { position: fixed; z-index: 5; left: 50%; bottom: 7px; transform: translate(-50%, 60px); transition: transform .3s; pointer-events: none; background: rgba(59, 47, 122, .82); color: #fff; font-size: 14px; border-radius: 999px; padding: 6px 17px 8px; } #passer.la { transform: translate(-50%, 0); }
+
+/* Titres au-dessus du plateau */
+.titre-scene { position: absolute; left: 0; right: 0; top: 13%; text-align: center; padding: 0 5vw; } .titre-scene strong { font-size: clamp(32px, 5.2vw, 72px); }
+.titre-scene em { display: inline-block; font-style: normal; background: var(--violet); color: #fff; border-radius: 999px; padding: 7px 22px 9px; margin-top: 16px; font-size: 18px; box-shadow: inset 0 3px 4px rgba(255, 255, 255, .25), 0 4px 0 #5641ab; animation: monte .4s .5s cubic-bezier(.2, 1.6, .5, 1) both; }
+#ui .turns { transition: opacity .25s; } .titre-la #ui .turns { opacity: 0; } .titre-la #notes { visibility: hidden; } .titre-scene.or { top: auto; bottom: 11%; } #regie .titre-scene.or strong { color: var(--gold); } .titre-scene.geant { top: 26%; } #regie .titre-scene.geant strong { font-size: clamp(56px, 11vw, 160px); color: var(--gold); -webkit-text-stroke-width: 18px; animation: balance .5s .5s ease-in-out infinite alternate; }
+.titre-scene.tampon { top: 32%; } #regie .titre-scene.tampon strong { font-size: clamp(56px, 10vw, 150px); -webkit-text-stroke-width: 18px; animation: tampon .42s cubic-bezier(.3, 1.5, .5, 1) both; } .tampon .lettres i { animation: none; }
+.titre-scene.sort { animation: envole .35s ease-in both; }
+@keyframes monte { from { transform: translateY(26px) scale(.7); opacity: 0; } } @keyframes balance { from { transform: rotate(-1.6deg) scale(1); } to { transform: rotate(1.6deg) scale(1.04); } } @keyframes tampon { from { transform: scale(2.6) rotate(-9deg); opacity: 0; } 60% { transform: scale(.92) rotate(-4deg); opacity: 1; } to { transform: scale(1) rotate(-4deg); } } @keyframes envole { to { transform: translateY(-40px) scale(.85); opacity: 0; } }
+
+/* Joueur suivant */
+.bandeau { position: absolute; left: 0; right: 0; bottom: 8%; height: 172px; }
+.bandeau .ruban { position: absolute; inset: 14px -4vw; background: var(--c); transform: rotate(-1.6deg); box-shadow: inset 0 9px 9px rgba(255, 255, 255, .4), inset 0 -12px 12px rgba(80, 40, 130, .2), 0 0 0 7px #fffaf0, 0 12px 0 5px color-mix(in srgb, var(--c) 60%, #3b2f7a), 0 26px 30px rgba(30, 20, 70, .3); animation: glisse .55s cubic-bezier(.2, 1.15, .4, 1) both; }
+.bandeau .portrait { position: absolute; left: 15%; top: -26px; animation: jaillit .6s .22s cubic-bezier(.2, 1.7, .4, 1) both; } .bandeau .tete { width: 190px; height: 190px; margin: 0; box-shadow: 0 0 0 7px #fffaf0, 0 0 0 13px var(--c), 0 14px 0 8px color-mix(in srgb, var(--c) 60%, #3b2f7a); }
+.bandeau .dit { position: absolute; left: calc(15% + 226px); top: 36px; } .bandeau small { color: #fff; font: 900 20px Nunito; text-shadow: 0 2px 0 color-mix(in srgb, var(--c) 45%, #3b2f7a); display: block; animation: monte .35s .3s both; } #regie .bandeau strong { font-size: 58px; -webkit-text-stroke-width: 11px; text-shadow: 0 6px 0 var(--ink); white-space: nowrap; }
+.chiffres { position: absolute; left: calc(100% + 34px); top: 30px; display: flex; gap: 10px; } .chiffres span { display: flex; align-items: center; gap: 7px; background: #fffaf0; color: var(--ink); border-radius: 999px; padding: 6px 17px 8px; font: 400 24px "Lilita One"; white-space: nowrap; box-shadow: inset 0 -4px 5px rgba(150, 110, 200, .18), 0 4px 0 rgba(59, 47, 122, .35); animation: monte .4s .55s cubic-bezier(.2, 1.6, .5, 1) both; } .chiffres span:nth-child(2) { animation-delay: .65s; } .chiffres span:nth-child(3) { animation-delay: .75s; } .chiffres span:nth-child(4) { animation-delay: .85s; }
+.bandeau.sort { animation: part .4s ease-in both; }
+@keyframes glisse { from { transform: translateX(-110%) rotate(-1.6deg); } } @keyframes jaillit { from { transform: translateY(130px) scale(.2) rotate(-40deg); opacity: 0; } } @keyframes part { to { transform: translateX(110%); } }
+.filante { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; }
+
+/* Carte du mini-jeu, devant le rideau fermé */
+.carte-jeu { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; } .carte-jeu .pile { position: relative; text-align: center; padding: 0 4vw; display: grid; gap: 22px; justify-items: center; }
+.soleil { position: absolute; left: 50%; top: 50%; width: 170vmax; height: 170vmax; margin: -85vmax; background: repeating-conic-gradient(rgba(255, 255, 255, .13) 0 10deg, transparent 10deg 20deg); border-radius: 50%; animation: tourne 26s linear infinite; }
+.carte-jeu .genre { background: var(--gold); color: var(--ink); font-size: 24px; border-radius: 999px; padding: 9px 28px 12px; box-shadow: var(--boule), 0 6px 0 #e0952a; animation: monte .4s cubic-bezier(.2, 1.6, .5, 1) both; } #regie .carte-jeu h1 { font-size: clamp(44px, 8.4vw, 118px); -webkit-text-stroke-width: 16px; max-width: 92vw; }
+.troupe { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; } .gens { display: grid; justify-items: center; gap: 4px; width: 104px; animation: jaillit .5s cubic-bezier(.2, 1.7, .4, 1) both; } .gens .tete { width: 82px; height: 82px; margin: 7px; box-shadow: 0 0 0 5px #fffaf0, 0 0 0 9px var(--c), 0 9px 0 5px rgba(59, 47, 122, .5); } .gens b { font: 900 16px Nunito; color: #fff; text-shadow: 0 2px 0 var(--ink); max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.camps { display: flex; align-items: center; justify-content: center; gap: 22px; } .camp { background: var(--c); border-radius: 38px; padding: 12px 20px 14px; box-shadow: var(--boule), 0 0 0 5px #fffaf0, 0 9px 0 4px rgba(59, 47, 122, .4); max-width: 41vw; animation: arrive .5s .4s cubic-bezier(.2, 1.3, .4, 1) both; } .camp:first-child { --d: -60vw; } .camp:last-child { --d: 60vw; }
+.contre { font-size: 58px; color: var(--gold); -webkit-text-stroke: 11px var(--ink); paint-order: stroke fill; animation: tampon .4s .95s both; } .duel .gens { width: 180px; } .duel .tete { width: 150px; height: 150px; } .duel .gens b { max-width: 180px; font-size: 22px; }
+.carte-jeu.sort .pile { animation: envole .28s ease-in both; } .carte-jeu.sort .soleil { opacity: 0; transition: opacity .2s; }
+@keyframes tourne { to { transform: rotate(1turn); } } @keyframes arrive { from { transform: translateX(var(--d)); } }
+
+/* Entrée des joueurs, puis décompte */
+.entree .barre { position: absolute; left: 0; right: 0; height: 9%; background: var(--ink); animation: bh .4s ease-out both; } .entree .haut { top: 0; } .entree .bas { bottom: 0; animation-name: bb; } .entree > .troupe, .entree > .camps { position: absolute; left: 0; right: 0; bottom: 4%; padding: 0 2vw; } .entree .camp { padding: 6px 14px 8px; animation-delay: .1s; } .entree .contre { animation-delay: .5s; }
+.entree.sort .haut { transform: translateY(-100%); transition: transform .4s ease-in; animation: none; } .entree.sort .bas { transform: translateY(100%); transition: transform .4s ease-in; animation: none; } .entree.sort > .troupe, .entree.sort > .camps { transform: translateY(240px); transition: transform .4s ease-in; }
+@keyframes bh { from { transform: translateY(-100%); } } @keyframes bb { from { transform: translateY(100%); } }
+.compte { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 14vh; } .compte > * { grid-area: 1 / 1; } #regie .compte strong { font-size: clamp(120px, 24vw, 330px); color: var(--gold); -webkit-text-stroke-width: 24px; animation: frappe .5s cubic-bezier(.2, 1.6, .4, 1) both; } #regie .compte.go strong { font-size: clamp(110px, 20vw, 280px); color: #7dff9b; }
+.compte i { width: 34vmin; height: 34vmin; border-radius: 50%; border: 18px solid #fffaf0; animation: onde .65s ease-out both; } .compte.sort strong { transform: scale(.4); opacity: 0; transition: all .2s ease-in; animation: none; }
+@keyframes frappe { from { transform: scale(2.4) rotate(12deg); opacity: 0; } } @keyframes onde { from { transform: scale(.3); opacity: .95; } to { transform: scale(2.5); opacity: 0; } }
+
+/* Gagnants */
+.gagnants { position: absolute; left: 0; right: 0; top: 7%; display: grid; justify-items: center; gap: 12px; text-align: center; padding: 0 4vw; } .gagnants > .soleil { width: 62vmin; height: 62vmin; margin: 0; left: 50%; top: 80px; translate: -50% -50%; background: repeating-conic-gradient(color-mix(in srgb, var(--c) 55%, transparent) 0 10deg, transparent 10deg 20deg); -webkit-mask: radial-gradient(closest-side, #000 25%, transparent); mask: radial-gradient(closest-side, #000 25%, transparent); }
+.gagnants .troupe { position: relative; } .gens.grand { width: 140px; } .gens.grand .tete { width: 116px; height: 116px; } .gens.grand b { display: none; } #regie .gagnants strong { position: relative; font-size: clamp(34px, 5.6vw, 80px); color: var(--c); -webkit-text-stroke-width: 14px; } .gagnants.sort { animation: envole .3s ease-in both; }
+
+/* Panneau d'entraînement et résultats */
+.entrainement .panel { animation: entre .5s cubic-bezier(.2, 1.2, .4, 1) both; animation-delay: var(--d, -9s); } @keyframes entre { from { transform: translateX(110%); } }
+.resultats { animation: tombe .5s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: var(--d, 0s); } .resultats li { animation: rang .45s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: var(--d, 0s); } .resultats li .gain { display: inline-block; animation: gain .5s cubic-bezier(.2, 1.9, .4, 1) both; animation-delay: var(--e, 0s); }
+@keyframes tombe { from { transform: translateY(-60vh) rotate(-4deg); } } @keyframes rang { from { transform: translateX(70px); opacity: 0; } } @keyframes gain { from { transform: scale(0) rotate(-30deg); } 60% { transform: scale(1.5); } }
+
+@media (max-width: 1150px) { #regie .bandeau strong { font-size: 44px; } .bandeau .dit { top: 46px; } .chiffres { left: 0; top: 82px; gap: 6px; } .chiffres span { font-size: 17px; padding: 3px 12px 5px; } }
+@media (max-width: 900px), (max-height: 560px) {
+  .bandeau { height: 96px; bottom: 5%; } .bandeau .portrait { left: 4%; top: -14px; } .bandeau .tete { width: 112px; height: 112px; } .bandeau .dit { left: calc(4% + 140px); top: 18px; } .bandeau small { font-size: 14px; } #regie .bandeau strong { font-size: 34px; -webkit-text-stroke-width: 8px; } .chiffres { top: 58px; }
+  .gens { width: 66px; } .gens .tete { width: 48px; height: 48px; } .gens b { font-size: 12px; max-width: 66px; } .troupe { gap: 6px; } .camps { gap: 10px; } .contre { font-size: 34px; } .gens.grand { width: 84px; } .gens.grand .tete { width: 68px; height: 68px; } .duel .gens { width: 110px; } .duel .tete { width: 86px; height: 86px; }
+}
+@media (prefers-reduced-motion: reduce) { .soleil, #regie .titre-scene.geant strong { animation: none; } }
+/* Le nom du gagnant passe seul : les titres propres aux mini-jeux et la bannière se taisent. */
+.gagne-la #tags ~ div:not(#regie) > :is(.titre, .mot, .dit, .pop), .gagne-la #banner { visibility: hidden; }

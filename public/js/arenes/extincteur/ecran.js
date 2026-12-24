@@ -1,0 +1,30 @@
+// Affichage d'Extincteur Express : distance, vitesse, rebonds, ordre des vols et titres.
+const CSS = `
+#ext { position: fixed; inset: 0; overflow: hidden; pointer-events: none; font-family: "Lilita One", sans-serif; color: #fffaf0; }
+#ext .titre { position: absolute; left: 0; right: 0; top: 15vh; text-align: center; font-size: clamp(34px, 6.4vw, 100px); line-height: 1; -webkit-text-stroke: 14px #2a1f55; paint-order: stroke fill; } #ext .titre small { display: block; font-size: .42em; margin-top: 12px; -webkit-text-stroke-width: 9px; color: #ffe07a; } #ext .titre.pop { animation: ext-pop .4s cubic-bezier(.3, 1.9, .5, 1); } #ext .titre.pied { top: auto; bottom: 11vh; }
+@keyframes ext-pop { from { transform: scale(1.8); opacity: 0; } }
+#ext .vol { position: absolute; right: 2.4vw; bottom: 9.5vh; text-align: right; transition: opacity .25s; } #ext .vol.non { opacity: 0; }
+#ext .metres { font-size: clamp(48px, 8.4vw, 132px); line-height: .9; font-variant-numeric: tabular-nums; -webkit-text-stroke: 14px #2a1f55; paint-order: stroke fill; } #ext .metres i { font-style: normal; font-size: .45em; margin-left: .1em; }
+#ext .but { display: inline-block; margin-top: 10px; padding: 5px 18px 7px; border-radius: 20px; background: rgba(43, 31, 85, .85); font-size: clamp(16px, 1.7vw, 24px); } #ext .but.fait { background: #2fb56a; }
+#ext .jauges { position: absolute; left: 2.4vw; bottom: 3vh; display: flex; gap: 12px; align-items: flex-end; transition: opacity .25s; } #ext .jauges.non { opacity: 0; }
+#ext .vit { width: clamp(170px, 20vw, 300px); height: 30px; border-radius: 18px; border: 5px solid #fff6e6; background: rgba(43, 31, 85, .85); overflow: hidden; } #ext .vit b { display: block; height: 100%; width: 0; border-radius: 12px; background: linear-gradient(90deg, #4fd0ff, #ffd23f 60%, #ff5a4a); }
+#ext .bouffee { padding: 7px 18px 9px; border-radius: 20px; background: #fff6e6; color: #3b2f7a; border: 5px solid #5cc9f0; font-size: 20px; transition: .2s; } #ext .bouffee.vide { opacity: .4; border-color: #a9a3c4; }
+#ext .mot { position: absolute; left: 50%; top: 34vh; transform: translateX(-50%); font-size: clamp(30px, 5vw, 78px); white-space: nowrap; -webkit-text-stroke: 12px #2a1f55; paint-order: stroke fill; animation: ext-mot .85s forwards; }
+@keyframes ext-mot { 0% { transform: translate(-50%, 20px) scale(.4) rotate(-5deg); } 16% { transform: translate(-50%, 0) scale(1.2) rotate(-3deg); } 28% { transform: translate(-50%, 0) scale(1) rotate(-3deg); } 75% { opacity: 1; } 100% { transform: translate(-50%, -46px) rotate(-3deg); opacity: 0; } }
+#ext .ordre { position: absolute; left: 2.4vw; top: 2.4vh; display: flex; flex-direction: column; gap: 5px; font-size: clamp(14px, 1.35vw, 20px); transition: opacity .25s; } #ext .ordre.non { opacity: 0; } #ext .ordre div { display: flex; align-items: center; gap: 9px; padding: 3px 14px 4px 5px; border-radius: 18px; background: rgba(43, 31, 85, .72); } #ext .ordre i { width: 22px; height: 22px; border-radius: 50%; background: var(--c); border: 3px solid #fff6e6; } #ext .ordre .la { background: #ffc93a; color: #3b2f7a; } #ext .ordre b { margin-left: auto; font-weight: 400; padding-left: 12px; }
+#ext .flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+@media (max-width: 700px) { #ext .titre { -webkit-text-stroke-width: 9px; } #ext .bouffee { font-size: 14px; } #ext .metres { -webkit-text-stroke-width: 9px; } }`;
+
+export function ecran() {
+  document.getElementById('ext')?.remove(); if (!document.getElementById('ext-style')) { const s = document.createElement('style'); s.id = 'ext-style'; s.textContent = CSS; document.head.append(s); }
+  const el = (c, p, h = '') => { const d = document.createElement('div'); d.className = c; d.innerHTML = h; p.append(d); return d; }, base = document.createElement('div'); base.id = 'ext'; document.getElementById('tags').after(base);
+  const flash = el('flash', base), titre = el('titre', base), vol = el('vol non', base, '<div class="metres"><span>0</span><i>m</i></div><div class="but"></div>'), jauges = el('jauges non', base, '<div class="vit"><b></b></div><div class="bouffee">Dernier souffle</div>'), ordre = el('ordre non', base), nb = vol.querySelector('span'), but = vol.querySelector('.but'), barre = jauges.querySelector('b'), bouffee = jauges.querySelector('.bouffee'); let dernier = '', liste = '';
+  const ecrire = (n, t) => { if (n.textContent !== t) n.textContent = t; };
+  return {
+    fin() { base.remove(); }, flash(k) { flash.style.opacity = k.toFixed(2); },
+    titre(texte = '', sous = '', bas = false) { const c = texte + sous; if (c === dernier) return; dernier = c; titre.textContent = texte; if (sous) { const s = document.createElement('small'); s.textContent = sous; titre.append(s); } titre.className = 'titre'; void titre.offsetWidth; titre.className = `titre${texte ? ' pop' : ''}${bas ? ' pied' : ''}`; },
+    mot(texte, c = '#fffaf0') { for (const m of base.querySelectorAll('.mot')) m.remove(); const d = el('mot', base); d.textContent = texte; d.style.color = c; setTimeout(() => d.remove(), 850); },
+    vol(on, d = 0, v = 0, reste = 1, record = 0) { vol.classList.toggle('non', !on); jauges.classList.toggle('non', !on); if (!on) return; ecrire(nb, String(Math.round(d))); barre.style.width = `${Math.min(100, v * 100).toFixed(0)}%`; bouffee.classList.toggle('vide', !reste); const f = record && d > record; but.style.display = record ? '' : 'none'; but.classList.toggle('fait', !!f); ecrire(but, f ? 'En tête !' : `À battre : ${record} m`); },
+    ordre(l) { ordre.classList.toggle('non', !l); if (!l) return; const cle = JSON.stringify(l); if (cle === liste) return; liste = cle; ordre.replaceChildren(...l.map(({ nom, c, la, m }) => { const d = document.createElement('div'); d.className = la ? 'la' : ''; d.style.setProperty('--c', c); const i = document.createElement('i'), s = document.createElement('span'), b = document.createElement('b'); s.textContent = nom; b.textContent = m; d.append(i, s, b); return d; })); },
+  };
+}
