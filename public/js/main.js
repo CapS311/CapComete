@@ -10,6 +10,7 @@ import { creerMenus } from './interface/menus.js';
 import { logo } from './brume/logo.js';
 import { comet, image } from './icones.js';
 import { loadCarte } from './brume/carte.js';
+import { compteur } from './compteur.js';
 import { loadHumans } from './brume/humain.js';
 import { loadPersos } from './brume/perso.js';
 import { voix, preparerVoix } from './voix.js';
@@ -260,7 +261,7 @@ function finale() { world.panel = 'fin'; return end ? jeu.finale(end) : h('div')
 const help = buildHelp(h), helpOpen = () => !help.hidden; document.body.append(help);
 const majCoin = menus.coin({ carte: voirCarte, regles: () => help.toggle(st, { onglet: ['intro', 'mini'].includes(screen) ? 'mini' : 'base' }), son: toggleMute, muet: isMuted });
 if (/[?&]vue\b/.test(location.search)) window.monde = world; // réglages de caméra pendant les essais
-world.setMap('brumebourg'); render(); connect();
+compteur(world); world.setMap('brumebourg'); render(); connect();
 let last = performance.now();
 function loop(now) { const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; poll(now); world.frame(dt); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);

@@ -30,6 +30,7 @@ export const SHOPS = {
   igloo: { name: 'Échoppe de l’igloo', stock: [['cle', 'boudeur', 'double', 'vortex', 'triple', 'malin'], ['cle', 'catapulte', 'double', 'vortex', 'triple', 'malin']] },
   secrete: { name: 'Échoppe secrète', prix: { souffle: 6 }, stock: [['ressort', 'souffle', 'grappin'], ['ressort', 'souffle', 'grappin', 'mystere']] },
   brume: { name: 'Échoppe de la brume', stock: [['cle', 'ressort', 'boudeur', 'double', 'souffle'], ['cle', 'double', 'triple', 'vortex', 'souffle', 'malin']] },
+  konbini: { name: 'Konbini de nuit', stock: [['cle', 'ressort', 'boudeur', 'double', 'vortex', 'malin'], ['cle', 'double', 'triple', 'vortex', 'malin', 'catapulte']] },
   fete: { name: 'Échoppe des lampions', stock: [['cle', 'ressort', 'boudeur', 'double', 'souffle'], ['cle', 'double', 'triple', 'vortex', 'souffle', 'malin']] },
 };
 

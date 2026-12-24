@@ -3,6 +3,11 @@
 // places : lieux qui agissent au passage, par numéro de case du chemin (légende PLACES).
 // "tide" : chemin submergé deux tours sur quatre. "door" : chemin fermé, à ouvrir avec une clé.
 // "main" est la boucle principale ; les autres chemins partent de main[from] et rejoignent main[to].
+// "cases" remplace "pts" quand les cases sont placées une par une dans le décor : numéros dans POINTS (shared/shibuya.js).
+// "from" et "to" peuvent alors viser une case d'un autre chemin : 'chemin:rang'.
+import { POINTS, AZIMUTS } from './shibuya.js';
+
+const suite = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 export const MAPS = [
   {
     id: 'emeraude', name: 'Lagon Émeraude', desc: 'La marée noie le sentier du lagon deux tours sur quatre. Gare aux geysers.',
@@ -64,6 +69,23 @@ export const MAPS = [
       { id: 'tombes', label: 'Allée des tombes', from: 4, to: 13, n: 7, door: true, types: 'CIBXCEI', pts: [[-20, 25], [-32, 21], [-38, 9]] },
     ],
   },
+  {
+    id: 'shibuya', scene: 'shibuya', name: 'Shibuya', desc: 'Le grand carrefour de Tokyo, de nuit. Un plateau géant plein de détours, à choisir de préférence pour 20 tours ou plus.',
+    event: 'geyser', eventTitle: 'Dernier métro !', eventSub: 'est emporté par la foule…', eventDesc: 'La foule du dernier métro t’emporte sur une case bleue au hasard.', shop: 'konbini',
+    theme: { sky: ['#0b0b2e', '#b8708c'], sea: '#2a1a3e', sand: '#8a7a92', ground: '#5a4a68', high: '#3a2a55', plant: 'lantern', sun: '#ffc19c' },
+    hills: [],
+    paths: [
+      { id: 'main', label: 'Grande avenue', cases: [53, 54, ...suite(0, 52)], types: 'BBIBRBCBEB BCBRVBGBBI BCKBRBEBXB RBCBIBVBRB EBKBCBBRBE BGBCB', places: { 0: 'T', 8: 'S', 18: 'W', 29: 'O', 37: 'S' } },
+      { id: 'carrefour', label: 'Grand carrefour', from: 2, to: null, cases: suite(55, 58), types: 'BCBE' },
+      { id: 'marche', label: 'Rue du marché', from: 'carrefour:3', to: 31, cases: suite(59, 65), types: 'BIBRBBC' },
+      { id: 'neons', label: 'Rue des néons', from: 'carrefour:3', to: 25, cases: suite(66, 71), types: 'BXBRBC' },
+      { id: 'colline', label: 'Montée de la colline', from: 'carrefour:3', to: 12, cases: suite(72, 77), types: 'BCBVBI' },
+      { id: 'ouest', label: 'Boulevard ouest', from: 43, to: 'carrefour:3', cases: suite(78, 86), types: 'BCBEBRBIG' },
+      { id: 'sud', label: 'Boulevard sud', from: 46, to: 'carrefour:1', cases: suite(87, 95), types: 'BBIBRBCBX', places: { 4: 'S' } },
+      { id: 'terrasse', label: 'Escaliers de la terrasse', from: 'marche:4', to: 40, cases: suite(96, 100), types: 'BCBEB' },
+      { id: 'ruelle', label: 'Ruelle fermée', from: 'neons:2', to: 21, door: true, cases: suite(101, 106), types: 'CIBXCI' },
+    ],
+  },
 ];
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
@@ -90,19 +112,24 @@ function sample(pts, closed, n) {
 
 export function buildMap(id) {
   const map = MAPS.find((m) => m.id === id) || MAPS[0];
-  const nodes = [], start = {};
+  const nodes = [], start = {}, liens = [];
   for (const raw of map.paths) {
-    const path = { ...raw, types: raw.types.replace(/ /g, '') };
+    const path = { ...raw, types: raw.types.replace(/ /g, ''), n: raw.n ?? raw.cases.length };
     if (path.types.length !== path.n) throw new Error(`${map.id}/${path.id}: ${path.types.length} types pour ${path.n} cases`);
     const main = path.from === undefined;
     const base = nodes.length;
     start[path.id] = base;
-    const pts = main ? path.pts : [[nodes[path.from].x, nodes[path.from].z], ...path.pts, [nodes[path.to].x, nodes[path.to].z]];
-    sample(pts, main, path.n).forEach(([x, z], i) => {
+    const pts = path.cases ? null : main ? path.pts : [[nodes[path.from].x, nodes[path.from].z], ...path.pts, [nodes[path.to].x, nodes[path.to].z]];
+    const places = path.cases ? path.cases.map((k) => ({ x: POINTS[k][0], y: POINTS[k][1], z: POINTS[k][2], pente: POINTS[k].slice(3), azimut: AZIMUTS[k], point: k })) : sample(pts, main, path.n).map(([x, z], i) => ({ x, z, y: path.levels?.[i] ?? 0 }));
+    places.forEach((lieu, i) => {
       const last = i === path.n - 1;
-      nodes.push({ id: base + i, x, z, type: path.types[i], path: path.id, label: path.label, door: !!path.door, place: path.places?.[i] ?? null, y: path.levels?.[i] ?? 0, next: [last ? (main ? base : path.to) : base + i + 1] });
+      nodes.push({ id: base + i, ...lieu, type: path.types[i], path: path.id, label: path.label, door: !!path.door, place: path.places?.[i] ?? null, next: last ? [] : [base + i + 1] });
     });
-    if (!main) nodes[path.from].next.push(base);
+    liens.push([path, base, main]);
+  }
+  const rang = (r) => (typeof r === 'string' ? start[r.split(':')[0]] + Number(r.split(':')[1]) : r);
+  for (const [path, base, main] of liens) {
+    if (main) nodes[base + path.n - 1].next.unshift(base); else { nodes[rang(path.from)].next.push(base); if (path.to !== null) nodes[base + path.n - 1].next.unshift(rang(path.to)); }
   }
   return { ...map, nodes, hasDoor: map.paths.some((p) => p.door) };
 }
