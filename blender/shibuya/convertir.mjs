@@ -74,24 +74,6 @@ for (const [d, [h, pref, de, vers]] of Object.entries(PLANS)) plans[d] = P.map((
   let bon = null, moins = 1e9; for (let t = 0; t < 12; t++) for (const a of [pref, -pref]) { const base = azimut[i] + ((t % 2 ? -1 : 1) * Math.ceil(t / 2) * Math.PI) / 6; let n = Math.ceil(t / 2) * 0.5; for (const f of [de, (de + vers) / 2, vers]) n += gene(p, base + a * f, +d, h); if (n < moins) { moins = n; bon = [r3(base), a]; } } return bon;
 });
 
-// ---------- Rustine : la place ne touche pas la tour ronde (trou vers x 14, z -66,7 dans Blender). À retirer quand la ville est corrigée. ----------
-const TROU = { x: 20, z: -73.9, rayon: 10.8 }; // disque glissé sous la tour
-{
-  const sols = objets.filter((o) => o.nom.startsWith('VOI_')), haut = V(0, 0, 0), bas = V(0, -1, 0), pt = V(0, 0, 0); let bon = null;
-  for (let t = 0; t < 32 && !bon; t++) for (const r of [12, 13, 14, 15]) { // une dalle de la place, tout près du trou
-    const a = 2.26 + ((t % 2 ? -1 : 1) * Math.ceil(t / 2) * Math.PI) / 16, X = TROU.x + Math.cos(a) * r, Z = TROU.z + Math.sin(a) * r; ray.origin.copy(haut.set(X, 60, Z)); ray.direction.copy(bas); let mieux = null;
-    for (const { n } of sols) { m4.fromArray(n.getWorldMatrix()); for (const p of n.getMesh().listPrimitives()) { const A = p.getAttribute('POSITION').getArray(), I = p.getIndices().getArray(); for (let i = 0; i < I.length; i += 3) { const T = [0, 1, 2].map((k) => V(0, 0, 0).fromArray(A, I[i + k] * 3).applyMatrix4(m4)); if (ray.intersectTriangle(...T, false, pt) && (!mieux || pt.y > mieux.y)) mieux = { y: pt.y, p, T, i: [I[i], I[i + 1], I[i + 2]] }; } } }
-    if (mieux && /Dalles|Pave|Brique/.test(mieux.p.getMaterial().getName()) && Math.max(...mieux.T.map((q) => q.y)) - Math.min(...mieux.T.map((q) => q.y)) < 0.02 && mieux.p.getAttribute('TEXCOORD_0')) { bon = mieux; break; }
-  }
-  if (!bon) throw new Error('rustine : sol introuvable');
-  const [a, b, c] = bon.T, uv = bon.i.map((k) => bon.p.getAttribute('TEXCOORD_0').getElement(k, [])), d = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z), lire = (X, Z) => { const s1 = ((X - a.x) * (c.z - a.z) - (c.x - a.x) * (Z - a.z)) / d, s2 = ((b.x - a.x) * (Z - a.z) - (X - a.x) * (b.z - a.z)) / d; return [0, 1].map((k) => uv[0][k] + s1 * (uv[1][k] - uv[0][k]) + s2 * (uv[2][k] - uv[0][k])); };
-  const F = 48, pos = [], nor = [], tex = [], col = [], ind = [], teinte = bon.p.getAttribute('COLOR_0')?.getElement(bon.i[0], []).slice(0, 3) ?? [1, 1, 1];
-  for (let k = 0; k <= F; k++) { const X = k ? TROU.x + Math.cos((k * 2 * Math.PI) / F) * TROU.rayon : TROU.x, Z = k ? TROU.z + Math.sin((k * 2 * Math.PI) / F) * TROU.rayon : TROU.z; pos.push(X, bon.y - 0.03, Z); nor.push(0, 1, 0); tex.push(...lire(X, Z)); col.push(...teinte); if (k) ind.push(0, k === F ? 1 : k + 1, k); }
-  const tampon = doc.getRoot().listBuffers()[0], acc = (type, l) => doc.createAccessor().setType(type).setArray(l).setBuffer(tampon);
-  const prim = doc.createPrimitive().setMaterial(bon.p.getMaterial()).setAttribute('POSITION', acc('VEC3', new Float32Array(pos))).setAttribute('NORMAL', acc('VEC3', new Float32Array(nor))).setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(tex))).setAttribute('COLOR_0', acc('VEC3', new Float32Array(col))).setIndices(acc('SCALAR', new Uint16Array(ind)));
-  doc.getRoot().listScenes()[0].addChild(doc.createNode('VOI_Rustine_tour').setMesh(doc.createMesh('VOI_Rustine_tour').addPrimitive(prim))); console.log('rustine :', bon.p.getMaterial().getName(), 'hauteur', bon.y.toFixed(2));
-}
-
 await doc.transform(dedup(), prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 16 }));
 const sortie = path.join(RACINE, 'public', 'brume3d', 'shibuya.glb'); await io.write(sortie, doc);
 const ligne = (l) => `[\n${l.map((x) => `  ${JSON.stringify(x)},`).join('\n')}\n]`;
