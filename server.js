@@ -13,6 +13,7 @@ import { Room, validTurns } from './game/room.js';
 import { MINIS, MINI_TYPES } from './shared/content.js';
 import { MAPS } from './shared/maps.js';
 import { persoJoueur } from './shared/personnages.js';
+import { kartJoueur } from './shared/karts.js';
 import { EMOTES } from './shared/emotes.js';
 import { ouvrir } from './game/memoire.js';
 import { ouvrirAvis, noterAvis, avisFaits, avisCases } from './game/avis.js';
@@ -34,7 +35,7 @@ const DIRS = {
   '/shared/': 'shared', '/three/': 'node_modules/three/build', '/addons/': 'node_modules/three/examples/jsm',
   '/fonts/': 'node_modules/@fontsource', '/': 'public',
 };
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.json': 'application/json', '.bin': 'application/octet-stream', '.mp3': 'audio/mpeg' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ktx2': 'image/ktx2', '.wasm': 'application/wasm', '.json': 'application/json', '.bin': 'application/octet-stream', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
 
 // Fichiers compressés une seule fois, puis gardés en mémoire tant qu'ils ne changent pas.
 const PACK = { br: (b) => promisify(zlib.brotliCompress)(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6, [zlib.constants.BROTLI_PARAM_LGWIN]: 22 } }), gzip: (b) => promisify(zlib.gzip)(b, { level: 6 }) }, packed = new Map();
@@ -52,9 +53,9 @@ const server = http.createServer(async (req, res) => {
     const base = path.join(ROOT, DIRS[prefix]), file = path.join(base, url.slice(prefix.length));
     const type = MIME[path.extname(file)];
     if (!file.startsWith(base + path.sep) || !type) throw new Error('refusé');
-    const info = await stat(file), tag = `"${info.size.toString(36)}-${Math.round(info.mtimeMs).toString(36)}"`, head = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: tag, Vary: 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff' };
+    const info = await stat(file), tag = `"${info.size.toString(36)}-${Math.round(info.mtimeMs).toString(36)}"`, head = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: tag, Vary: 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff', 'X-Taille': info.size };
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
-    const ok = String(req.headers['accept-encoding'] || ''), enc = /\.(js|css|html|svg|json|bin)$/.test(file) ? ['br', 'gzip'].find((e) => ok.includes(e)) : null;
+    const ok = String(req.headers['accept-encoding'] || ''), enc = /\.(js|css|html|svg|json|bin|glb)$/.test(file) ? ['br', 'gzip'].find((e) => ok.includes(e)) : null;
     const body = enc ? await encoded(file, tag, enc) : await readFile(file);
     res.writeHead(200, enc ? { ...head, 'Content-Encoding': enc } : head); res.end(body);
   } catch { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Introuvable'); }
@@ -89,7 +90,7 @@ wss.on('connection', (ws) => {
       fresh();
       const r = new Room(newCode(), { send });
       r.secrets = new Map([[cid, secret]]); rooms.set(r.code, r);
-      r.join(cid); r.addPlayer(cid, m.name).perso = persoJoueur(m.perso); enter(r); r.sync();
+      r.join(cid); Object.assign(r.addPlayer(cid, m.name), { perso: persoJoueur(m.perso), kart: kartJoueur(m.kart) }); enter(r); r.sync();
     },
     // Lien d'essai : /?essai=bousculade&total=6&niveau=1&ecran=1
     essai(m) {
@@ -103,7 +104,7 @@ wss.on('connection', (ws) => {
       if (r.phase !== 'lobby') return err('La partie a déjà commencé.');
       if (r.players.length >= 8) return err('Ce salon est complet.');
       fresh(); r.secrets.set(cid, secret);
-      r.join(cid); r.addPlayer(cid, m.name).perso = persoJoueur(m.perso); enter(r); r.sync();
+      r.join(cid); Object.assign(r.addPlayer(cid, m.name), { perso: persoJoueur(m.perso), kart: kartJoueur(m.kart) }); enter(r); r.sync();
     },
     // Retour après une coupure ou un rechargement de page.
     back(m) {
@@ -111,7 +112,7 @@ wss.on('connection', (ws) => {
       if (!r || !r.secrets.has(m.cid) || r.secrets.get(m.cid) !== m.secret) return ws.send('{"t":"gone"}');
       if (!r.players.some((p) => p.cid === m.cid)) {
         if (r.phase !== 'lobby' || r.players.length >= 8) return ws.send('{"t":"gone"}');
-        r.addPlayer(m.cid, m.name).perso = persoJoueur(m.perso);
+        Object.assign(r.addPlayer(m.cid, m.name), { perso: persoJoueur(m.perso), kart: kartJoueur(m.kart) });
       }
       ({ cid, secret } = m);
       const old = socks.get(cid); enter(r); if (old && old !== ws) old.close();
@@ -127,6 +128,7 @@ wss.on('connection', (ws) => {
     },
     rename(m) { const p = room.byId(m.pid), n = String(m.name || '').trim().slice(0, 12); if (p?.cid === cid && n && room.phase === 'lobby') { p.name = n; room.sync(); } },
     perso(m) { const p = room.byId(m.pid); if (p?.cid === cid && room.phase === 'lobby') { p.perso = persoJoueur(m.perso); room.sync(); } },
+    kart(m) { const p = room.byId(m.pid); if (p?.cid === cid && room.phase === 'lobby') { p.kart = kartJoueur(m.kart); room.sync(); } }, // Roquettes : le kart de chacun
     color(m) {
       const p = room.byId(m.pid);
       if (p?.cid !== cid || room.phase !== 'lobby' || !Number.isInteger(m.color) || m.color < 0 || m.color > 7) return;

@@ -16,11 +16,11 @@ export function stepsTo(nodes, from, to, closed) {
 export function pres(nodes, from, st) { const L = [st.comet, st.comet2].filter((c) => c !== null && c !== undefined).map((c) => stepsTo(nodes, from, c, st.closed)).filter((d) => d !== null); return L.length ? Math.min(...L) : null; }
 
 export function drawMap(world, st) {
-  const { nodes } = world.board, at = nodes.map((n) => world.projectMap(n)), unit = Math.abs(world.projectMap({ x: 1, y: 0, z: 0 })[0] - world.projectMap({ x: 0, y: 0, z: 0 })[0]), R = unit * 1.22;
+  const { nodes } = world.board, at = nodes.map((n) => world.projectMap(n)), unit = Math.abs(world.projectMap({ x: 1, y: 0, z: 0 })[0] - world.projectMap({ x: 0, y: 0, z: 0 })[0]), R = Math.max(unit * 1.22, nodes[0].trajets ? innerHeight * 0.0105 : 0); // Roquettes est immense : cases lisibles, et chemins avec leurs virages
   const svg = s('svg', { class: 'plan', viewBox: `0 0 ${innerWidth} ${innerHeight}`, role: 'img', 'aria-label': 'Carte du plateau' }), info = document.createElement('div'); info.className = 'plan-info';
   const tell = (title, text) => { const b = document.createElement('b'), p = document.createElement('span'); b.textContent = title; p.textContent = text; info.replaceChildren(b, p); };
   tell(world.board.map.name, st.banc ? 'Clique sur une case ou un lieu pour tomber dessus.' : 'Passe la souris sur une case ou un lieu pour savoir ce qu’il fait.');
-  const lines = nodes.flatMap((n, i) => n.next.map((k) => `M${at[i][0]} ${at[i][1]}L${at[k][0]} ${at[k][1]}`)).join('');
+  const lines = nodes.flatMap((n, i) => n.next.map((k) => (n.trajets ? `M${n.trajets[k].map(([x, y, z]) => world.projectMap({ x, y, z }).map((v) => v.toFixed(1)).join(' ')).join('L')}` : `M${at[i][0]} ${at[i][1]}L${at[k][0]} ${at[k][1]}`))).join('');
   svg.append(s('path', { d: lines, class: 'route-edge', 'stroke-width': R * 2.9 }), s('path', { d: lines, class: 'route', 'stroke-width': R * 2.45 }));
   nodes.forEach((n, i) => n.next.forEach((k) => { // sens de circulation
     if (n.next.length < 2 && i % 5 !== 2) return; const [ax, ay] = at[i], [bx, by] = at[k], a = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;

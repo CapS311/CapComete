@@ -1,0 +1,3 @@
+import { readFileSync } from 'node:fs'; const b = readFileSync(process.argv[2]), H = JSON.parse(b.subarray(12, 12 + b.readUInt32LE(4)).toString()); const T = {}, G = {};
+for (const h of H.paquets) { T[h.pas] = (T[h.pas] ?? 0) + 1; const g = G[h.g] ??= { n: 0, tri: 0, som: 0, ram: 0, disque: 0, f32: 0 }; g.n++; g.tri += h.ni / 3; g.som += h.nv; g.f32 += !h.i16; for (const [t, d, l] of Object.values(h.flux)) { g.ram += t * h.nv; g.disque += l; } g.ram += h.ni * (h.gros ? 4 : 2); g.disque += h.i[1]; if (h.pas > 0.002) console.log(h.g, h.q, h.pas, h.i16, h.ni / 3, h.boite.map((x) => x.toFixed(1)).join(' ')); }
+console.log(T); console.table(G);

@@ -3,6 +3,7 @@ import { MAPS } from '/shared/maps.js';
 import { MINI_TYPES, COLORS } from '/shared/content.js';
 import { MIN_TURNS, MAX_TURNS, TEST_TURNS } from '/shared/rules.js';
 import { PERSOS, CLASSIQUES, allure } from '/shared/personnages.js';
+import { KARTS, MAPS_KART, kartJoueur } from '/shared/karts.js';
 import { comet } from '../icones.js';
 import { DEVICES } from '../input.js';
 import { creerGalerie } from './galerie.js';
@@ -33,11 +34,22 @@ export function creerMenus(G) {
       h('button.btn.grand', { onclick: () => ouvrir(null) }, 'C’est tout bon !'));
   }
 
+  // ---------- Kart (Roquettes) ----------
+  const nomKart = (p) => KARTS.find((k) => k.id === kartJoueur(p.kart)).nom, avecKart = (s) => MAPS_KART.has(s.map) && s.mode === 'plateau';
+  function garage() {
+    const { mine } = G, p = habille(), ici = kartJoueur(p.kart), autres = G.st.players.filter((q) => q.pid !== p.pid);
+    return h('section.sheet.garage', {}, h('header', {}, h('h2', {}, 'Ton kart'), mine.size > 1 ? h('div.a-qui', {}, [...mine].map((pid) => { const o = G.player(pid); return o && h('button.face-btn', { 'aria-pressed': pid === p.pid, 'aria-label': `Kart de ${o.name}`, onclick: () => ouvrir('kart', pid) }, G.face(o)); })) : null),
+      h('div.defile', {}, h('div.karts', { role: 'group', 'aria-label': 'Kart' }, KARTS.map((k) => h('button.tenue.kart', { 'aria-pressed': k.id === ici, title: k.desc, c: couleur(p), onclick: () => G.choisirKart(p, k.id) }, h('img', { src: G.world.vignetteKart(k.id, p.color), alt: '' }), h('b', {}, k.nom), h('small', {}, k.desc)))),
+        autres.length ? h('h3', {}, 'Les autres') : null, h('div.karts-autres', {}, autres.map((q) => h('span', { c: couleur(q) }, h('img', { src: G.world.vignetteKart(kartJoueur(q.kart), q.color), alt: '' }), h('span', {}, h('b', {}, q.name), h('small', {}, nomKart(q))))))),
+      h('button.btn.grand', { onclick: () => ouvrir(null) }, 'C’est tout bon !'));
+  }
+  const boutonKart = (p) => h('button.btn.alt.ouvre-kart', { 'aria-label': 'Choisir ton kart', onclick: () => ouvrir('kart', p.pid) }, h('img', { src: G.world.vignetteKart(kartJoueur(p.kart), p.color), alt: '' }), h('span', {}, h('b', {}, 'Ton kart'), h('small', {}, nomKart(p))));
+
   const arrive = (lieu) => { if (ou !== lieu) { ou = lieu; vue = null; } }; // on entre dans un salon ou on en sort : retour à la scène
   function accueil() {
     arrive('accueil');
     if (vue === 'casier') { regler('casier'); return h('div.home.ouvert', {}, bougeur(), neuf(casier(), 'casier')); } regler('accueil');
-    const invite = (new URLSearchParams(location.search).get('salon') || '').slice(0, 4).toUpperCase(), entrer = () => ({ name: G.nom, perso: G.perso }), creer = () => G.say('create', entrer()), code = champ('code', { className: 'code-in num', maxLength: 4, placeholder: 'CODE', value: invite, 'aria-label': 'Code du salon', oninput: () => maj() });
+    const invite = (new URLSearchParams(location.search).get('salon') || '').slice(0, 4).toUpperCase(), entrer = () => ({ name: G.nom, perso: G.perso, kart: localStorage.getItem('kart') }), creer = () => G.say('create', entrer()), code = champ('code', { className: 'code-in num', maxLength: 4, placeholder: 'CODE', value: invite, 'aria-label': 'Code du salon', oninput: () => maj() });
     const nom = champ('nom', { value: G.nom, placeholder: 'Ton pseudo', oninput: (e) => { G.nom = e.target.value; } }), rejoindre = () => (code.value.trim().length === 4 ? G.say('join', { ...entrer(), code: code.value.trim() }) : code.focus()), va = h('button.btn.alt', { onclick: rejoindre }, 'Rejoindre'), cree = h('button.btn.grand', { onclick: creer }, 'Créer un salon');
     const maj = () => { const pret = code.value.trim().length === 4; va.classList.toggle('alt', !pret); cree.classList.toggle('alt', pret); }; maj();
     code.addEventListener('keydown', (e) => { if (e.key === 'Enter') rejoindre(); }); nom.addEventListener('keydown', (e) => { if (e.key === 'Enter') (code.value.trim().length === 4 ? rejoindre : creer)(); });
@@ -54,16 +66,16 @@ export function creerMenus(G) {
   }
   function salon() {
     arrive(G.st.code);
-    const { st } = G, hote = st.host === G.me, s = st.settings, libres = 8 - st.players.length, local = /^(localhost|127\.)/.test(location.hostname), carte = MAPS.find((m) => m.id === s.map); if (vue === 'casier') { regler('casier'); R = null; return h('div.lobby.ouvert', {}, bougeur(), neuf(casier(), 'casier')); } if (vue === 'galerie' && !hote) vue = null; regler(vue === 'galerie' ? 'reglages' : vue ?? 'scene');
+    const { st } = G, hote = st.host === G.me, s = st.settings, libres = 8 - st.players.length, local = /^(localhost|127\.)/.test(location.hostname), carte = MAPS.find((m) => m.id === s.map); if (vue === 'casier') { regler('casier'); R = null; return h('div.lobby.ouvert', {}, bougeur(), neuf(casier(), 'casier')); } if ((vue === 'galerie' && !hote) || (vue === 'kart' && !avecKart(s))) vue = null; regler(vue === 'galerie' || vue === 'kart' ? 'reglages' : vue ?? 'scene');
     const types = Object.keys(MINI_TYPES).filter((k) => s.types.includes(k)), resume = [`bots ${NIVEAUX[s.level].toLowerCase()}`, types.length === 4 ? 'tous les mini-jeux' : `${types.length} types de mini-jeux`].join(', ');
     R = { plaques: st.players.map((p) => plaque(p, hote, s)), ajouts: hote && libres ? (scene()?.libres ?? []).slice(0, libres).map((l) => { const b = h('button.rond.ajout-bot', { 'aria-label': 'Ajouter un bot', onclick: () => G.say('addBot') }, trait('plus'), h('span.bulle', {}, 'Ajouter un bot')); b.lieu = l; return b; }) : [] };
     const code = h('section.sheet.code-salon', {}, h('div', {}, h('small', {}, 'Code du salon'), h('div.num.code', {}, st.code)), h('button.btn.alt.small', { onclick: async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(`${location.origin}/?salon=${st.code}`); b.replaceChildren(trait('oui'), 'Lien copié'); } catch { b.textContent = 'Copie impossible'; } } }, trait('lien'), 'Copier le lien'), local ? h('small.local', {}, `Ce lien ne marche que sur cet ordinateur. Pour inviter tes amis, lance ${/Mac/.test(navigator.platform) ? 'inviter-des-amis.command' : 'inviter-des-amis.cmd'} et ouvre l’adresse affichée.`) : null);
     const ecran = h('div.bas-gauche', {}, G.mine.size ? boutonCasier(G.player(moi())) : null, libres ? h('button.btn.alt.small', { onclick: () => G.say('addLocal', {}) }, trait('plus'), 'Joueur sur cet écran') : null, libres ? h('small.astuce', {}, 'Une autre manette ? Appuie sur', TOUCHES.pret('g0')) : null);
     const lancer = hote ? h('button.btn.grand.lancer', { disabled: st.players.length < 2, onclick: () => G.say('start') }, st.players.length < 2 ? 'Ajoute au moins un joueur' : 'Lancer la partie') : h('p.attend', {}, 'L’hôte lance la partie quand tout le monde est là.');
-    const partie = vue === 'galerie' ? neuf(galerie(() => ouvrir(null)), 'galerie') : vue === 'reglages' ? neuf(reglages(hote, s, carte), 'reglages') : neuf(h('div.partie', {}, h('button.sheet.resume', { 'aria-label': hote ? 'Régler la partie' : 'Voir la partie', onclick: () => ouvrir('reglages') }, vignetteCarte(carte), h('span', {}, h('b', {}, s.mode === 'mini' ? 'Mini-jeux seuls' : carte.name), h('small', {}, `${s.mode === 'mini' ? pluriel(s.turns, 'mini-jeu').replace('jeus', 'jeux') : pluriel(s.turns, 'tour')}, ${resume}`)), h('em', {}, hote ? 'Modifier' : 'Voir')), hote ? h('button.btn.alt', { onclick: () => ouvrir('galerie') }, 'Tous les mini-jeux') : null, hote ? h('button.btn.alt', { onclick: () => G.say('playtest') }, 'Playtest de la map') : null, hote ? h('button.btn.alt', { onclick: () => { G.veutAtelier = true; G.say('playtest'); } }, 'PNJ et décors de la map') : null, lancer), 'partie');
+    const partie = vue === 'kart' ? neuf(garage(), 'kart') : vue === 'galerie' ? neuf(galerie(() => ouvrir(null)), 'galerie') : vue === 'reglages' ? neuf(reglages(hote, s, carte), 'reglages') : neuf(h('div.partie', {}, h('button.sheet.resume', { 'aria-label': hote ? 'Régler la partie' : 'Voir la partie', onclick: () => ouvrir('reglages') }, vignetteCarte(carte), h('span', {}, h('b', {}, s.mode === 'mini' ? 'Mini-jeux seuls' : carte.name), h('small', {}, `${s.mode === 'mini' ? pluriel(s.turns, 'mini-jeu').replace('jeus', 'jeux') : pluriel(s.turns, 'tour')}, ${resume}`)), h('em', {}, hote ? 'Modifier' : 'Voir')), avecKart(s) && G.mine.size ? boutonKart(G.player(moi())) : null, hote ? h('button.btn.alt', { onclick: () => ouvrir('galerie') }, 'Tous les mini-jeux') : null, hote ? h('button.btn.alt', { onclick: () => G.say('playtest') }, 'Playtest de la map') : null, hote ? h('button.btn.alt', { onclick: () => { G.veutAtelier = true; G.say('playtest'); } }, 'PNJ et décors de la map') : null, lancer), 'partie');
     return h('div.lobby', {}, h('div.plaques', {}, R.plaques, R.ajouts), code, ecran, partie);
   }
-  const vignetteCarte = (m) => h('span.swatch', { style: m.scene === 'brume' ? 'background:url(/icones/carte-brumebourg.webp) 74% 14%/230%' : `background:linear-gradient(${m.theme.sky[0]},${m.theme.sky[1]} 45%,${m.theme.ground} 46% 72%,${m.theme.sea} 73%)` });
+  const vignetteCarte = (m) => h('span.swatch', { style: m.scene === 'brume' ? 'background:url(/icones/carte-brumebourg.webp) 74% 14%/230%' : m.scene === 'shibuya' ? 'background:url(/icones/carte-shibuya.webp) center/cover' : m.scene === 'roquettes' ? 'background:url(/icones/carte-roquettes.webp) center/cover' : `background:linear-gradient(${m.theme.sky[0]},${m.theme.sky[1]} 45%,${m.theme.ground} 46% 72%,${m.theme.sea} 73%)` });
   function reglages(hote, s, carte) {
     const set = (o) => G.say('settings', o), rangee = (titre, ...k) => h('div.reglages', {}, h('b', {}, titre), ...k), bouton = (l, on, faire, props = {}) => h('button.pick', { 'aria-pressed': on, disabled: !hote, onclick: faire, ...props }, l);
     return h('section.sheet.la-partie', {}, h('header', {}, h('h2', {}, hote ? 'La partie' : 'L’hôte choisit la partie')), h('div.defile', {},
