@@ -1,11 +1,10 @@
-// Construit l'île d'un plateau : relief autour du chemin, cases, végétation, comète.
+// Construit l'île d'un plateau : relief autour du chemin, cases, végétation, étoile.
 import * as THREE from 'three';
 import { buildMap } from '/shared/maps.js';
-import { buildShibuya } from './brume/shibuya.js';
 import { SPACES, PLACES } from '/shared/content.js';
 import { buildBrume } from './brume/board.js';
 import { buildCarte, carteReady } from './brume/carte.js';
-import { part, merge, solid, toon, canvasTexture, seeded } from './geo.js';
+import { ECLAT, part, merge, solid, toon, canvasTexture, seeded } from './geo.js';
 
 const box = (x, y, z, c, o) => part(new THREE.BoxGeometry(x, y, z), c, o), ball = (r, c, o) => part(new THREE.SphereGeometry(r, 12, 9), c, o), tube = (a, b, h, c, o) => part(new THREE.CylinderGeometry(a, b, h, 9), c, o), cone = (r, h, c, o) => part(new THREE.ConeGeometry(r, h, 9), c, o);
 // Décor de chaque lieu de passage, posé à côté de sa case.
@@ -44,7 +43,7 @@ export function makeComet() {
   const tail = new THREE.Mesh(merge([[0, 1.95, '#4fc3ff'], [0.36, 1.5, '#ff6b5e'], [-0.36, 1.5, '#b77bff']].map(([a, h, c]) => part(new THREE.LatheGeometry([[0.001, 0], [0.3, 0.1], [0.35, 0.35], [0.28, 0.7], [0.13, 0.92], [0.001, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 20), c, { r: [0, 0, -a], p: [Math.sin(a) * 0.1, 0.1, -0.05] }))),
     toon({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0.08, roughness: 0.4 }));
   tail.rotation.z = -0.55;
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: canvasTexture(128, 128, (c) => {
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, ...ECLAT, map: canvasTexture(128, 128, (c) => {
     const r = c.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(255,220,120,.9)'); r.addColorStop(1, 'rgba(255,180,60,0)'); c.fillStyle = r; c.fillRect(0, 0, 128, 128);
   }) }));
   glow.scale.setScalar(3.4);
@@ -66,7 +65,7 @@ const PLANTS = {
 };
 
 export function buildBoard(id, renderer) {
-  const map = buildMap(id); if (map.scene === 'shibuya') return buildShibuya(map, renderer); if (map.scene === 'brume') return carteReady() ? buildCarte(map, renderer) : buildBrume(map);
+  const map = buildMap(id); if (map.scene === 'brume') return carteReady() ? buildCarte(map, renderer) : buildBrume(map);
   const { nodes, theme } = map, root = new THREE.Group(), rand = seeded(id);
   const segs = nodes.flatMap((a) => a.next.map((b) => [a.x, a.z, nodes[b].x, nodes[b].z]));
   const pathDist = (x, z) => {

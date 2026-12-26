@@ -31,7 +31,7 @@ export function buildHockey(renderer) {
   const arena = {
     id: 'hockey', root, modele: true, musique: 'action', mist: new THREE.Group(), cam: OEIL, vise: [0, 0, -0.6], recul: 1.12,
     mood: { sun: '#fff0d2', sunI: 2.5, dir: [-13, 30, 14], sky: '#eaf4ff', ground: '#a9c6ee', hemi: 1.5, env: 0.28, fog: '#cfe6ff', near: 60, far: 190, top: '#4aa0f5', low: '#d8efff' },
-    reset(msg) { silence(); uN.value = 0; A.titre(); D.traces.vide(); x = msg?.snap?.x ?? null; scene = -1; dedans = null; joie = [0, 0]; coupeY = 0; D.coupe.visible = false; arrivee = msg?.lead ? 0 : -1; musique(1); if (x) { taille = x.e; D.taille(x.e); arena.cam = milieu(); } if (arrivee === 0) { sons.orgue(); A.titre('Palets givrés', `Le premier à ${K.BUTS} buts gagne`); } },
+    reset(msg) { silence(); uN.value = 0; A.titre(); D.traces.vide(); x = msg?.snap?.x ?? null; scene = -1; dedans = null; joie = [0, 0]; coupeY = 0; D.coupe.visible = false; arrivee = msg?.lead ? 0 : -1; musique(1); if (x) { taille = x.e; D.taille(x.e); arena.cam = milieu(); } if (arrivee === 0) { sons.orgue(); A.titre('Palet des glaces', `Le premier à ${K.BUTS} buts gagne`); } },
     quitte(world) { silence(); musique(1); A.fin(); for (const p of world.people.values()) { rendre(p); p.joie = p.peine = p.fonce = false; } },
     film() { // ouverture : on part de la tribune, on survole la glace
       if (arrivee < 0) return null; const k = lisse(borne((arrivee - 0.5) / (OUVERTURE - 0.7), 0, 1)), w = Math.max(1, 1.55 / innerWidth * innerHeight), [, ey, ez] = milieu(); vue.look.set(-5 * (1 - k), 1.4 * (1 - k), -11 * (1 - k) - 0.6 * k); vue.eye.set((-11 + arrivee * 1.2) * (1 - k), 3.6 + (ey * w - 3.6) * k, -1.5 + (ez * w + 1.5) * k); return vue;

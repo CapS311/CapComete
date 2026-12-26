@@ -59,5 +59,5 @@ const games = MAPS.flatMap((m) => [2, 4, 8].flatMap((count) => [10, 30].map(asyn
 await Promise.all(games);
 console.log(Object.entries(seen).sort().map(([k, n]) => `${k} ${n}`).join(', '));
 for (const k of 'BRECIVXKG') assert(seen[`case ${k}`], `case ${k} jamais atteinte`);
-for (const k of ['turn', 'roll', 'malin', 'path', 'comet', 'shop', 'pie', 'target', 'swap', 'stake', 'bloc', 'wheel', 'discard']) assert(seen[`question ${k}`], `question ${k} jamais posée`);
+for (const k of ['turn', 'roll', 'malin', 'path', 'comet', 'shop', 'pie', 'target', 'swap', 'stake', 'sort', 'wheel', 'discard']) assert(seen[`question ${k}`], `question ${k} jamais posée`);
 console.log(`OK : ${games.length} parties`);

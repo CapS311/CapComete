@@ -12,11 +12,19 @@ import { WebSocketServer } from 'ws';
 import { Room, validTurns } from './game/room.js';
 import { MINIS, MINI_TYPES } from './shared/content.js';
 import { MAPS } from './shared/maps.js';
-import { persoValide } from './shared/personnages.js';
+import { persoJoueur } from './shared/personnages.js';
+import { EMOTES } from './shared/emotes.js';
 import { ouvrir } from './game/memoire.js';
+import { ouvrirAvis, noterAvis, avisFaits, avisCases } from './game/avis.js';
+import { ouvrirPlaytest, tester, couper, jourNuit } from './game/playtest.js';
+import { trouver, nomIssue } from './shared/playtest.js';
+import { ouvrirAtelier, fichesMap, noterFiche, recevoirPhoto } from './game/atelier.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 ouvrir(process.env.MEMOIRE || path.join(ROOT, 'sauvegardes', 'gaz.json')); // record et animations déjà vues
+ouvrirAvis(process.env.AVIS || path.join(ROOT, 'sauvegardes', 'avis-mini-jeux.jsonl')); // avis donnés dans le mode « Tous les mini-jeux »
+avisCases.ouvrir(process.env.AVIS_CASES || path.join(ROOT, 'sauvegardes', 'avis-cases.jsonl')); // avis donnés dans le playtest de la map
+ouvrirAtelier(process.env.ATELIER || path.join(ROOT, 'sauvegardes', 'atelier-map.jsonl')); // demandes sur les personnages et les décors
 const LOCAL = process.argv.includes('--local'); // --local : accessible depuis ce PC uniquement
 // Fichiers du serveur modifiés depuis son lancement : la page demande alors de relancer le jeu.
 const BOOT = Date.now(), CODE = ['server.js', ...['game', 'shared'].flatMap((d) => readdirSync(path.join(ROOT, d)).map((f) => path.join(d, f)))];
@@ -26,7 +34,7 @@ const DIRS = {
   '/shared/': 'shared', '/three/': 'node_modules/three/build', '/addons/': 'node_modules/three/examples/jsm',
   '/fonts/': 'node_modules/@fontsource', '/': 'public',
 };
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.json': 'application/json', '.bin': 'application/octet-stream', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.json': 'application/json', '.bin': 'application/octet-stream', '.mp3': 'audio/mpeg' };
 
 // Fichiers compressés une seule fois, puis gardés en mémoire tant qu'ils ne changent pas.
 const PACK = { br: (b) => promisify(zlib.brotliCompress)(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6, [zlib.constants.BROTLI_PARAM_LGWIN]: 22 } }), gzip: (b) => promisify(zlib.gzip)(b, { level: 6 }) }, packed = new Map();
@@ -38,14 +46,15 @@ async function encoded(file, tag, enc) {
 const server = http.createServer(async (req, res) => {
   try {
     let url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (req.method === 'POST') { const code = url.startsWith('/photo/') ? await recevoirPhoto(req, url.slice(7)) : 404; res.writeHead(code, code === 204 ? {} : { Connection: 'close' }); return res.end(); }
     if (url === '/') url = '/index.html';
     const prefix = Object.keys(DIRS).find((d) => url.startsWith(d));
     const base = path.join(ROOT, DIRS[prefix]), file = path.join(base, url.slice(prefix.length));
     const type = MIME[path.extname(file)];
     if (!file.startsWith(base + path.sep) || !type) throw new Error('refusé');
-    const info = await stat(file), tag = `"${info.size.toString(36)}-${Math.round(info.mtimeMs).toString(36)}"`, head = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: tag, Vary: 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff', 'X-Taille': info.size };
+    const info = await stat(file), tag = `"${info.size.toString(36)}-${Math.round(info.mtimeMs).toString(36)}"`, head = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: tag, Vary: 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff' };
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
-    const ok = String(req.headers['accept-encoding'] || ''), enc = /\.(js|css|html|svg|json|bin|glb)$/.test(file) ? ['br', 'gzip'].find((e) => ok.includes(e)) : null;
+    const ok = String(req.headers['accept-encoding'] || ''), enc = /\.(js|css|html|svg|json|bin)$/.test(file) ? ['br', 'gzip'].find((e) => ok.includes(e)) : null;
     const body = enc ? await encoded(file, tag, enc) : await readFile(file);
     res.writeHead(200, enc ? { ...head, 'Content-Encoding': enc } : head); res.end(body);
   } catch { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Introuvable'); }
@@ -59,7 +68,7 @@ function newCode() {
   return c;
 }
 
-const wss = new WebSocketServer({ server, maxPayload: 4096 });
+const wss = new WebSocketServer({ server, maxPayload: 16384 });
 wss.on('connection', (ws) => {
   let cid = null, secret = null, room = null, budget = 400;
   const refill = setInterval(() => { budget = 400; }, 1000);
@@ -70,7 +79,7 @@ wss.on('connection', (ws) => {
   const enter = (r) => {
     room = r; socks.set(cid, ws);
     clearTimeout(room.idle);
-    ws.send(JSON.stringify({ t: 'joined', code: room.code, cid, secret }));
+    ws.send(JSON.stringify({ t: 'joined', code: room.code, cid, secret })); ws.send(JSON.stringify({ t: 'avis', faits: avisFaits() })); ws.send(JSON.stringify({ t: 'avisCases', faits: avisCases.faits() }));
   };
   const fresh = () => { cid = randomBytes(6).toString('hex'); secret = randomBytes(16).toString('hex'); };
 
@@ -80,11 +89,11 @@ wss.on('connection', (ws) => {
       fresh();
       const r = new Room(newCode(), { send });
       r.secrets = new Map([[cid, secret]]); rooms.set(r.code, r);
-      r.join(cid); r.addPlayer(cid, m.name).perso = persoValide(m.perso); enter(r); r.sync();
+      r.join(cid); r.addPlayer(cid, m.name).perso = persoJoueur(m.perso); enter(r); r.sync();
     },
     // Lien d'essai : /?essai=bousculade&total=6&niveau=1&ecran=1
     essai(m) {
-      if (rooms.size >= 200 || !Object.hasOwn(MINIS, m.id) || MINIS[m.id].format === 'objet') return err('Ce mini-jeu ne peut pas être essayé seul.');
+      if (rooms.size >= 200 || !Object.hasOwn(MINIS, m.id)) return err('Ce mini-jeu ne peut pas être essayé seul.');
       on.create(m); for (let i = 1; i < Math.min(8, m.ecran | 0); i++) room.addPlayer(cid, '');
       room.trial(m.id, { total: m.total | 0, level: m.level | 0 });
     },
@@ -94,7 +103,7 @@ wss.on('connection', (ws) => {
       if (r.phase !== 'lobby') return err('La partie a déjà commencé.');
       if (r.players.length >= 8) return err('Ce salon est complet.');
       fresh(); r.secrets.set(cid, secret);
-      r.join(cid); r.addPlayer(cid, m.name).perso = persoValide(m.perso); enter(r); r.sync();
+      r.join(cid); r.addPlayer(cid, m.name).perso = persoJoueur(m.perso); enter(r); r.sync();
     },
     // Retour après une coupure ou un rechargement de page.
     back(m) {
@@ -102,7 +111,7 @@ wss.on('connection', (ws) => {
       if (!r || !r.secrets.has(m.cid) || r.secrets.get(m.cid) !== m.secret) return ws.send('{"t":"gone"}');
       if (!r.players.some((p) => p.cid === m.cid)) {
         if (r.phase !== 'lobby' || r.players.length >= 8) return ws.send('{"t":"gone"}');
-        r.addPlayer(m.cid, m.name).perso = persoValide(m.perso);
+        r.addPlayer(m.cid, m.name).perso = persoJoueur(m.perso);
       }
       ({ cid, secret } = m);
       const old = socks.get(cid); enter(r); if (old && old !== ws) old.close();
@@ -117,7 +126,7 @@ wss.on('connection', (ws) => {
       if (p && ((p.cid === cid && mine > 1) || (p.bot && room.host === cid))) { room.removePlayer(p.pid); room.sync(); }
     },
     rename(m) { const p = room.byId(m.pid), n = String(m.name || '').trim().slice(0, 12); if (p?.cid === cid && n && room.phase === 'lobby') { p.name = n; room.sync(); } },
-    perso(m) { const p = room.byId(m.pid); if (p?.cid === cid && room.phase === 'lobby') { p.perso = persoValide(m.perso); room.sync(); } },
+    perso(m) { const p = room.byId(m.pid); if (p?.cid === cid && room.phase === 'lobby') { p.perso = persoJoueur(m.perso); room.sync(); } },
     color(m) {
       const p = room.byId(m.pid);
       if (p?.cid !== cid || room.phase !== 'lobby' || !Number.isInteger(m.color) || m.color < 0 || m.color > 7) return;
@@ -139,18 +148,50 @@ wss.on('connection', (ws) => {
     },
     head(m) { const p = room.byId(m.pid); if (p && room.host === cid && room.phase === 'lobby') { p.head = (p.head + 1) % 4; room.sync(); } },
     regler(m) { if (room.host === cid) room.tuneTrial({ total: m.total, level: m.level }); },
-    quitter() { if (room.host === cid && room.essai && room.phase === 'intro') { room.again = true; room.goNow?.(); room.settings.mode = 'plateau'; room.toLobby(); } },
+    quitter() { if (room.host === cid && room.essai && room.phase === 'intro') { room.again = true; room.goNow?.(); room.toLobby(); } },
+    // Mode « Tous les mini-jeux » : l'hôte en choisit un dans le salon, puis décide de la suite après chaque manche.
+    essayer(m) { if (room.host === cid && room.phase === 'lobby' && room.essayable(m.id)) room.trial(m.id, { total: room.players.length > 1 ? room.players.length : 4, level: room.settings.level }); },
+    suite(m) { if (room.host === cid) room.suivre(m.v, m.id); },
+    avis(m) {
+      if (!room.essai || typeof m.jeu !== 'string' || !Object.hasOwn(MINIS, m.jeu)) return; const r = room.bilan?.id === m.jeu ? room.bilan : null;
+      const etat = noterAvis({ jeu: m.jeu, nom: MINIS[m.jeu].name, par: room.players.find((p) => p.cid === cid)?.name ?? '', joueurs: room.players.length, bots: room.players.filter((p) => p.bot).length, niveau: room.settings.level, classement: r?.results.map((q) => ({ nom: room.byId(q.pid)?.name, bot: !!room.byId(q.pid)?.bot, place: q.place, score: q.score ?? null })) ?? null, note: m.note, bien: m.bien, mal: m.mal });
+      if (etat === 'vide') return; ws.send(JSON.stringify({ t: 'note', ok: etat === 'ok' })); if (etat === 'ok') room.cast({ t: 'avis', faits: avisFaits() });
+    },
+    // Playtest de la map : l'hôte choisit une case, la joue, puis laisse son avis.
+    playtest() { if (room.host === cid) ouvrirPlaytest(room); },
+    tester(m) { if (room.host === cid) tester(room, m); },
+    couper(m) { if (room.host === cid) couper(room, m.quoi); },
+    jourNuit() { if (room.host === cid) jourNuit(room); },
+    // Atelier de la map : une demande sur un personnage, un décor ou un endroit ; la photo suit par HTTP.
+    fiches() { if (room.banc && room.host === cid) ws.send(JSON.stringify({ t: 'fiches', fiches: fichesMap() })); },
+    fiche(m) {
+      if (!room.banc || room.host !== cid || typeof m.id !== 'string') return; const r = noterFiche(m, room.players.find((p) => p.cid === cid)?.name ?? ''); if (!r) return;
+      if (r.ok) ws.send(JSON.stringify({ t: 'fiches', fiches: fichesMap() })); ws.send(JSON.stringify({ t: 'ficheRecue', id: m.id, ok: r.ok, photo: r.jeton }));
+    },
+    avisCase(m) {
+      const t = room.banc && typeof m.id === 'string' ? trouver(m.id) : null; if (!t) return; const n = room.board.nodes[m.node];
+      const etat = avisCases.noter({ case: t.id, nom: t.nom, issue: nomIssue(t.id, m.issue), numero: n?.id ?? null, quartier: n?.label ?? null, lieu: n?.place ?? null, par: room.players.find((p) => p.cid === cid)?.name ?? '', note: m.note, bien: m.bien, mal: m.mal });
+      if (etat === 'vide') return; ws.send(JSON.stringify({ t: 'noteCase', ok: etat === 'ok' })); if (etat === 'ok') room.cast({ t: 'avisCases', faits: avisCases.faits() });
+    },
     start() { if (room.host === cid) room.start(); },
     lobby() { if (room.host === cid && room.phase === 'end') room.toLobby(); },
     passer() { room.passer(cid); },
+    finTuto() { room.finTuto(cid); },
+    pie(m) { room.defend(cid, m.pid); },
     ready(m) { room.ready(cid, Number.isInteger(m.pid) ? m.pid : undefined); },
     extend(m) { if (room.host === cid) room.extend(m.n); },
     answer(m) { room.answer(cid, m.id, m.v); },
+    sortVa(m) { if (room.pending?.msg.kind === 'sort' && room.byId(room.pending.pid)?.cid === cid) room.sousBloc(m.b); }, // coup du sort : le joueur change de bloc
     touche(m) { if (['intro', 'mini'].includes(room.phase) && room.byId(m.pid)?.cid === cid) room.mini?.touche(m.pid, m.d); },
     choix(m) { if (['intro', 'mini'].includes(room.phase) && room.byId(m.pid)?.cid === cid) room.mini?.choix(m.pid, m.n); },
+    // Emote : montrée à tous les écrans, sans effet sur la partie ; une par seconde et par joueur.
+    emote(m) {
+      const p = room.byId(m.pid), t = Date.now(); if (p?.cid !== cid || !['lobby', 'board', 'mini', 'end'].includes(room.phase) || !EMOTES.some((e) => e.id === m.nom)) return;
+      room.emotes ??= new Map(); if (t - (room.emotes.get(p.pid) ?? 0) < 1000) return; room.emotes.set(p.pid, t); room.ev('emote', { pid: p.pid, nom: m.nom });
+    },
     in(m) {
       if (!['intro', 'mini'].includes(room.phase) || !Number.isFinite(m.x) || !Number.isFinite(m.z)) return;
-      if (room.byId(m.pid)?.cid === cid) room.mini?.input(m.pid, m.x, m.z, !!m.a, !!m.b);
+      if (room.byId(m.pid)?.cid === cid) room.mini?.input(m.pid, m.x, m.z, !!m.a, !!m.b, Array.isArray(m.e) && m.e.length === 2 && m.e.every(Number.isFinite) ? m.e.map((v) => Math.max(-1, Math.min(1, v))) : null);
     },
   };
 

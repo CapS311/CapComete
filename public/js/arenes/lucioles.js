@@ -122,7 +122,7 @@ export function buildLucioles(renderer) {
       if (arrivee < 0) return null; const a = Math.min(arrivee, ECLOT), g = guide(a), ras = [g[0] * 0.55 + 4.5, 2.2, g[2] * 0.4 + 9.5, g[0] * 0.8, 1.3, g[2] * 0.8 - 1.5]; return plan(arrivee < 3.3 ? ras : entre(ras, jeu(), (arrivee - 3.3) / 1.45));
     },
     update(_, dt, people, world) {
-      suivre(world, dt); uN.value = 0; hud.passe(dt); if (!x) return; if (arrivee >= 0 && !sifflet) { sifflet = true; son('arrive'); if (vraie()) hud.titre('Chasse aux lucioles', '', 2.2); }
+      suivre(world, dt); uN.value = 0; hud.passe(dt); if (!x) return; if (arrivee >= 0 && !sifflet) { sifflet = true; son('arrive'); if (vraie()) hud.titre('T’es pas une lumière', '', 2.2); }
       if (arrivee >= ECLOT && !eclos) { eclos = true; bat = 1.4; son('eclot'); onde(0, 0, 4, '#ffd76a', 0.3); jette(0, 1, 0, 44, OR, { force: 1.6, taille: 0.18, haut: 6.5 }); }
       if (arrivee > 3.6 && arrivee < 3.75 && vraie() && locaux().length) { const l = new Set(locaux().map(equipe)); hud.titre(l.size > 1 ? 'Une lanterne chacun !' : `Équipe ${NOMS[[...l][0]]} !`, 'Rapporte des lucioles à ta lanterne', 1.4); }
       const veut = arrivee >= 0 && arrivee < ECLOT ? 0.06 : 0.86 + Math.sin(temps * 1.6) * 0.05; bat = Math.max(0, bat - dt * 1.6); ouvre += (veut - ouvre) * suit(6, dt); D.lotus(ouvre + Math.sin(borne(bat) * PI) * 0.22);

@@ -1,0 +1,8 @@
+/* Chiffres des dés : un par dé, puis l'addition et le total (public/js/des.js les place). */
+#des { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
+#des > * { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform; font-family: "Lilita One", sans-serif; font-weight: 400; line-height: 1; }
+#des .chiffre { font-size: clamp(54px, 6.4vw, 96px); color: #fff; -webkit-text-stroke: .17em #2b1c63; paint-order: stroke fill; filter: drop-shadow(0 6px 0 rgba(30, 18, 80, .38)); }
+#des .bonus { color: #7df0a0; } #des .signe { font-size: clamp(42px, 4.8vw, 72px); color: #ffd84a; -webkit-text-stroke: .17em #2b1c63; paint-order: stroke fill; }
+#des .somme { font-size: clamp(84px, 10.5vw, 160px); color: #ffd23f; }
+#des .somme::before { content: ''; position: absolute; left: 50%; top: 50%; width: 2.1em; height: 2.1em; margin: -1.05em; border-radius: 50%; z-index: -1; background: radial-gradient(closest-side, rgba(255, 240, 170, .95), rgba(255, 205, 70, .5) 45%, transparent); opacity: 0; }
+#des .somme.eclat::before { animation: de-eclat .7s ease-out both; } @keyframes de-eclat { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }

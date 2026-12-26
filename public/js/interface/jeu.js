@@ -2,12 +2,11 @@
 import { ITEMS, MINIS, FORMATS, TEAM_COLORS, ZONE_COLORS } from '/shared/content.js';
 import { ffaCoins, TEAM_WIN, BARON_MINI } from '/shared/rules.js';
 import { comet, image } from '../icones.js';
-import { qteKeys } from '../input.js';
 import { h, medaille, ecrire, montrer, rang, rejouer, couleur, TOUCHES } from './commun.js';
 
-const DEBOUT = ['bousculade', 'dalles', 'rayon', 'couleur', 'boule', 'page', 'carillon', 'canonnier'], POINTS = ['vent', 'volee', 'prout', 'pluie', 'foudre', 'crabes', 'mouettes'], BUTS = ['lucioles', 'ballon', 'hockey'];
+const DEBOUT = ['bousculade', 'dalles', 'rayon', 'couleur', 'boule', 'page', 'carillon', 'canonnier', 'ascenseur', 'transat', 'nez'], POINTS = ['vent', 'volee', 'prout', 'pluie', 'foudre', 'slip', 'moches', 'rot', 'trone', 'perruque', 'fromage', 'fiente', 'peluches', 'crabes', 'mouettes'], BUTS = ['lucioles', 'ballon', 'hockey', 'livraison'];
 const SANS_RAPPEL = ['prout', 'extincteur', 'cache']; // ces mini-jeux montrent déjà leurs touches
-const SANS_BOUGER = ['volee', 'foudre', 'haies', 'rameurs', 'pince']; // un seul bouton suffit
+const SANS_BOUGER = ['moches', 'volee', 'foudre', 'haies', 'rameurs', 'pince']; // un seul bouton suffit
 const TITRES = { vs: 'VS', duel: 'Duel', baron: 'Épreuve du Baron', objet: 'Case Objet' };
 const gain = (n) => h('span.gagne.num', {}, `+${n}`, h('i.coin'));
 
@@ -47,7 +46,7 @@ export function creerJeu(G) {
     else if (mini.kind !== 'turn') return null; else if (g.coins) m.append(h('b', {}, k > 1 ? 'Pièces ramassées doublées' : 'Tu gardes les pièces ramassées')); else if (['equipes', 'seul'].includes(g.format)) m.append(h('b', {}, 'Chaque gagnant'), gain(TEAM_WIN * k)); else m.append(...[1, 2, 3].slice(0, mini.who.length).map((n) => h('span', {}, h('b', {}, rang(n)), gain(ffaCoins(n) * k)))); if (mini.double) m.append(h('span.double', {}, 'Doublés !')); return m;
   }
   const commandes = (g, d) => {
-    if (g.qte) return h('span', {}, h('span.touches', {}, h('kbd', {}, qteKeys(d))), 'la touche affichée'); if (g === MINIS.cache) return h('span', {}, g.action); const seul = /seulement|^Gauche et droite/.test(g.action); // rien d'autre que les directions
+    if (g.qte) return h('span', {}, TOUCHES.fleches(d), 'la direction affichée'); if (g.touches) return g.touches.map(([t, l]) => h('span', {}, TOUCHES[t](d), l)); const seul = /seulement|^Gauche et droite/.test(g.action); // rien d'autre que les directions
     return [SANS_BOUGER.some((id) => MINIS[id] === g) ? null : h('span', {}, g === MINIS.page ? TOUCHES.choisir(d) : TOUCHES.bouger(d), seul ? g.action.toLowerCase() : 'bouger'), seul ? null : h('span', {}, TOUCHES.action(d), g.action.toLowerCase()), g.coup ? h('span', {}, TOUCHES.coup(d), g.coup.toLowerCase()) : null];
   };
   function essai({ regle, retard }) { // regle : réglages du lien d'essai ; retard : le panneau attend l'ouverture du rideau
@@ -69,7 +68,7 @@ export function creerJeu(G) {
   }
 
   // ---------- Résultats ----------
-  const unite = (id, v) => { const n = String(v).replace('.', ','); return id === 'prout' ? `${n} burger${v >= 2 ? 's' : ''}` : id === 'extincteur' ? `${n} m` : id === 'hockey' ? `${n} but${v > 1 ? 's' : ''}` : ['peinture', 'pipi'].includes(id) ? `${n} %` : `${n} pt${v > 1 ? 's' : ''}`; };
+  const unite = (id, v) => { const n = String(v).replace('.', ','); return id === 'prout' ? `${n} burger${v >= 2 ? 's' : ''}` : ['extincteur', 'fromage'].includes(id) ? `${n} m` : id === 'hockey' ? `${n} but${v > 1 ? 's' : ''}` : ['peinture', 'pipi'].includes(id) ? `${n} %` : `${n} pt${v > 1 ? 's' : ''}`; };
   function objet(r) { const { mini } = G, it = ITEMS[r.item], p = G.player(mini.who[0]); return h('div.center', {}, h('div.panel.lot', {}, it ? image(r.item, 'pic') : null, h('h2', {}, it ? `${p?.name} attrape : ${it.name}` : r.item ? 'Petit Tonnerre ! Rien du tout.' : 'La pince remonte à vide.'), it ? h('p', {}, it.desc) : null)); }
   function resultats(r, depuis) {
     const { mini, st } = G, l = r.results, n = l.length, camps = mini?.teams, g = MINIS[mini?.id];
@@ -80,7 +79,7 @@ export function creerJeu(G) {
   function finale(end) {
     const { st, me } = G, un = G.player(end.rank[0].pid), miens = end.rank.filter((r) => G.mine.has(r.pid));
     return h('div.center.left', {}, h('div.panel.finale', { c: couleur(un) }, h('header', {}, h('span.kind', {}, 'Fin de la partie'), h('h1', {}, `${un?.name} gagne !`), miens.length === 1 && miens[0].place > 1 ? h('p', {}, `Tu finis ${rang(miens[0].place)}.`) : null),
-      end.bonus.length ? h('div.bonus', {}, end.bonus.map((b) => h('div', { title: b.sub ? `Comète bonus pour ${b.sub}` : '' }, comet(), h('b', {}, b.title), h('span.qui', {}, b.pids.map((i) => vignette(i)))))) : null,
+      end.bonus.length ? h('div.bonus', {}, end.bonus.map((b) => h('div', { title: b.sub ? `Étoile bonus pour ${b.sub}` : '' }, comet(), h('b', {}, b.title), h('span.qui', {}, b.pids.map((i) => vignette(i)))))) : null,
       h('ol.rank', {}, end.rank.map((r) => { const p = G.player(r.pid); return p && h(`li${G.mine.has(r.pid) ? '.moi' : ''}${r.place === 1 ? '.un' : ''}`, { c: couleur(p) }, medaille(r.place), G.face(p), h('span.name', {}, p.name), r.wins !== undefined ? h('small', {}, `${r.wins} mini-jeu${r.wins > 1 ? 'x' : ''}`) : null, h('span.val.num', {}, comet(), String(r.comets)), h('span.val.num', {}, h('i.coin'), String(r.coins))); })),
       h('footer', {}, st.host === me ? h('button.btn', { onclick: () => G.say('lobby') }, 'Retour au salon') : h('p.note', {}, 'L’hôte peut relancer une partie.'))));
   }

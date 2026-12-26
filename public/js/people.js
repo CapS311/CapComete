@@ -1,6 +1,7 @@
 // Humains basiques. Pour de futurs skins, il suffit de changer LOOKS ou de remplacer makeHuman.
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
+import { allure } from '/shared/personnages.js';
 import { part, solid } from './geo.js';
 
 const LOOKS = [
@@ -21,8 +22,8 @@ function hair(cut, c) {
   return [top, part(S(0.13), c, { p: [0.1, 0.24, 0.2], s: [1.5, 0.6, 0.8] })];
 }
 
-export function makeHuman(color) {
-  const look = LOOKS[color % 8], shirt = COLORS[color % 8], root = new THREE.Group(), body = new THREE.Group();
+export function makeHuman(color, perso = null) {
+  const look = LOOKS[allure(perso, color)], shirt = COLORS[color % 8], root = new THREE.Group(), body = new THREE.Group();
   const dark = new THREE.Color(shirt).multiplyScalar(0.55), pants = '#2c3560';
   root.add(body);
   body.add(solid([

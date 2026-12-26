@@ -15,7 +15,7 @@ function room(people, bots) {
 await Promise.all(MINI_IDS.map(async (id) => {
   const f = MINIS[id].format, { r, seen } = room(['a', 'b'], f === 'duel' ? 0 : 2), [a, b] = r.players, solo = f === 'objet', items = ['double', 'rate', 'vortex', 'malin', 'gant', 'ressort'];
   if (!solo) r.essai = { id, total: r.players.length };
-  const coins = r.players.map((p) => p.coins).join(), kind = BARON_MINIS.includes(id) ? 'baron' : 'turn', end = r.minigame(solo ? { kind: 'objet', players: [a], items } : { kind });
+  const coins = r.players.map((p) => p.coins).join(), kind = BARON_MINIS.includes(id) ? 'baron' : 'turn', end = r.minigame(solo ? { kind: 'objet', id, players: [a], items } : { kind });
   assert.equal(r.phase, 'intro', id); assert(r.miniMsg.practice, id); const first = r.mini, teams = JSON.stringify(r.miniMsg.teams);
   await until(() => seen('snap') > 10 && first.t > 0.5, 9000, // après l'annonce animée
     `${id} : l'entraînement tourne`);

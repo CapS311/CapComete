@@ -38,7 +38,7 @@
 :root .pick .swatch { height: 52px; border-radius: 13px; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .55); }
 :root .maps .pick[aria-pressed=true] { box-shadow: 0 0 0 4px var(--gold), 0 8px 0 #e0952a; }
 
-@media (min-width: 901px) { .salon #corner { right: auto; left: 50%; bottom: 20px; transform: translateX(-50%); } }
+
 
 /* Panneaux des joueurs */
 :root .side { width: 258px; gap: 13px; top: 22px; grid-template-columns: 100%; } :root .card { grid-template-columns: minmax(0, 1fr) auto; } :root .side.l { left: 22px; } :root .side.r { right: 22px; }
@@ -67,8 +67,11 @@
 :root .bar { height: 10px; border-radius: 9px; background: #ebe0fb; box-shadow: var(--creux); } :root .bar i { border-radius: 9px; }
 :root .tag { background: var(--cream); color: var(--ink); border: 3px solid var(--c); border-radius: 999px; padding: 1px 12px 2px; box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 68%, #3b2f7a); } :root .tag.mine { background: var(--gold); }
 :root #banner strong { color: #fffaf0; -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill; text-shadow: 0 8px 0 var(--ink); }
+#banner > .bas { align-self: end; margin-bottom: -16vh; } :root #banner .bas strong { font-size: clamp(26px, 4vw, 50px); } /* phrase d'un gain : sous le joueur, pour laisser voir le « + » */
 :root #banner em { background: var(--violet); border-radius: 999px; padding: 7px 22px 9px; box-shadow: inset 0 3px 4px rgba(255, 255, 255, .25), 0 4px 0 #5641ab; }
 :root .float { font-size: 42px; -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; text-shadow: 0 5px 0 var(--ink); }
+:root .float.plus { display: flex; align-items: center; gap: 7px; font-size: 62px; color: var(--gold); -webkit-text-stroke-width: 12px; animation: gagne 1.6s forwards; } :root .float.plus .coin { width: 46px; height: 46px; filter: drop-shadow(0 4px 0 var(--ink)); }
+@keyframes gagne { from { transform: translate(-50%, -30%) scale(0); } 14% { transform: translate(-50%, -62%) scale(1.25); } 24% { transform: translate(-50%, -60%) scale(1); } 75% { transform: translate(-50%, -75%) scale(1); opacity: 1; } to { transform: translate(-50%, -115%) scale(.9); opacity: 0; } }
 :root .cells span { background: #fff; color: var(--ink); border: 0; border-radius: 999px; padding: 10px 19px 12px; box-shadow: inset 0 -5px 6px rgba(150, 110, 200, .18), 0 5px 0 #b9a6e2; } :root .cells .on { background: var(--gold); box-shadow: var(--boule), 0 5px 0 #e0952a; } :root .cells .won { box-shadow: var(--boule), 0 5px 0 #e0952a, 0 0 0 5px #fff; }
 :root ol.rank li { padding: 3px 16px 4px 13px; } :root ol.rank .tete { width: 32px; height: 32px; }
 :root .teams div { border-radius: 20px; box-shadow: var(--boule); }

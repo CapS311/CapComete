@@ -21,7 +21,7 @@ let done = 0; const test = (name, f) => { try { f(); done++; } catch (e) { conso
 
 test('répartition du lot', () => {
   const n = {}; for (const id of IDS) { const m = MINIS[id]; assert(m?.name && m.desc && m.action, id); assert(FORMATS[m.format]); n[m.format] = (n[m.format] || 0) + 1; }
-  assert.deepEqual(n, { tous: 4, seul: 2, equipes: 2, duel: 1, objet: 1 }); assert(IDS.some((id) => MINIS[id].coins));
+  assert.deepEqual(n, { tous: 3, seul: 2, equipes: 2, duel: 1, objet: 1 }); assert(IDS.some((id) => MINIS[id].coins));
 });
 
 for (const id of IDS) test(id, () => {
@@ -47,15 +47,11 @@ for (const id of IDS) test(id, () => {
 });
 
 test('classement à égalité', () => {
-  for (const id of ['foudre', 'crabes', 'mouettes', 'carillon']) { const w = make(id, 4); [5, 5, 2, 1].forEach((v, i) => { w.players[i].score = v; }); assert.deepEqual(w.results().map((r) => r.place), [1, 1, 3, 4], id); }
+  for (const id of ['crabes', 'mouettes', 'carillon']) { const w = make(id, 4); [5, 5, 2, 1].forEach((v, i) => { w.players[i].score = v; }); assert.deepEqual(w.results().map((r) => r.place), [1, 1, 3, 4], id); }
   for (const id of ['rameurs', 'ballon']) { const w = make(id, 4); for (const p of w.players) p.score = 2; assert(w.results().every((r) => r.place === 1), id); for (const p of w.players) p.score = p.team; assert.deepEqual(w.results().map((r) => r.place), [1, 1, 2, 2], id); }
 });
 
 // ---------- Commandes humaines ----------
-test('foudre : réflexe, faux départ', () => {
-  const w = make('foudre', 2, { auto: false }), [a, b] = w.players; b.score = 3; press(w, 2); w.step(DT); assert(b.foul); assert.equal(b.score, 2);
-  until(w, () => w.sky === 2, 'éclair'); press(w, 1); w.step(DT); assert(a.rt !== null); w.step(DT); assert.equal(a.score, 5);
-});
 test('carillon : la bonne suite, puis une erreur', () => {
   const w = make('carillon', 2, { auto: false }), dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   { const q = make('carillon', 2, { auto: false }); until(q, () => q.stage === 1, 'à jouer'); for (const d of q.seq) { q.input(1, ...dirs[d], false); q.input(1, 0, 0, false); } assert.equal(P(q, 1).k, q.seq.length, 'appuis arrivés ensemble'); }
@@ -121,7 +117,7 @@ for (const id of some(['rameurs', 'ballon'])) for (const [a, b] of [[1, 1], [2, 
   for (let i = 0; i < N; i++) { const w = make(id, a + b, { teams }), r = run(w); t.push(w.t); if (r.every((x) => x.place === 1)) tie++; else if (r[0].pid <= a) win++; }
   console.log(`${id} ${a} contre ${b} : première équipe ${pct(win, N)}, égalités ${pct(tie, N)}, durée ${avg(t).toFixed(0)} s`);
 }
-for (const id of some(['foudre', 'carillon', 'crabes', 'mouettes', 'haies'])) for (const n of counts(id)) {
+for (const id of some(['carillon', 'crabes', 'mouettes', 'haies'])) for (const n of counts(id)) {
   let tie = 0, best = 0; const t = [], top = [];
   for (let i = 0; i < N; i++) { const w = make(id, n); w.players.forEach((p, k) => { p.skill = k ? 0.2 : 0.9; }); const r = run(w); t.push(w.t); top.push(r[0].score ?? 0); if (r.filter((x) => x.place === 1).length > 1) tie++; if (r.find((x) => x.pid === 1).place === 1) best++; }
   console.log(`${id} x${n} : durée ${avg(t).toFixed(0)} s, premier ex æquo ${pct(tie, N)}, meilleur score ${avg(top).toFixed(1)}, le bot fort finit premier ${pct(best, N)}`);

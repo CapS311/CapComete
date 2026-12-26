@@ -192,7 +192,7 @@ export function buildBrume(map) {
     map, nodes, root, theme, vs, gate: null, crater: undefined, brume: true, ground, mist,
     update(t, dt, night, comet, scale) {
       uT.value = t; uN.value = night; uScale.value = scale; waterN.offset.set(t * 0.012, t * 0.008); for (const f of anim) f(t, dt);
-      for (const [l, i] of lights) l.intensity = i * night * (0.94 + 0.06 * Math.sin(t * 6 + i)); cometLight.intensity = comet ? 12 + night * 20 : 0; if (comet) cometLight.position.copy(comet).y -= 0.6;
+      for (const [l, i] of lights) l.intensity = i * night * (0.94 + 0.06 * Math.sin(t * 6 + i)); cometLight.intensity = comet ? 12 + night * 20 : 0; if (comet?.[0]) cometLight.position.copy(comet[0]).y -= 0.6;
       ridge.color.copy(ridgeDay).lerp(ridgeNight, night); M.glow.color.setScalar(mix(0.55, 1.75, night)); for (const m of tileMats) m.emissiveIntensity = mix(0.1, 0.42, night); arrow.color.set('#ffe0a3').multiplyScalar(mix(0.8, 0.95, night));
       homes.forEach(([x, z], i) => { const a = t * 0.35 + i * 2.1, p = wispHalo[i][0].set(x + Math.sin(a) * 1.4, Math.max(0, ground(x, z)) + 1.35 + Math.sin(t * 1.4 + i) * 0.3, z + Math.cos(a * 0.8) * 1.1); wisps.setMatrixAt(i, m4.compose(p, q.setFromAxisAngle(UP, Math.sin(a) * 0.6), V(1, 1 + Math.sin(t * 5 + i) * 0.07, 1))); hp.setXYZ(h0 + i, p.x, p.y, p.z); }); wisps.instanceMatrix.needsUpdate = true; hp.needsUpdate = true;
     },

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { MAPS, buildMap } from '../shared/maps.js';
 import { ITEMS, SHOPS, CHANCE_ITEMS, SPACE_ITEMS, SPACES, PLACES, MINIS } from '../shared/content.js';
 import * as K from '../shared/rules.js';
+import * as SORT from '../shared/sort.js';
 import { Room, validTurns } from '../game/room.js';
 
 let done = 0;
@@ -41,9 +42,24 @@ await test('plateaux complets', () => {
   for (const m of MAPS) {
     const { nodes, hasDoor } = buildMap(m.id), types = new Set(nodes.map((n) => n.type)), places = new Set(nodes.map((n) => n.place));
     for (const k of Object.keys(SPACES)) assert(types.has(k), `${m.id} : pas de case ${k}`);
-    for (const k of Object.keys(PLACES)) if (k !== 'F') assert(places.has(k), `${m.id} : pas de lieu ${k}`);
+    for (const k of Object.keys(PLACES)) if (k !== 'F' && (!PLACES[k].lieu || m.id === 'brumebourg')) assert(places.has(k), `${m.id} : pas de lieu ${k}`);
     assert(SHOPS[m.shop]); if (!hasDoor) assert(!SHOPS[m.shop].stock.flat().includes('cle'));
   }
+});
+await test('lieux et événements de Brumebourg', async () => {
+  const B = { map: 'brumebourg' }, lieu = (r, k) => r.board.nodes.find((n) => n.place === k), rand = Math.random;
+  for (const [count, deux] of [[2, false], [4, false], [5, true], [8, true]]) { const r = setup({ ...B, count }); assert.equal(r.comet2 != null, deux, `${count} joueurs`); assert(r.board.nodes[r.comet].star); if (deux) { assert(r.board.nodes[r.comet2].star); assert.notEqual(r.board.nodes[r.comet].path, r.board.nodes[r.comet2].path); } }
+  let r = setup({ ...B, coins: 100, says: { telescope: 'yes', puits: 'yes', barque: 'yes', comet: 'yes' } }), [p] = r.players;
+  await r.visit(p, 'H'); assert.deepEqual([p.coins, p.comets, r.lieux.prix], [70, 1, 35]); await r.visit(p, 'H'); assert.deepEqual([p.coins, p.comets, r.lieux.prix], [35, 2, 40]); await r.visit(p, 'H'); assert.equal(p.comets, 2, 'trop cher');
+  Math.random = () => 0.999; await r.visit(p, 'P'); await r.visit(p, 'P'); assert.deepEqual([p.coins, p.comets, r.lieux.jets], [25, 2, 2]); Math.random = () => 2.9 / 15; await r.visit(p, 'P'); Math.random = rand; assert.deepEqual([p.coins, p.comets, r.lieux.jets], [20, 3, 0]);
+  const sac = r.lieux.sac; assert.equal(sac, K.MILL_START); await r.newTurn(); assert.equal(r.lieux.sac, sac + 3); await r.visit(p, 'M'); assert.deepEqual([p.coins, r.lieux.sac], [28, 0]); await r.visit(p, 'M'); assert.equal(p.coins, 28);
+  p.node = lieu(r, 'N').id; await r.visit(p, 'N'); assert.equal(p.coins, 23); assert.equal(r.board.nodes[p.node].path, 'bois');
+  p.lap = 24; await r.visit(p, 'T'); assert.equal(p.coins, 23); p.lap = 25; await r.visit(p, 'T'); assert.equal(p.coins, 33);
+  // la comète achetée est la seule à bouger, et tombe à 8 cases au moins
+  for (let k = 0; k < 60; k++) { const q = setup({ ...B, count: 6, coins: 30, says: { comet: 'yes' } }), [a] = q.players, avant = q.comet, autre = q.comet2; a.node = autre; await q.offerComet(a); assert.equal(q.comet, avant); assert.notEqual(q.comet2, autre); assert.notEqual(q.comet2, avant); assert(q.stepsTo(autre, q.comet2) >= 8); assert.equal(a.comets, 1); }
+  // événements : cloche, pêche, vent, feu follet du dernier
+  const ev = async (chemin, o = {}) => { const q = setup({ ...B, ...o }), [a] = q.players; if (o.dernier) a.coins = 0; a.node = q.board.nodes.find((n) => n.type === 'E' && n.path === chemin).id; const de = a.node, c = q.comet; await q.zoneEvent(a, chemin); return { q, a, de, c }; };
+  let e = await ev('main'); assert.notEqual(e.q.comet, e.c); e = await ev('quai'); assert(e.a.coins >= 14 && e.a.coins <= 22); e = await ev('bois', { says: { path: (o) => o.find((x) => !x.off).v } }); assert.notEqual(e.a.node, e.de); e = await ev('pont', { dernier: true }); assert.equal(e.q.loinDe(e.a.node), 5);
 });
 await test('cases bleue et rouge', async () => {
   for (const [turn, d] of [[1, 3], [15, 3], [16, 6], [20, 6]]) {
@@ -53,13 +69,32 @@ await test('cases bleue et rouge', async () => {
   }
 });
 await test('dés et objets de dé', async () => {
-  for (const [item, count, lo, hi] of [[null, 1, 1, 10], ['ressort', 1, 6, 15], ['boudeur', 1, 1, 3], ['double', 2, 2, 20], ['triple', 3, 3, 30], ['malin', 1, 7, 7]]) for (let k = 0; k < 60; k++) {
+  for (const [item, count, lo, hi] of [[null, 1, 1, 10], ['ressort', 1, 6, 15], ['double', 2, 2, 20], ['triple', 3, 3, 30], ['malin', 1, 7, 7]]) for (let k = 0; k < 60; k++) {
     const r = setup({ coins: 0, says: { turn: item || 'roll', malin: 7 } }), [p] = r.players; if (item) p.items = [item, item];
     let steps; r.move = async (_, n) => { steps = n; }; r.land = async () => {}; await r.turnOf(p);
     const roll = r.evs.find((e) => e.e === 'roll'); assert.equal(roll.values.length, count); assert(steps >= lo && steps <= hi && steps === roll.total);
     assert.equal(p.coins, item === 'double' && roll.values[0] === roll.values[1] ? 10 : 0);
     if (item) { assert.equal(p.items.length, 1); assert.equal(p.st.used, 1); assert.equal(r.asked.filter((a) => a.kind === 'turn').length, 1, 'un seul objet par tour'); }
   }
+});
+await test('Dé baisé', async () => {
+  const jeu = (says, sac = [], piege = true) => { const r = setup({ coins: 0, says }), [p, q] = r.players; p.items = sac; p.piege = piege; r.land = r.move = async () => {}; return { r, p, q, roll: () => r.evs.find((e) => e.e === 'roll') }; };
+  for (let k = 0; k < 60; k++) {
+    let j = jeu({ turn: (o) => (o.some((x) => x.v === 'boudeur') ? 'boudeur' : 'roll'), target: (o) => o[0].v }, ['boudeur'], false); await j.r.turnOf(j.p); assert.equal(j.q.piege, true); assert.equal(j.roll().sides, 10, 'le donneur garde son dé'); assert.equal(j.p.items.length, 0);
+    j.r.evs.length = 0; j.q.items = []; await j.r.turnOf(j.q); assert.equal(j.roll().sides, 3); assert(j.roll().total >= 1 && j.roll().total <= 3); assert.equal(j.q.piege, false, 'un seul tour');
+    j.r.evs.length = 0; await j.r.turnOf(j.q); assert.equal(j.roll().sides, 10);
+    for (const i of ['double', 'triple', 'malin', 'ressort']) { j = jeu({ turn: i, malin: 7 }, [i]); await j.r.turnOf(j.p); assert.equal(j.roll().sides, 10, `${i} remplace le Dé baisé`); assert.equal(j.p.piege, false); }
+    for (const i of ['souffle', 'vortex', 'boudeur']) { j = jeu({ turn: i }, [i]); await j.r.turnOf(j.p); assert.equal(j.roll().sides, 3, `${i} ne le remplace pas`); }
+  }
+  const { r, p, q } = jeu({}, ['boudeur'], false); q.piege = true; assert(r.usable(p, 'boudeur')); for (const f of r.players) f.piege = f !== p; assert(!r.usable(p, 'boudeur'));
+});
+await test('les dés attendent le joueur', async () => {
+  for (const [ecrans, ms] of [[['a'], null], [['a', 'b'], 120000]]) {
+    const r = new Room('TEST', { speed: 1 }), msgs = []; r.cast = (m) => msgs.push(m); for (const c of ecrans) r.clients.add(c); const p = { pid: 1, cid: 'a', name: 'A', items: [] }; r.players = [p];
+    const rep = r.ask(p, 'roll', 'x', [{ v: 'roll', label: 'x' }], { des: { n: 2, sides: 10 } }), q = msgs.find((m) => m.t === 'ask'); assert.equal(q.ms, ms); assert.deepEqual(q.des, { n: 2, sides: 10 }); assert.equal(r.pending.timer === null, ms === null);
+    r.answer('a', q.id, 'roll'); assert.equal(await rep, 'roll'); r.destroy();
+  }
+  const r = setup(), [p] = r.players; await r.versus(p); assert.equal(r.asked.filter((a) => a.kind === 'roll').length, 1, 'la mise se lance aussi');
 });
 await test('comète : prix, moitié prix, jumelle', async () => {
   const buy = async (p0, says) => { const r = setup({ says: { comet: says } }), [p] = r.players; Object.assign(p, p0); r.comet = 1; p.node = before(r, r.comet); await r.move(p, 1); return p; };
@@ -90,7 +125,7 @@ await test('tour complet, porte et clé', async () => {
 });
 await test('la Pie', async () => {
   let r = setup({ coins: 60, says: { pie: 'coins', target: 2 } }), [p, q] = r.players; await r.pie(p);
-  assert(q.coins >= 45 && q.coins <= 55); assert.equal(p.coins + q.coins, 120);
+  assert(q.coins >= 40 && q.coins <= 60); assert.equal(p.coins + q.coins, 120);
   r = setup({ coins: 60, says: { pie: 'comet', target: 2 } }); [p, q] = r.players; q.comets = 1; await r.pie(p); assert.deepEqual([p.coins, p.comets, q.comets], [10, 1, 0]);
   p.coins = 49; q.comets = 1; r.asked = []; r.ask = async (_, k, t, o) => { assert(o.find((x) => x.v === 'comet').off); return 'no'; }; await r.pie(p);
 });
@@ -124,11 +159,25 @@ await test('partage VS', () => {
   assert.deepEqual(Object.values(pay([1, 2, 3, 4, 5, 6, 7, 8])), [70, 20, 10, 0, 0, 0, 0, 0]);
   for (let k = 0; k < 300; k++) { const pot = 10 + k, r = K.vsPayout(pot, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 5, 6: 5, 7: 7, 8: 8 }); assert.equal(Object.values(r).reduce((a, b) => a + b, 0), pot); }
 });
-await test('Troc du destin', async () => {
-  const run = async (s, a = [40, 2], b = [10, 1]) => { const r = setup(), [l, q] = r.players; [l.coins, l.comets] = a; [q.coins, q.comets] = b; await r.trade(l, s, q); return [l.coins, l.comets, q.coins, q.comets]; };
-  assert.deepEqual(await run({ dir: '>', coins: 3 }), [37, 2, 13, 1]); assert.deepEqual(await run({ dir: '<', coins: 30 }), [50, 2, 0, 1]); assert.deepEqual(await run({ dir: '>', comets: 1 }), [40, 1, 10, 2]);
-  assert.deepEqual(await run({ dir: '<', comets: 1 }, [1, 0], [1, 0]), [1, 0, 1, 0]); assert.deepEqual(await run({ all: ['coins', 'comets'] }), [10, 1, 40, 2]);
-  assert.equal(K.SWAPS.length, 11); const r = setup(); await stop(r, r.players[0], 'X'); assert.equal(r.evs.filter((e) => e.e === 'spin').length, 3);
+await test('Coup du sort', async () => {
+  const run = (action, a = [40, 2], b = [10, 1]) => { const r = setup(), [l, q] = r.players; [l.coins, l.comets] = a; [q.coins, q.comets] = b; const x = SORT.issue(action, l, q); r.transfert(l, q, x); return [l.coins, l.comets, q.coins, q.comets, x.genre]; };
+  assert.deepEqual(run('pieces'), [25, 2, 25, 1, 'don']); assert.deepEqual(run('pieces', [6, 0]), [0, 0, 16, 1, 'don']); assert.deepEqual(run('pieces', [0, 3]), [0, 3, 10, 1, 'vide']); assert.deepEqual(run('gros'), [10, 2, 40, 1, 'don']); assert.deepEqual(run('gros', [22, 0]), [0, 0, 32, 1, 'don']);
+  assert.deepEqual(run('comete'), [40, 1, 10, 2, 'don']); assert.deepEqual(run('comete', [40, 0]), [30, 0, 20, 1, 'don']); assert.deepEqual(run('comete', [4, 0]), [0, 0, 14, 1, 'don']); assert.deepEqual(run('comete', [0, 0]), [0, 0, 10, 1, 'vide']);
+  assert.deepEqual(run('echangePieces'), [10, 2, 40, 1, 'echange']); assert.deepEqual(run('echangePieces', [0, 2]), [10, 2, 0, 1, 'echange']); assert.deepEqual(run('echangePieces', [10, 2]), [10, 2, 10, 1, 'vide']);
+  assert.deepEqual(run('echangeCometes'), [40, 1, 10, 2, 'echange']); assert.deepEqual(run('echangeCometes', [40, 0]), [40, 1, 10, 0, 'echange']); assert.deepEqual(run('echangeCometes', [40, 0], [10, 0]), [40, 0, 10, 0, 'vide']);
+  assert.equal(SORT.actions().length, 20); assert.equal(SORT.ACTIONS.gros.poids / 20, 0.15);
+  for (const l of [[1, 2], [1, 2, 3, 4, 5, 6, 7, 8], SORT.actions()]) { const b = SORT.bande(l); assert.equal(b.length, SORT.FACES); assert(b.every((v) => l.includes(v))); if (l.length < 10) assert.notEqual(b[0], b.at(-1), 'boucle sans doublon'); if (l.length < 10) assert(b.every((v, i) => !i || v !== b[i - 1])); }
+  for (const count of [2, 4, 8]) for (let k = 0; k < 60; k++) {
+    const r = setup({ count, coins: k % 25 }); r.players.forEach((q, i) => { q.comets = (i + k) % 3; }); const tot = () => r.players.reduce((n, q) => [n[0] + q.coins, n[1] + q.comets], [0, 0]), avant = tot(); await stop(r, r.players[0], 'X');
+    const e = r.evs.filter((x) => x.e === 'sort'), [a, , b] = e.at(-1).pris; assert.deepEqual(e.map((x) => x.etape), ['entree', 'bloc', 'pris', 'bloc', 'pris', 'bloc', 'pris', 'issue', 'fin']); assert.notEqual(a, b); assert.deepEqual(tot(), avant); assert(r.players.every((q) => q.coins >= 0 && q.comets >= 0)); assert.equal(r.sort, null);
+    for (const x of e.filter((x) => x.etape === 'bloc')) assert(x.bandes.filter(Boolean).every((l) => l.length === SORT.FACES));
+  }
+  // De plus en plus vite, et chaque bloc peut être pris en premier, en deuxième ou en dernier.
+  assert(SORT.PAS[0] > SORT.PAS[1] && SORT.PAS[1] > SORT.PAS[2]); for (const t of [0, 1, 2]) { assert.equal(SORT.vue(0, t, 9), 0); for (let ms = 0; ms < 60000; ms += 977) { const i = SORT.vue(ms, t, 9); assert(Number.isInteger(i) && i >= 0 && i < 9); } }
+  for (const ordre of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) for (const count of [2, 5]) {
+    const suite = [...ordre], r = setup({ count, coins: 20, says: { sort: (o) => { const b = suite.shift(); assert(o.some((x) => x.v.startsWith(`${b}:`)) && !o.some((x) => ordre.slice(0, ordre.indexOf(b)).includes(+x.v[0])), 'un bloc pris ne revient pas'); return o.find((x) => x.v.startsWith(`${b}:`)).v; } } }), p = r.players[0]; p.bot = false; p.cid = 'a'; await stop(r, p, 'X');
+    const e = r.evs.filter((x) => x.e === 'sort'); assert.deepEqual(e.filter((x) => x.etape === 'pris').map((x) => x.b), ordre); const [a, k, b] = e.at(-1).pris; assert.notEqual(a, b); assert(r.byId(a) && r.byId(b) && SORT.ACTIONS[k]);
+  }
 });
 await test('Baron Tonnerre', async () => {
   const run = async (v, f = () => {}) => { const r = setup({ coins: 25 }); f(r); await r.baronEvent(r.players[0], v, 30, 'x'); return r; }, c = (r) => r.players.map((p) => p.coins);

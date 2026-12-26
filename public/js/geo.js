@@ -1,5 +1,7 @@
 // Petits outils de géométrie : fusionne des formes simples en un seul maillage coloré.
 import * as THREE from 'three';
+// Lumière ajoutée à l'image finie (plateau, dessiné directement à l'écran) : elle s'efface sur ce qui est déjà clair au lieu de brûler.
+export const ECLAT = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, onBeforeCompile(s) { s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n gl_FragColor.rgb *= gl_FragColor.a;'); } };
 
 export function part(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1] } = {}) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
@@ -31,12 +33,13 @@ export function canvasTexture(w, h, draw) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
+export const communes = new WeakSet(); // matières partagées par tous les décors (brume/paquet.js) : jamais détruites
 export function dispose(root) {
   root.traverse((o) => {
     o.skeleton?.dispose(); // articulations, propres à chaque personnage
     if (o.userData.partage) return; // pièces communes à tous les personnages
     o.geometry?.dispose();
-    for (const m of [].concat(o.material || [])) { m.map?.dispose(); m.dispose(); }
+    for (const m of [].concat(o.material || [])) { if (communes.has(m)) continue; m.map?.dispose(); m.dispose(); }
     if (o.isInstancedMesh) o.dispose();
   });
   root.removeFromParent();

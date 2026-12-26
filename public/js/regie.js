@@ -1,15 +1,15 @@
-// Régie : les scènes animées entre deux moments de jeu (joueur suivant, comète, annonce, entrée et fin de mini-jeu).
-// Le serveur attend la durée donnée dans shared/animations.js ; ici, chaque scène dit où va la caméra, ce que font les personnages et la comète.
+// Régie : les scènes animées entre deux moments de jeu (joueur suivant, étoile, annonce, entrée et fin de mini-jeu).
+// Le serveur attend la durée donnée dans shared/animations.js ; ici, chaque scène dit où va la caméra, ce que font les personnages et l’étoile.
 // Les textes et le rideau sont dans regie-ecran.js.
 import * as THREE from 'three';
 import { COLORS, TEAM_COLORS } from '/shared/content.js';
 import { SCENES } from '/shared/animations.js';
 import { makeComet } from './board.js';
-import { canvasTexture } from './geo.js';
+import { ECLAT, canvasTexture } from './geo.js';
 
 const { PI, sin, cos, min, max, abs, exp } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const borne = (x) => max(0, min(1, x)), mix = (a, b, k) => a + (b - a) * k, doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); }, elastique = (t) => 1 - exp(-5 * t) * cos(11 * t);
-const FETE = ['#ff5a5f', '#ffc62e', '#35c46a', '#2f8fff', '#a76bff', '#ff8a2b', '#ff7fc4'], HAUT = 3.7; // HAUT : hauteur de la comète au-dessus de sa case
+const FETE = ['#ff5a5f', '#ffc62e', '#35c46a', '#2f8fff', '#a76bff', '#ff8a2b', '#ff7fc4'], HAUT = 3.7; // HAUT : hauteur de l’étoile au-dessus de sa case
 
 export class Regie {
   constructor(world, ecran, sfx) {
@@ -22,15 +22,15 @@ export class Regie {
 
   // ---------- Déroulé ----------
   // reperes : [seconde, action, indispensable]. Une action indispensable est jouée même si la scène est passée ou coupée.
-  lancer(nom, { duree = SCENES[nom], reperes = [], cadre = null, comete = null, pas = null, saut = null, fin = null } = {}) {
+  lancer(nom, { duree = SCENES[nom], reperes = [], cadre = null, comete = null, quelle = 'comet', pas = null, saut = null, fin = null } = {}) {
     this.arreter(); this.eye0.copy(this.world.eye); this.look0.copy(this.world.look);
-    this.s = { nom, duree, reperes: [...reperes].sort((a, b) => a[0] - b[0]), cadre, comete, pas, saut, fin, t0: performance.now(), t: 0, rang: 0 }; this.ecran.passer(false);
+    this.s = { nom, duree, reperes: [...reperes].sort((a, b) => a[0] - b[0]), cadre, comete, quelle, pas, saut, fin, t0: performance.now(), t: 0, rang: 0 }; this.ecran.passer(false);
   }
   arreter() {
     const s = this.s; if (!s) return; this.s = null;
     for (; s.rang < s.reperes.length; s.rang++) if (s.reperes[s.rang][2]) s.reperes[s.rang][1]();
     this.gestes.clear(); this.ecran.finir(s.nom); for (const o of [this.trophee, this.halo, this.colonne, ...(this.ondes ?? []).map((q) => q.m)]) if (o) o.visible = false;
-    this.world.comet.scale.setScalar(1); this.world.comet.rotation.set(0, 0, 0); this.world.comet.userData.core.scale.setScalar(1); s.fin?.();
+    for (const c of [this.world.comet, this.world.comet2]) { c.scale.setScalar(1); c.rotation.set(0, 0, 0); c.userData.core.scale.setScalar(1); } s.fin?.();
   }
   // Tous les écrans (ou le joueur dont c'est le tour) ont passé la scène.
   passe() { const s = this.s; if (!s) return; if (s.saut === null || s.t >= s.saut) { if (s.saut === null) this.arreter(); return; } const d = s.saut - s.t; for (; s.rang < s.reperes.length && s.reperes[s.rang][0] <= s.saut; s.rang++) if (s.reperes[s.rang][2]) s.reperes[s.rang][1](); s.t0 -= d * 1000; s.t = s.saut; this.ecran.passer(true); }
@@ -51,16 +51,13 @@ export class Regie {
   geste(p) {
     const g = this.gestes.get(p.pid); if (!g) return null; const t = (performance.now() - g.t0) / 1000, r = { y: 0, tour: 0, saut: null, cheer: !!g.fete && t > g.fete[0] && t < g.fete[1], bravo: !!g.bravo && t > 0 && t < g.bravo };
     for (const [a, d, h, tours] of g.sauts ?? []) if (t >= a && t < a + d) { const u = (t - a) / d; r.saut = u; r.y = sin(u * PI) * h; r.tour = tours * doux(0.08, 0.92, u) * PI * 2; r.cheer = false; }
-    return r;
+    g.joue?.(r, t); return r; // joue : la scène règle elle-même la hauteur ou la pose
   }
   fait(pid, g) { this.gestes.set(pid, { t0: performance.now(), ...g }); }
   place(pid) { return this.world.people.get(pid)?.h.root.position ?? V(); }
 
-  // Direction de départ des gros plans : le sud, sauf si le plateau en donne une pour chaque case.
-  base(node, d) { const b = this.world.board; return b.plans?.[d]?.[b.nodes[node].point][0] ?? 0; }
   // Angle d'où l'on voit bien une case : la caméra tourne de a × de à a × vers ; on garde le premier côté où rien ne la gêne. Retenu pour chaque case.
   angle(node, d, h, prefere, de = 1.5, vers = 0.55) {
-    const fait = this.world.board.plans?.[d]; if (fait) return fait[this.world.board.nodes[node].point][1];
     const cle = `${this.world.board.map.id}:${node}:${d}`; if (this.rayons.has(cle)) return this.rayons.get(cle); const n = this.world.board.nodes[node], tete = V(n.x, n.y + 1.7, n.z), ray = this.ray ??= new THREE.Raycaster();
     const objets = []; this.world.board.root.traverse((o) => { if (o.isMesh && o.visible) objets.push(o); }); let bon = prefere, moins = 99;
     for (const a of [prefere, -prefere, prefere * 0.3, -prefere * 0.3, prefere * 1.7, -prefere * 1.7]) {
@@ -85,10 +82,10 @@ export class Regie {
 
   // ---------- Effets ----------
   effets() {
-    if (this.halo) return; const { scene } = this.world, lueur = (map, k) => new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(k, k, k) });
+    if (this.halo) return; const { scene } = this.world, lueur = (map, k) => new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, ...ECLAT, color: new THREE.Color(k, k, k) });
     this.trophee = makeComet(); this.trophee.visible = false;
     this.halo = new THREE.Sprite(lueur(canvasTexture(256, 256, (c) => { c.translate(128, 128); for (let i = 0; i < 12; i++) { const r = c.createRadialGradient(0, 0, 8, 0, 0, 126); r.addColorStop(0, 'rgba(255,214,110,.95)'); r.addColorStop(1, 'rgba(255,190,70,0)'); c.fillStyle = r; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 126, (i / 12) * PI * 2, (i / 12) * PI * 2 + 0.24); c.fill(); } }), 0.75)); this.halo.visible = false;
-    this.colonne = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.25, 1, 32, 1, true), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, map: canvasTexture(8, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#000'); g.addColorStop(0.7, '#a86a18'); g.addColorStop(1, '#ffd27a'); c.fillStyle = g; c.fillRect(0, 0, 8, 128); }) })); this.colonne.visible = false;
+    this.colonne = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.25, 1, 32, 1, true), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, ...ECLAT, color: '#d2d2d2', fog: false, map: canvasTexture(8, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#000'); g.addColorStop(0.7, '#a86a18'); g.addColorStop(1, '#ffd27a'); c.fillStyle = g; c.fillRect(0, 0, 8, 128); }) })); this.colonne.visible = false;
     this.ondes = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.09, 10, 48).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, depthWrite: false })); m.visible = false; scene.add(m); return { m, t: 9 }; });
     scene.add(this.trophee, this.halo, this.colonne);
   }
@@ -115,16 +112,17 @@ export class Regie {
       [1.47, () => { const at = this.place(pid).clone(); this.sfx('pose2'); this.onde(at.clone().setY(at.y + 0.1), 2.6, c); w.burst(at.clone().setY(at.y + 0.1), c, 12, 0.7); this.confettis(at.clone().setY(at.y + 1.6), 34, 0.8, [c, '#ffffff', '#ffce3a']); }],
       [D - 0.75, () => this.ecran.tourSort()],
     ], cadre: (t, look, eye) => {
-      const at = this.place(pid), g = this.gestes.get(pid) ? p.haut || 0 : 0, sol = at.y - g, b = this.base(n, 5.2) + mix(a * 1.5, a * 0.55, doux(0.5, 2.6, t)), d = mix(6.4, 5.2, doux(0.6, 2, t)), pres = V(at.x + sin(b) * d, sol + 3.1 - doux(0.8, 2.2, t) * 0.5, at.z + cos(b) * d), vise = V(at.x, sol + 1.15 + g * 0.45, at.z);
+      const at = this.place(pid), g = this.gestes.get(pid) ? p.haut || 0 : 0, sol = at.y - g, b = mix(a * 1.5, a * 0.55, doux(0.5, 2.6, t)), d = mix(6.4, 5.2, doux(0.6, 2, t)), pres = V(at.x + sin(b) * d, sol + 3.1 - doux(0.8, 2.2, t) * 0.5, at.z + cos(b) * d), vise = V(at.x, sol + 1.15 + g * 0.45, at.z);
       const k = doux(0, 0.85, t), r = doux(D - 0.95, D, t), v = this.entre(this.eye0, pres, k); v.y += sin(k * PI) * min(7, this.eye0.distanceTo(pres) * 0.16); return [v.lerp(eye, r), this.entre(this.look0, vise, k).lerp(look, r)];
     } });
   }
 
-  // ---------- 2. Comète gagnée : elle descend en spirale, le joueur l'attrape au vol et la brandit ----------
-  achat(pid, { prise = false, n = 1, texte, sous, carte }) {
+  // ---------- 2. Étoile gagnée : elle descend en spirale, le joueur l'attrape au vol et la brandit ----------
+  // prise : l’étoile attrapée (comet ou comet2) ; sinon elle vient d'ailleurs.
+  achat(pid, { prise = null, n = 1, texte, sous, carte }) {
     const w = this.world, p = w.people.get(pid); if (!p) return; this.effets(); const a = this.angle(p.node, 6.8, 2.9, -0.42, 1.7, 0.2), T = this.trophee, D = SCENES.achat, bras = () => this.place(pid).clone().add(V(0, 3.15, 0)); let depart = null, sort = false;
     this.lancer('achat', { reperes: [
-      [0, () => { this.sfx('scintille'); depart = prise && w.comet.visible ? w.comet.position.clone() : bras().add(V(0, 13, 0)); if (prise) w.prise = true; w.comet.visible = !prise && w.comet.visible; T.visible = true; for (const q of w.people.values()) if (q !== p) this.fait(q.pid, { bravo: 9 }); }],
+      [0, () => { this.sfx('scintille'); const C = prise && w[prise]; depart = C?.visible ? C.position.clone() : bras().add(V(0, 13, 0)); if (C) { w.prise = prise; C.visible = false; } T.visible = true; for (const q of w.people.values()) if (q !== p) this.fait(q.pid, { bravo: 9 }); }],
       [0.95, () => { this.sfx('hop'); this.fait(pid, { sauts: [[0, 0.62, 1.1, 1]], fete: [0.62, 9] }); }],
       [1.28, () => { this.sfx('comet'); this.ecran.titre(texte, sous, 'or'); const at = bras(); w.burst(at, '#ffc93a', 50); w.shake = 0.3; this.onde(this.place(pid).clone().setY(this.place(pid).y - (p.haut || 0) + 0.1), 3.6); }],
       ...[1.6, 2.1, 2.55, 3].map((t, i) => [t, () => { const at = this.place(pid), c = FETE[(i * 2) % 7], o = V(at.x + (i % 2 ? 2.4 : -2.4), at.y + 3.4 + (i % 3) * 0.5, at.z - 1.2); this.sfx('fusee'); w.burst(o, c, 30, 0.9); this.confettis(o, 22, 1); }]),
@@ -134,49 +132,60 @@ export class Regie {
       const but = bras(), k = doux(0, 1.28, t), r = (1 - k) * 1.5; T.position.copy(depart ?? but).lerp(but, k); T.position.x += sin(t * 9) * r; T.position.z += cos(t * 9) * r; T.position.y += t > 1.28 ? sin(t * 5) * 0.08 : 0; T.scale.setScalar(t < 1.28 ? 1 : 1 + 0.12 * elastique(t - 1.28)); T.userData.core.rotation.y += dt * (t < 1.28 ? 12 : 3.4);
       if (t < 1.28) this.trainee(T.position, 2); this.halo.visible = t > 1.28 && !sort; this.halo.position.copy(T.position); this.halo.scale.setScalar(7.5 * elastique(max(0, t - 1.28))); this.halo.material.rotation = t * 0.7;
     }, cadre: (t, look, eye) => {
-      const at = this.place(pid), sol = at.y - (p.haut || 0), b = this.base(p.node, 6.8) + mix(a * 1.7, a * 0.2, doux(0.4, D - 0.8, t)), d = mix(8, 6.8, doux(0.9, 1.5, t)), pres = V(at.x + sin(b) * d, sol + mix(4.2, 2.9, doux(0.2, 1.4, t)), at.z + cos(b) * d), vise = V(at.x, sol + mix(2.7, 2.15, doux(0.6, 1.4, t)), at.z), k = doux(0, 0.7, t), r = doux(D - 0.7, D, t);
+      const at = this.place(pid), sol = at.y - (p.haut || 0), b = mix(a * 1.7, a * 0.2, doux(0.4, D - 0.8, t)), d = mix(8, 6.8, doux(0.9, 1.5, t)), pres = V(at.x + sin(b) * d, sol + mix(4.2, 2.9, doux(0.2, 1.4, t)), at.z + cos(b) * d), vise = V(at.x, sol + mix(2.7, 2.15, doux(0.6, 1.4, t)), at.z), k = doux(0, 0.7, t), r = doux(D - 0.7, D, t);
       return [this.entre(this.eye0, pres, k).lerp(eye, r), this.entre(this.look0, vise, k).lerp(look, r)];
     } });
   }
 
-  // ---------- 3. Comète qui change de place : elle traverse le ciel, la caméra la suit, puis elle s'écrase sur sa nouvelle case ----------
+  // ---------- 3. Étoile qui change de place : elle traverse le ciel, la caméra la suit, puis elle s'écrase sur sa nouvelle case ----------
   // vol : « chute » au début de la partie, « nouvelle » après un achat, « envol » quand elle quitte sa case sous nos yeux.
-  vol(node, { de = null, vol, texte, sous }) {
-    const w = this.world, N = w.board.nodes, n = N[node], m = N[de ?? node], envol = vol === 'envol', chute = vol === 'chute' || de === null, B = V(n.x, n.y + HAUT, n.z), sol = V(n.x, n.y + 0.45, n.z), D = SCENES[chute ? 'chute' : 'vol'], C = w.comet; this.effets();
+  vol(node, { de = null, vol, quelle = 'comet', texte, sous }) {
+    const w = this.world, N = w.board.nodes, n = N[node], m = N[de ?? node], envol = vol === 'envol', chute = vol === 'chute' || de === null, B = V(n.x, n.y + HAUT, n.z), sol = V(n.x, n.y + 0.45, n.z), D = SCENES[chute ? 'chute' : 'vol'], C = w[quelle]; this.effets();
     const A = envol ? V(m.x, m.y + HAUT, m.z) : chute ? V(n.x - 34, 42, n.z - 30) : V(m.x - 20, m.y + 26, m.z - 24), t0 = envol ? 1.15 : chute ? 0.6 : 0.5, t1 = chute ? 2.6 : 3.7, loin = A.distanceTo(B), h = min(20, 9 + loin * 0.16), a = this.angle(node, 9.5, 5.6, 0.45, 1, 0.2);
     const P1 = envol ? A.clone().add(V(0, h, 0)) : this.entre(A, B, 0.34).setY(max(B.y + h * 0.75, chute ? 30 : 14)), P2 = this.entre(A, B, 0.93).setY(B.y + (chute ? 20 : h)), P = V(), avant = V(), vit = V(0, 1, 0), suivi = A.clone();
     const arc = (k, o) => { const u = 1 - k; return o.set(0, 0, 0).addScaledVector(A, u * u * u).addScaledVector(P1, 3 * u * u * k).addScaledVector(P2, 3 * u * k * k).addScaledVector(sol, k * k * k); };
-    w.prise = false; C.visible = true;
-    this.lancer('vol', { duree: D, reperes: [
+    w.prise = null; w.auSol[quelle] = node; C.visible = true;
+    this.lancer('vol', { duree: D, quelle, reperes: [
       ...(envol ? [[0.1, () => this.sfx('scintille')]] : []),
       [t0, () => { this.sfx('file'); if (envol) { w.burst(A, '#ffc93a', 40); w.shake = 0.35; this.ecran.titre(texte, null, 'or', 1400); } }],
       [t1, () => { this.sfx('impact'); this.sfx('comet'); w.shake = 1; w.burst(sol, '#ffc93a', 60, 1.2); w.burst(sol, '#ffffff', 26, 0.8); this.onde(sol, 6); this.colonne.visible = true; for (const p of w.people.values()) this.fait(p.pid, { sauts: [[Math.random() * 0.12, 0.45, 0.6, 0]] }); }],
       [t1 + 0.14, () => this.onde(sol, 3.6, '#ffb347')], [t1 + 0.35, () => { this.ecran.titre(envol ? 'Elle est tombée ici !' : texte, sous, 'or'); this.confettis(B, 50, 1.1); }],
       [D - 0.5, () => this.ecran.titreSort()],
-    ], comete: (t, dt) => { // position de la comète, et son étirement dans le sens de la marche
+    ], comete: (t, dt) => { // position de l’étoile, et son étirement dans le sens de la marche
       C.visible = envol || t > t0 - 0.1; const c = C.userData.core; c.rotation.y += dt * (t < t1 ? 9 : 1.6);
       if (t < t0) { P.copy(A); if (envol) { const k = doux(0, t0, t); P.y -= sin(k * PI * 0.9) * 1.1; P.x += sin(t * 46) * 0.09 * k; C.scale.set(1 + k * 0.35, 1 - k * 0.3, 1 + k * 0.35); this.trainee(P, 1, 1.4); } }
       else if (t < t1) { const k = (t - t0) / (t1 - t0); arc(envol ? k * k * (0.55 + 0.45 * k) : k ** 1.15, P); vit.copy(P).sub(avant); C.scale.setScalar(2.1); C.rotation.y = Math.atan2(w.eye.x - P.x, w.eye.z - P.z); const cy = cos(C.rotation.y), dx = vit.x * cy - vit.z * sin(C.rotation.y), but = Math.atan2(dx, -vit.y) + 0.55; let ec = (but - C.rotation.z) % (2 * PI); if (ec > PI) ec -= 2 * PI; if (ec < -PI) ec += 2 * PI; C.rotation.z += ec * (t - t0 < 0.1 ? 1 : 1 - exp(-dt * 9)); this.trainee(P, 7, 1.1, 2.4); }
       else { const u = t - t1; P.copy(sol).lerp(B, elastique(max(0, u - 0.12) * 0.75)); for (const r of ['y', 'z']) { C.rotation[r] = Math.atan2(sin(C.rotation[r]), cos(C.rotation[r])) * exp(-dt * 6); } const e = exp(-u * 5) * cos(u * 16) * 0.5; const z = 2.1 - 1.1 * doux(0, 0.8, u); C.scale.set(z + e, z - e, z + e); const o = this.colonne; o.visible = u < 1.5; o.position.set(sol.x, sol.y + 11, sol.z); const k = 1 - doux(0.2, 1.5, u); o.scale.set(1.15 * k, 22, 1.15 * k); }
       avant.copy(P); C.position.copy(P); suivi.lerp(P, 1 - exp(-dt * 9)); this.halo.visible = t > t0 && t < t1; this.halo.position.copy(P); this.halo.scale.setScalar(6); this.halo.material.rotation = t * 1.6;
     }, cadre: (t, look, eye) => {
-      const u = doux(t0 - 0.2, t1 - 0.25, t), b = this.base(node, 9.5) + mix(a, a * 0.2, doux(t1, D, t)), but = V(n.x + sin(b) * 9.5, n.y + 5.6, n.z + cos(b) * 9.5), pres = envol ? V(m.x + sin(m.azimut ?? 0) * 10.5, m.y + 6.2, m.z + cos(m.azimut ?? 0) * 10.5) : chute ? V(n.x * 0.5, w.board.salon ? 32 : 23, n.z + 30) : V(m.x + sin(m.azimut ?? 0) * 12, m.y + 5.2, m.z + cos(m.azimut ?? 0) * 12), k = doux(0, 0.7, t), r = doux(D - 0.7, D, t);
+      const u = doux(t0 - 0.2, t1 - 0.25, t), b = mix(a, a * 0.2, doux(t1, D, t)), but = V(n.x + sin(b) * 9.5, n.y + 5.6, n.z + cos(b) * 9.5), pres = envol ? V(m.x, m.y + 6.2, m.z + 10.5) : chute ? V(n.x * 0.5, 23, n.z + 30) : V(m.x, m.y + 5.2, m.z + 12), k = doux(0, 0.7, t), r = doux(D - 0.7, D, t);
       const v = this.entre(this.entre(this.eye0, pres, k), but, u); v.y += sin(u * PI) * min(13, loin * 0.17); const vise = t < t1 ? suivi.clone().lerp(V(n.x, n.y + 1.5, n.z), doux(t1 - 0.7, t1, t) * 0.7) : this.entre(suivi, V(n.x, n.y + 2.1, n.z), 0.75); return [v.lerp(eye, r), this.entre(this.look0, vise, k).lerp(look, r)];
     } });
   }
 
+  // ---------- 3 bis. Lieux et événements de Brumebourg : le quartier joue sa scène (brume/quartiers), la régie tient la caméra ----------
+  // Le quartier rend { reperes, pas(t, dt), oeil, vise, fin } ; oeil et vise : points fixes ou fonctions du temps. Sans lui, la caméra reste près du joueur.
+  lieu(m) {
+    const w = this.world, p = w.people.get(m.pid), D = SCENES[m.lieu]; if (!p) return; const at = this.place(m.pid).clone(), q = w.board.lieu?.(m.lieu, { ...m, joueur: p, at, monde: w, regie: this, duree: D }) ?? {};
+    const lu = (f, t, sinon) => (typeof f === 'function' ? f(t) : f) ?? sinon, base = [V(at.x + 3.2, at.y + 5, at.z + 9.5), V(at.x, at.y + 1.6, at.z - 0.6)];
+    if (m.lieu === 'barque' && !q.traversee) { const n = w.board.nodes[m.node]; p.node = m.node; p.moves = [{ to: V(n.x, n.y + w.lift(0), n.z), dur: D - 0.8, hop: 5 }]; }
+    this.lancer(m.lieu, { duree: D, reperes: q.reperes ?? [[0.2, () => this.sfx('scintille')]], pas: q.pas ?? null, fin: q.fin ?? null, cadre: m.lieu === 'barque' && !q.oeil ? null : (t, look, eye) => { const k = doux(0, 0.8, t), r = doux(D - 0.75, D, t); return [this.entre(this.eye0, lu(q.oeil, t, base[0]), k).lerp(eye, r), this.entre(this.look0, lu(q.vise, t, base[1]), k).lerp(look, r)]; } });
+  }
+
   // ---------- 4. Annonce d'un mini-jeu : tout le monde saute sur le plateau, le rideau tombe, la carte du jeu s'affiche, le rideau s'ouvre ----------
-  annonce(infos, entrer, court = false) {
-    const w = this.world, D = SCENES[court ? 'objet' : 'annonce'], d = court ? 0.1 : 1.65, o = D - 0.75; let ferme = false; const noir = d + 0.5;
+  // tirage : à la fin d'un tour, le manège choisit le mini-jeu derrière le rideau, juste avant sa carte.
+  annonce(infos, entrer, court = false, tirage = null) {
+    const w = this.world, D = SCENES[tirage ? 'tirage' : court ? 'objet' : 'annonce'], d = court ? 0.1 : 1.65, o = D - 0.75; let ferme = false; const roue = tirage ? SCENES.tirage - SCENES.annonce : 0, noir = d + roue + 0.5;
     this.lancer('annonce', { duree: D, saut: o - 0.05, reperes: [
       ...(court ? [] : [[0, () => { this.sfx('fanfare'); this.ecran.titre(infos.cri, null, 'geant'); [...w.people.values()].forEach((p, i) => { const r = (i % 4) * 0.09; this.fait(p.pid, { sauts: [[r, 0.5, 0.9, 0], [r + 0.55, 0.5, 0.9, 0], [r + 1.1, 0.5, 0.9, 0]] }); }); const at = w.look.clone(); this.confettis(at.setY(at.y + 2.4), 70, 1.5); }]]),
       [d, () => { this.sfx('rideau'); this.ecran.fermer(0.42); this.ecran.titreSort(); }],
-      [d + 0.45, () => { this.ecran.carte(infos); }], [d + 0.62, () => this.sfx('annonce')],
+      ...(tirage ? [[d + 0.3, () => this.ecran.tirage(tirage, infos.id, roue - 1.1, this.sfx)], [d + roue + 0.3, () => this.ecran.tirageSort()]] : []),
+      [d + roue + 0.45, () => { this.ecran.carte(infos, !!tirage); }], [d + roue + 0.62, () => this.sfx('annonce')],
       [noir, () => { ferme = true; entrer(); }, true],
       [o - 0.05, () => { this.ecran.carteSort(); this.sfx('rideau'); }],
       [o + 0.05, () => this.ecran.ouvrir(0.65)],
     ], cadre: (t, look, eye) => {
-      if (ferme) return null; const k = doux(0, 1.9, t), c = w.board.centre ?? (w.board.brume ? V(2, 0, 2) : V(0, 0, 0)), l = this.look0.clone().lerp(c, k * 0.55), b = mix(0, 0.5, k); return [this.entre(this.eye0, V(l.x + sin(b) * 26, w.board.centre ? 34 : 25, l.z + cos(b) * 26), k), l];
+      if (ferme) return null; const k = doux(0, 1.9, t), c = w.board.brume ? V(2, 0, 2) : V(0, 0, 0), l = this.look0.clone().lerp(c, k * 0.55), b = mix(0, 0.5, k); return [this.entre(this.eye0, V(l.x + sin(b) * 26, 25, l.z + cos(b) * 26), k), l];
     } });
   }
 

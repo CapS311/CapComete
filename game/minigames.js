@@ -1,6 +1,23 @@
 // Simulation des mini-jeux, côté serveur. Chaque mini-jeu décrit son sol, ses règles et ses bots.
 import { rnd, pick, steer, ring, split, alone, charge, jumpAt } from './utils.js';
 import { LOT1 } from './lot1.js';
+import { foudre } from './foudre.js';
+import { slip } from './slip.js';
+import { moches } from './moches.js';
+import { rot } from './rot.js';
+import { trone } from './trone.js';
+import { perruque } from './perruque.js';
+import { ascenseur } from './ascenseur.js';
+import { fromage } from './fromage.js';
+import { fiente } from './fiente.js';
+import { transat } from './transat.js';
+import { nez } from './nez.js';
+import { livraison } from './livraison.js';
+import { beton } from './beton.js';
+import { menteur } from './menteur.js';
+import { peluches } from './peluches.js';
+import { caddie } from './caddie.js';
+import { panne } from './panne.js';
 import { pipi } from './pipi.js';
 import { bousculade } from './bousculade.js';
 import { dalles } from './dalles.js';
@@ -73,6 +90,23 @@ const DEFS = {
   lucioles,
 
   course,
+  foudre,
+  slip,
+  moches,
+  rot,
+  trone,
+  perruque,
+  ascenseur,
+  fromage,
+  fiente,
+  transat,
+  nez,
+  livraison,
+  beton,
+  menteur,
+  peluches,
+  caddie,
+  panne,
   ...LOT1,
 };
 
@@ -99,13 +133,13 @@ export class Mini {
     this.def.init(this);
   }
 
-  input(pid, x, z, a, b = false) {
+  input(pid, x, z, a, b = false, e = null) { // e : stick droit, pour les jeux d'équilibre
     const p = this.players.find((q) => q.pid === pid);
     if (!p || p.auto) return;
     const m = Math.hypot(x, z);
     p.ix = m > 1 ? x / m : x; p.iz = m > 1 ? z / m : z;
     if (a && !p.held) p.press++;
-    p.held = a;
+    p.held = a; p.e = e ?? [0, 0];
     if (b && !p.heldB) p.frappe = 1; // deuxième bouton, pour les mini-jeux qui ont un coup
     p.heldB = b;
     if (p.alive) this.def.turn?.(this, p); // directions lues une à une, même si deux messages arrivent ensemble

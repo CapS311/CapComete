@@ -10,7 +10,7 @@ function client(first) {
   c.ws.on('open', () => c.say(...first));
   c.ws.on('message', (d) => {
     const m = JSON.parse(d); c.log[m.t] = (c.log[m.t] || 0) + 1; c.last[m.t] = m;
-    if (m.t === 'ask' && c.pid(m.pid)) c.say('answer', { id: m.id, v: m.options.find((o) => !o.off).v });
+    if (m.t === 'ask' && c.pid(m.pid)) c.say('answer', { id: m.id, v: m.kind === 'tuto' ? 'non' : m.options.find((o) => !o.off).v });
     if (m.t === 'mini' && m.stage === 'intro') c.say('ready');
     if (m.t === 'mini' && m.stage === 'play') { const p = c.last.state.players.find((x) => x.cid === c.last.joined.cid); c.say('in', { pid: p.pid, x: 0, z: 0, a: true }); }
   });

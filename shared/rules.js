@@ -12,11 +12,17 @@ export const LAP_COINS = 10;            // Tour complet du plateau
 export const DOUBLE_DICE_BONUS = 10;
 export const VS_COINS = 3, VS_MIN_POT = 10, VS_ADD = 10, VS_SHARES = [70, 20, 10];
 export const VS_DIE = 10;               // choix maison : la mise est tirée de 1 à 10
-export const PIE_COMET = 50;            // Prix d'un vol de comète par la Pie
-export const PIE_STEAL = [5, 15];       // choix maison : pièces volées par la Pie
+export const PIE_COMET = 50;            // Prix d'un vol d’étoile par la Pie
 export const CHANCE_COINS = [5, 7, 10, 12, 15, 17, 20];
 export const GIFT_PRICE = [11, 20], GIFT_LAST = 5;
 export const BARON_GIFTS = [10, 15, 20, 30], BARON_LAST = 10, BARON_ALL = 10, BARON_MINI = 10, BARON_CONSOLE = 20;
+// Lieux de Brumebourg (choix maison, réglés par simulation)
+export const WELL_PRICE = 5, WELL_ODDS = 15;          // Puits : 1 chance sur 15, puis 2, puis 3… jusqu'à ce que quelqu'un gagne
+export const SCOPE_PRICE = 30, SCOPE_STEP = 5;        // Télescope : prix d'une étoile, puis 5 de plus à chaque vente
+export const MILL_START = 5, MILL_GAIN = 3;           // Moulin : pièces dans le sac au départ, puis à chaque tour
+export const BOAT_PRICE = 5, QUAY_COINS = [4, 12];    // Barque du quai, et pêche de la case Événement
+export const COMET_GAP = 8, WISP_GAP = 5;             // Une étoile ne retombe pas à moins de 8 cases devant l'acheteur ; le feu follet dépose à 5 cases
+export const TWO_COMETS_FROM = 5;                     // Deux étoiles en même temps dès 5 joueurs (oui de CapS le 24 décembre 2026) ; 99 pour couper
 export const TEAM_WIN = 10, TEAM_TIE = 5; // choix maison : le guide ne donne que « rien pour les perdants »
 export const PREDICT = [['item', 0.7], [10, 0.15], [20, 0.15]]; // choix maison : probabilités
 export const HIDDEN = [['comet', 1 / 3], [10, 2 / 9], [20, 2 / 9], [30, 2 / 9]]; // choix maison
@@ -25,20 +31,11 @@ export const DUEL_STAKES = [5, 10, 20, 30, 50]; // choix maison : le guide ne li
 // Case Chance : poids au choix de la maison, résultats du guide.
 export const CHANCE = { coins: 45, item: 30, key: 8, bag: 7, half: 10 };
 
-// Troc du destin : ce que le bloc du milieu peut afficher. « > » : le joueur de gauche donne à celui de droite.
-export const SWAPS = [
-  ...['>', '<'].flatMap((dir) => [{ dir, coins: 3 }, { dir, coins: 20 }, { dir, coins: 30 }, { dir, comets: 1 }]),
-  { dir: '=', all: ['coins'] }, { dir: '=', all: ['comets'] }, { dir: '=', all: ['coins', 'comets'] },
-];
-export const swapLabel = (s) => (s.all
-  ? { coins: 'toutes les pièces ⇄', comets: 'toutes les comètes ⇄', 'coins,comets': 'pièces et comètes ⇄' }[s.all.join()]
-  : `${s.dir === '<' ? '← ' : ''}${s.comets ? '1 comète' : `${s.coins} pièces`}${s.dir === '>' ? ' →' : ''}`);
-
 export const BARON = ['don', 'moitie', 'tous', 'comete', 'mini', 'revolution', 'melange', 'blague'];
 // La roulette du Baron montre 6 choix en première moitié de partie, puis 7 ou 8.
 export const baronSize = (firstHalf, rand = Math.random) => (firstHalf ? 6 : rand() < 0.5 ? 7 : 8);
 
-// Comètes bonus. Les trois « classiques » d'abord.
+// Étoiles bonus. Les trois « classiques » d'abord.
 export const BONUS = [
   { key: 'mini', classic: true, title: 'As des mini-jeux', sub: 'le plus de mini-jeux gagnés' },
   { key: 'rich', classic: true, title: 'Grande fortune', sub: 'le plus de pièces récoltées au total' },
@@ -46,7 +43,7 @@ export const BONUS = [
   { key: 'used', title: 'Bricoleur', sub: 'le plus d’objets utilisés' },
   { key: 'bought', title: 'Bon client', sub: 'le plus d’objets achetés en boutique' },
   { key: 'red', title: 'Poissard', sub: 'le plus d’arrêts sur des cases rouges' },
-  { key: 'baron', title: 'Ami du Baron', sub: 'le plus d’arrêts sur des cases du Baron' },
+  { key: 'baron', title: 'Ami du Baron', sub: 'le plus d’arrêts sur des cases DTC' },
   { key: 'steps', title: 'Grand voyageur', sub: 'le plus de cases parcourues avec le dé' },
   { key: 'slow', title: 'Escargot', sub: 'le moins de cases parcourues avec le dé' },
 ];

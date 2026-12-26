@@ -31,6 +31,10 @@ def pan(A, a, b, c, d, ep=.24, tint=BLEU, creux=.0, rang=.725):
     A.grid('uni', w1, nu, m, BOISF, flip=True, jit=0); [A.grid('uni', lambda u, v, x=x: pt(x, v) * (1 - u) + w1(x, v) * u, 1, m, BOISF, flip=x == 1, jit=0) for x in (0, 1)]; A.grid('uni', lambda u, v: w1(u, 0) * (1 - v) + pt(u, 0) * v, nu, 1, BOISF, jit=0)
 def boudin(A, pts, r=.16, tint=CREME, sub=5): A.tube('uni', [tuple(p) for p in pts], r, 14, sub, tint, jit=0); [A.ball('uni', r * 1.02, tuple(pts[i]), tint=tint, n=14, jit=0) for i in (0, -1)]
 def epi(A, p, s=1): A.lathe('uni', [(.0005, 0), (.2, 0), (.2, .08), (.07, .2), (.08, .3), (.22, .46), (.24, .6), (.16, .76), (.05, .92), (.0005, 1.0)], 20, p, OR, sub=3, s=s, jit=0)
+def fronton(A, w, h, y, z, tint):
+    """remplit les deux pignons d'une petite cabane (z : de part et d'autre du centre)"""
+    for s in (-1, 1):
+        V = np.array([(-w / 2, y, s * z), (w / 2, y, s * z), (0, y + h, s * z)]); A.add('uni', V, [[0, 1, 2] if s > 0 else [0, 2, 1]], tint, jit=0)
 def pignon(A, w, d, h, y, z=0, over=.5, avant=.45, tint=BLEU, galbe=.14, rive=CREME, r=.17):
     W = w / 2 + over; y0 = y - over * h / (w / 2) * .75; f, b = z + d / 2 + avant, z - d / 2 - avant; top = y + h; L = np.array((-W, top - y0)) / math.hypot(W, top - y0); nx, ny = L[1], -L[0]
     pan(A, (W, y0, f), (W, y0, b), (0, top, b), (0, top, f), creux=galbe, tint=tint); pan(A, (-W, y0, b), (-W, y0, f), (0, top, f), (0, top, b), creux=galbe, tint=tint); boudin(A, [(0, top + .1, b), (0, top + .1, f)], .22, fonce(tint), 2)

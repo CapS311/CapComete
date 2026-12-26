@@ -1,16 +1,19 @@
 // Textes, portraits et rideau des scènes animées (regie.js). Tout est posé dans #regie, au-dessus du jeu, sans jamais bloquer la souris.
-import { TEAM_COLORS } from '/shared/content.js';
+import { TEAM_COLORS, SPACES, PLACES } from '/shared/content.js';
+import { TOUCHES } from './interface/commun.js';
+import { creerTirage, imageMini } from './interface/tirage.js';
 
 const VIOLET = '#7a5fd6', CLAIR = '#8d73e6', OR = '#ffce3a', TAU = Math.PI * 2;
 
 export function creerEcran(h, face, image) {
   const rideau = h('canvas', { id: 'rideau', 'aria-hidden': 'true' }), base = h('div', { id: 'regie', role: 'status', 'aria-live': 'polite' }), aide = h('div', { id: 'passer' }); document.body.append(rideau, base, aide);
-  const zones = {}, minuteurs = {}, x = rideau.getContext('2d'); let anim = null, garde = 0, cible = 1;
+  const zones = {}, minuteurs = {}, x = rideau.getContext('2d'); let anim = null, garde = 0, cible = 1, nuees = null;
   // Une zone par sorte de texte ; elle sort en jouant sa classe « sort », puis disparaît.
   const montre = (zone, el) => { clearTimeout(minuteurs[zone]); zones[zone]?.remove(); zones[zone] = el; base.append(el); };
   const sort = (zone, ms = 420) => { const el = zones[zone]; if (!el || el.classList.contains('sort')) return; el.classList.add('sort'); minuteurs[zone] = setTimeout(() => { el.remove(); if (zones[zone] === el) zones[zone] = null; }, ms); };
   // Chaque lettre arrive à son tour ; le mot entier reste lu d'un coup par les lecteurs d'écran.
   const lettres = (texte, d = 0, pas = 0.035) => { let i = 0; const el = h('span.lettres', { 'aria-label': texte }); texte.split(' ').forEach((m, k) => { if (k) el.append(' '); el.append(h('span.mot', { 'aria-hidden': 'true' }, [...m].map((c) => h('i', { style: `animation-delay:${(d + i++ * pas).toFixed(3)}s` }, c)))); }); return el; };
+  const manege = creerTirage(h, image);
   const portrait = (p, d, cls = '') => h(`span.gens${cls}`, { style: `animation-delay:${d.toFixed(3)}s` }, face(p), h('b', {}, p.name));
 
   // ---------- Rideau en étoile ----------
@@ -26,29 +29,49 @@ export function creerEcran(h, face, image) {
     anim = { stop() { vivant = false; } }; requestAnimationFrame(image1); if (a === 0) garde = setTimeout(() => jouer(0, 1, 0.5), 9000); // jamais coincé derrière le rideau
   }
 
+  // Tuto de la map : bandeau du bas (pastille, titre, texte, avancée) et, s'il y en a, la légende des cases à droite.
+  let arreter = null, peutArreter = () => false; const gras = (t) => t.split('**').map((x, i) => (i % 2 ? h('b', {}, x) : x));
+  const pastille = (cle, lieu = false) => { if (cle === 'comete') return h('span.jeton.image', {}, image('comete')); const k = (lieu && PLACES[cle]) || SPACES[cle] || PLACES[cle]; return h(`span.jeton${k === SPACES[cle] || /^#(ffd23f|e8edf7|5fd38d|7fdcff|ffe2ae)/.test(k.color) ? '.clair' : ''}`, { c: k.color }, k.glyph); };
+
   return {
+    quand(f, si) { arreter = f; peutArreter = si; },
+    tuto({ signe, titre, texte, cases }, n, total) {
+      montre('tuto', h('div.tuto', {}, peutArreter() ? h('button.btn.alt.small.stop-tuto', { onclick: (e) => { e.currentTarget.blur(); arreter?.(); } }, TOUCHES.retour('auto'), 'Arrêter le tuto') : null,
+        cases ? h('div.cases-tuto', {}, cases.map(([k, l], i) => h('div', { style: `animation-delay:${(0.7 + i * 0.9).toFixed(2)}s` }, pastille(k), h('span', {}, h('b', {}, SPACES[k].name), l)))) : null,
+        h('div.bande', {}, pastille(signe, !SPACES[signe]), h('div', {}, h('strong', {}, titre), h('p', {}, gras(texte))), h('div.fil', { 'aria-label': `Étape ${n + 1} sur ${total}` }, Array.from({ length: total }, (_, i) => h(`i${i < n ? '.vu' : i === n ? '.la' : ''}`))))));
+    },
+    // Panneau posé par une scène (pie.js), puis sa sortie.
+    pose(zone, el) { montre(zone, el); }, retire(zone, ms) { sort(zone, ms); },
+    // Mer de nuages qui descend devant l'image (voyage.js) : vrai, elle couvre tout ; faux, elle s'en va.
+    nuages(oui) {
+      if (oui) { nuees?.remove(); const rang = (cls) => h(`div.rang${cls}`, {}, Array.from({ length: 9 }, (_, i) => h('i', { style: `left:${i * 12.5 - 8}%;--t:${[24, 30, 21, 33, 25, 29, 22, 31, 26][i]}vmax;--y:${[2, -3, 4, -5, 1, -2, 5, -4, 0][i]}vmax` }))); nuees = h('div', { id: 'nuees', 'aria-hidden': 'true' }, h('div.plein'), rang('.haut'), ...[40, 74, 108, 142].map((y, i) => { const r = rang(i % 2 ? '.pair' : ''); r.style.top = `${y}vh`; return r; }), rang('.bas')); document.body.append(nuees); }
+      else if (nuees) { const el = nuees; nuees = null; el.classList.add('part'); setTimeout(() => el.remove(), 900); }
+    },
     get ferme() { return rideau.classList.contains('la'); },
     fermer(s) { jouer(1, 0, s); }, ouvrir(s, depuisFerme = false) { if (depuisFerme || rideau.classList.contains('la')) jouer(0, 1, s); },
     // Une scène qui s'arrête ne laisse rien derrière elle.
     finir(nom) { this.aide(null); document.body.classList.remove('titre-la', 'gagne-la'); for (const z of nom === 'fin' ? ['titre', 'gagnants'] : Object.keys(zones)) sort(z, 300); if (nom === 'annonce') { document.body.classList.remove('annonce'); if (cible === 0) this.ouvrir(0.5); } },
-    passer(coupe) { if (coupe) { this.titreSort(); this.aide(null); } },
-    aide(texte) { if (aide.textContent !== (texte ?? '')) aide.textContent = texte ?? ''; aide.classList.toggle('la', !!texte); },
+    passer(coupe) { if (coupe) { this.titreSort(); this.tirageSort(); this.aide(null); } },
+    aide(texte, d = null) { const cle = `${texte ?? ''}/${d}`; if (aide.cle !== cle) { aide.cle = cle; if (texte) aide.replaceChildren(...(d ? [TOUCHES.action(d)] : []), texte); } aide.classList.toggle('la', !!texte); },
 
     titre(texte, sous, style = 'or', ms = 0) { document.body.classList.add('titre-la'); montre('titre', h(`div.titre-scene.${style}`, {}, h('strong', {}, lettres(texte, 0, style === 'tampon' ? 0 : 0.032)), sous ? h('em', {}, sous) : null)); if (ms) setTimeout(sort, ms, 'titre'); },
     titreSort() { sort('titre'); document.body.classList.remove('titre-la'); },
     tour({ p, moi, place, comets, coins, dernier }, c) {
-      montre('tour', h('div.bandeau', { c }, h('div.ruban'), h('div.portrait', {}, face(p)), h('div.dit', {}, h('small', {}, moi ? 'À toi de jouer !' : 'C’est au tour de'), h('strong', {}, lettres(p.name, 0.35)), h('div.chiffres', {}, h('span', {}, `${place}${place === 1 ? 'er' : 'e'}`), h('span', {}, image('comete', 'ico', 'comètes'), String(comets)), h('span', {}, h('i.coin'), String(coins)), dernier ? h('span', {}, 'Dernier tour') : null))));
+      montre('tour', h('div.bandeau', { c }, h('div.ruban'), h('div.portrait', {}, face(p)), h('div.dit', {}, h('small', {}, moi ? 'À toi de jouer !' : 'C’est au tour de'), h('strong', {}, lettres(p.name, 0.35)), h('div.chiffres', {}, h('span', {}, `${place}${place === 1 ? 'er' : 'e'}`), h('span', {}, image('comete', 'ico', 'étoiles'), String(comets)), h('span', {}, h('i.coin'), String(coins)), dernier ? h('span', {}, 'Dernier tour') : null))));
     },
     tourSort() { sort('tour'); },
-    // La comète gagnée file jusqu'à la carte du joueur, dont le compteur saute.
+    // L’étoile gagnée file jusqu'à la carte du joueur, dont le compteur saute.
     versCarte([px, py], pid, n) {
       const carte = document.querySelector(`.card[data-pid="${pid}"]`), but = (carte?.querySelector('.stat') ?? carte)?.getBoundingClientRect(); if (!but) return;
       for (let i = 0; i < n; i++) { const el = image('comete', 'filante', ''); base.append(el); const dx = but.left + 14 - px, dy = but.top + 12 - py; const a = el.animate([{ transform: `translate(${px}px,${py}px) scale(1.5)` }, { transform: `translate(${px + dx * 0.45}px,${py + dy * 0.45 - 90}px) scale(1.9) rotate(200deg)`, offset: 0.5 }, { transform: `translate(${px + dx}px,${py + dy}px) scale(.5) rotate(360deg)` }], { duration: 620, delay: i * 160, easing: 'cubic-bezier(.4,0,.5,1)', fill: 'both' }); a.onfinish = () => { el.remove(); carte.animate([{ scale: 1 }, { scale: 1.16 }, { scale: 0.97 }, { scale: 1 }], { duration: 420 }); }; }
     },
-    carte({ nom, genre, cri, gens, equipes, duel }) {
+    // Manège des mini-jeux : il tourne « secs » secondes et s'arrête sur « id ».
+    tirage(t, id, secs, sfx) { montre('tirage', manege.lancer(t, id, secs, sfx)); },
+    tirageSort() { sort('tirage', 380); },
+    carte({ id, nom, genre, cri, gens, equipes, duel }, vue = false) {
       const total = Math.min(0.09, 0.7 / gens.length), rang = (l, d) => h('div.troupe', {}, l.map((p, i) => portrait(p, d + i * total))); let bas;
       if (equipes) bas = h('div.camps', {}, [0, 1].flatMap((t) => [t ? h('div.contre', {}, 'VS') : null, h('div.camp', { c: TEAM_COLORS[t] }, rang(gens.filter((p) => equipes[p.pid] === t), 0.55))])); else if (duel) bas = h('div.camps.duel', {}, rang([gens[0]], 0.55), h('div.contre', {}, 'VS'), rang([gens[1]], 0.7)); else bas = rang(gens, 0.55);
-      montre('carte', h('div.carte-jeu', {}, h('div.soleil'), h('div.pile', {}, h('div.genre', {}, genre ?? cri), h('h1', {}, lettres(nom, 0.12)), bas)));
+      montre('carte', h('div.carte-jeu', {}, h('div.soleil'), h('div.pile', {}, h('div.genre', {}, genre ?? cri), vue ? h('div.vue-jeu', {}, imageMini(h, id)) : null, h('h1', {}, lettres(nom, 0.12)), bas)));
     },
     carteSort() { sort('carte', 300); document.body.classList.remove('annonce'); },
     entree({ gens, equipes }) {

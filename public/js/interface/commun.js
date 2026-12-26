@@ -1,5 +1,6 @@
 // Petites pièces communes à tout l'affichage : touches de clavier, icônes au trait, nombres qui défilent, textes mis à jour sans rien redessiner.
 import { ITEMS, COLORS } from '/shared/content.js';
+import { appareil, famille, surAppareil } from '../input.js';
 
 export function h(tag, props = {}, ...kids) {
   const [name, ...cls] = tag.split('.'), el = document.createElement(name || 'div'); el.className = cls.join(' ');
@@ -35,17 +36,39 @@ const TRAITS = {
   muet: 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5',
   plein: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   reduire: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5',
+  casier: 'M6 3h12v18H6zM12 3v18M9 11v3M15 11v3M8 6.500h2M14 6.500h2', retour: 'M14 5 7 12l7 7', manette: 'M7 8h10a5 5 0 0 1 4.800 6.500c-.6 2.300-3.200 2.700-4.500.8L16.500 14h-9l-.8 1.300c-1.300 1.900-3.900 1.500-4.500-.8A5 5 0 0 1 7 8zM7.500 10v2.500M6.200 11.200h2.600M16 11.200h.1',
+  emote: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 14a4.500 4.500 0 0 0 8 0M9 9.300v.1M15 9.300v.1',
+  saluer: 'M8 13V6.500a1.500 1.500 0 0 1 3 0V11M11 10.500v-6a1.500 1.500 0 0 1 3 0v6M14 11V6a1.500 1.500 0 0 1 3 0v8.500a6 6 0 0 1-6 6c-2.500 0-4-1.200-5.200-3.200l-2.200-3.700a1.500 1.500 0 0 1 2.500-1.600L8 14M19.500 3.500a5 5 0 0 1 2 3.500M4.500 3.500a5 5 0 0 0-2 3.500',
+  moquer: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M7 10.500 8.700 8.800l1.700 1.700M13.600 10.500l1.700-1.700 1.700 1.700M7.500 13.500h9a4.500 4.500 0 0 1-9 0z',
+  bouder: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8.500 16.500a4.500 4.500 0 0 1 7 0M7.300 8.300l3 1.500M16.700 8.300l-3 1.500M9.200 11.800v.1M14.800 11.800v.1',
   oui: 'M5 12.500 10 17.500 19 7.500', plus: 'M12 5v14M5 12h14', lien: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1-1',
 };
 export function trait(nom) { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'trait'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', TRAITS[nom]); s.append(p); return s; }
 
-// Touches dessinées, selon les commandes du joueur.
-const MAC = /Mac/.test(navigator.platform), t = (...l) => h('span.touches', {}, l.map((x) => h('kbd', {}, x)));
-export const TOUCHES = {
-  bouger: (d) => (d === 'k2' ? t('←', '↑', '↓', '→') : /^g/.test(d) ? t('Stick') : t('Z', 'Q', 'S', 'D')),
-  choisir: (d) => (d === 'k1' ? t('Q', 'D') : /^g/.test(d) ? t('Stick') : t('←', '→')),
-  action: (d) => (d === 'k2' ? t('Entrée') : /^g/.test(d) ? t('A') : t('Espace')),
-  coup: (d) => (d === 'k2' ? t(MAC ? 'Option droite' : 'Ctrl droit') : /^g/.test(d) ? t('B') : t('F')),
-  pret: (d) => (d === 'k2' ? t('Retour arrière') : /^g/.test(d) ? t('Start') : t('E')),
-  touche: (n) => t(n),
+// Touches dessinées, selon les commandes du joueur. En automatique (« auto »), elles suivent l'appareil qu'il vient de toucher, et se redessinent sur place quand il passe du clavier à la manette.
+const MAC = /Mac/.test(navigator.platform), P = 'http://www.w3.org/2000/svg';
+const CLAVIER = {
+  bouger: { auto: ['Z', 'Q', 'S', 'D'], k2: ['←', '↑', '↓', '→'] }, choisir: { auto: ['←', '→'], k1: ['Q', 'D'], k2: ['←', '→'] }, action: { auto: ['Espace'], k2: ['Entrée'] },
+  coup: { auto: ['F'], k2: [MAC ? 'Option droite' : 'Ctrl droit'] }, pret: { auto: ['E'], k2: ['Retour arrière'] }, carte: { auto: ['M'] }, emote: { auto: ['T'] }, fleches: { auto: ['Z', 'Q', 'S', 'D'], k2: ['←', '↑', '↓', '→'] }, retour: { auto: ['Échap'] },
 };
+const MANETTE = { bouger: ['stick'], choisir: ['stick'], action: [0], coup: [1], pret: [9], carte: [3], emote: [4], fleches: ['croix', 'stick'], retour: [1] }; // numéros des boutons d'une manette standard
+const BOUTONS = {
+  xbox: { 0: ['A', '#2f9e44'], 1: ['B', '#d8344a'], 2: ['X', '#2f7df0'], 3: ['Y', '#c98200'], 4: 'LB', 8: 'Affichage', 9: 'Menu' },
+  ps: { 0: ['M7 7 17 17M17 7 7 17', '#4a78d8', 'Croix'], 1: ['M12 6a6 6 0 1 0 0 12a6 6 0 1 0 0-12', '#d8344a', 'Rond'], 2: ['M7 7h10v10H7z', '#c65fa8', 'Carré'], 3: ['M12 6 18.500 17H5.500z', '#1f9d7a', 'Triangle'], 4: 'L1', 8: 'Create', 9: 'Options' },
+  switch: { 0: ['B', '#4a4468'], 1: ['A', '#4a4468'], 2: ['Y', '#4a4468'], 3: ['X', '#4a4468'], 4: 'L', 8: '−', 9: '+' },
+};
+const dessin = (d, cls) => { const s = document.createElementNS(P, 'svg'), p = document.createElementNS(P, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; };
+function bouton(b, genre) {
+  if (b === 'stick') return h('kbd.stick', { 'aria-label': 'Stick gauche' }, dessin('M12 8.200a3.800 3.800 0 1 0 0 7.600a3.800 3.800 0 1 0 0-7.600M3.500 9.500 1 12l2.500 2.500zM20.500 9.500 23 12l-2.500 2.500zM9.500 3.500 12 1l2.500 2.500zM9.500 20.500 12 23l2.500-2.500z', 'plein'), 'Stick');
+  if (b === 'croix') return h('kbd.stick', { 'aria-label': 'Croix directionnelle' }, dessin('M9 3h6v6h6v6h-6v6H9v-6H3V9h6z', 'plein'), 'Croix');
+  const q = BOUTONS[genre][b]; if (!Array.isArray(q)) return h('kbd.menu', {}, q); return h('kbd.rond-manette', { c: q[1], 'aria-label': `Bouton ${q[2] ?? q[0]}` }, q[2] ? dessin(q[0], 'creux') : q[0]);
+}
+// L'appareil réel d'un joueur : 'auto', 'k1', 'k2' ou 'g0' à 'g7'.
+export const reel = (d) => (d === 'auto' && appareil() !== 'clavier' ? appareil() : d);
+export const aManette = (d) => /^g/.test(reel(d));
+function remplir(el) { const d = reel(el.dataset.d), t = el.dataset.t, cle = aManette(d) ? famille(d) : d; if (el.vu === cle) return; el.vu = cle; const m = aManette(d); el.replaceChildren(...(m ? MANETTE[t].map((b) => bouton(b, famille(d))) : (CLAVIER[t][d] ?? CLAVIER[t].auto).map((x) => h('kbd', {}, x)))); }
+// TOUCHES.action(d), TOUCHES.bouger(d)… : une touche dessinée. d : commandes du joueur (G.dev(pid)).
+export const TOUCHES = Object.fromEntries(Object.keys(CLAVIER).map((t) => [t, (d = 'auto') => { const el = h('span.touches', { 'data-t': t, 'data-d': d }); remplir(el); return el; }]));
+// Le joueur vient de changer d'appareil : tout ce qui est affiché suit, et le rappel des mini-jeux revient.
+const change = () => { document.body.classList.toggle('manette', aManette('auto')); for (const el of document.querySelectorAll('.touches[data-t]')) remplir(el); const r = document.querySelector('.rappel'); if (r) rejouer(r, 'encore'); };
+surAppareil(change); addEventListener('gamepadconnected', change);

@@ -1,6 +1,7 @@
 // Personnages sculptés dans Blender. Mêmes pivots que people.js ; les mouvements sont dans gestes.js, les articulations dans os.js.
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
+import { allure } from '/shared/personnages.js';
 import { loadPack } from './paquet.js';
 import { connu, membresPerso } from './perso.js';
 import { animer } from './gestes.js';
@@ -12,7 +13,7 @@ const LOOKS = [
   { skin: '#e0ac80', hair: '#20242e', cut: 'pics', eye: '#5a3a28' }, { skin: '#fadcc6', hair: '#6a4b8a', cut: 'chignon', eye: '#6f5bb8' },
 ];
 // Hauteur des plis (coude, genou), des bouts (poignet, cheville) dans chaque membre, et de la taille.
-const MESURES = { bras: { pli: -0.235, bout: -0.385, large: 0.1 }, jambe: { pli: -0.215, bout: -0.42, large: 0.1, long: 0.52 }, taille: 0.62 };
+const MESURES = { bras: { pli: -0.235, bout: -0.385, large: 0.09 }, jambe: { pli: -0.215, bout: -0.42, large: 0.09, long: 0.52 }, taille: 0.62 };
 const HAIR = ['court', 'afro', 'long', 'chignon', 'pics'], cache = new Map(), vert = new THREE.Color(); let parts = null;
 export const loadHumans = async () => { parts ??= Object.fromEntries((await loadPack('humain')).map((p) => [p.name, p.geo])); };
 export const ready = () => !!parts;
@@ -25,14 +26,14 @@ const mat = (color, rough, rim = 0.3, seul = false) => {
   }; m.customProgramCacheKey = () => `humain${rim}`; if (!seul) cache.set(key, m); return m;
 };
 export function makeHuman(color, perso = null) {
-  const look = LOOKS[color % 8], shirt = COLORS[color % 8], pants = ['#2f3c6e', '#3a3350', '#2c4a5e', '#3b3768'][color % 4], root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const look = LOOKS[allure(perso, color)], shirt = COLORS[color % 8], pants = ['#2f3c6e', '#3a3350', '#2c4a5e', '#3b3768'][color % 4], root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const colorOf = { skin: [look.skin, 0.55, 0.35], shirt: [shirt, 0.78, 0.5], capuche: [shirt, 0.78, 0.5], poche: [shirt, 0.78, 0.5], pants: [pants, 0.85, 0.5], shoe: ['#e9e2d6', 0.6, 0.3], fixe: ['#ffffff', 0.32, 0.1], iris: [look.eye, 0.25, 0.1], sourcils: [look.hair, 0.6, 0.2] };
   const fill = (g, group) => { for (const [n, geo] of Object.entries(parts)) { const [a, k] = n.split('.'); if (a !== group || (HAIR.includes(k) && k !== look.cut)) continue; const m = new THREE.Mesh(geo, mat(...(colorOf[k] ?? [look.hair, 0.5, 0.45]))); m.name = k; m.castShadow = m.receiveShadow = true; m.userData.partage = true; g.add(m); } return g; };
   const limb = (group, x, y, flip) => { const g = new THREE.Group(), i = fill(new THREE.Group(), group); if (flip) i.scale.x = -1; g.position.set(x, y, 0); g.add(i); body.add(g); return g; };
   const ami = connu(perso) ? membresPerso(perso, color, body) : null, base = () => { const torse = fill(new THREE.Group(), 'corps'); body.add(torse); const head = fill(new THREE.Group(), 'tete'); head.position.y = 1.42; body.add(head); return { torse, head, aL: limb('bras', -0.3, 1, false), aR: limb('bras', 0.3, 1, true), lL: limb('jambe', -0.125, 0.52, true), lR: limb('jambe', 0.125, 0.52, false) }; };
   const { torse, head, aL, aR, lL, lR } = ami ?? base(), ecart = ami?.ecart ?? 0.3, [vt, vy] = ami?.ventre ?? [1, 0.72]; let ventre = null, peau = null, bras = 0;
   const membres = { body, torse, head, aL, aR, lL, lR }, vie = animer(root, membres, ami?.mesures ?? MESURES, ami, color % 8);
-  return { root, membres, casque: ami?.casque ?? null,
+  return { root, membres, mimique: ami?.mimique ?? null, casque: ami?.casque ?? null,
     // Ventre plus ou moins rond, de 0 à 1 et au-delà.
     gros(k) {
       if (!ventre && k > 0) { const g = new THREE.SphereGeometry(0.3, 28, 20); g.setAttribute('teinte', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(Math.SQRT1_2), 3)); ventre = new THREE.Mesh(g, mat(ami?.maillot ?? shirt, 0.78, 0.5)); ventre.castShadow = ventre.receiveShadow = true; body.add(ventre); }

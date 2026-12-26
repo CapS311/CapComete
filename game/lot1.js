@@ -7,41 +7,6 @@ const sink = (w, dt) => { for (const p of w.players) if (!p.alive && p.y > -8) p
 
 export const LOT1 = {
   // ---------- Chacun pour soi ----------
-  // Réflexe : 6 éclairs, des leurres, et un point perdu en cas de faux départ.
-  foudre: {
-    time: 48, fixed: true, scored: true, rounds: 6,
-    init(w) { row(w, 4); w.round = 0; this.wait(w); },
-    support: () => true,
-    wait(w) {
-      w.round++; w.sky = 0; w.since = 0; w.left = rnd(1.7, 4.4); w.fake = w.left > 2.6 && Math.random() < 0.75 ? rnd(0.9, w.left - 1.1) : null;
-      for (const p of w.players) { p.rt = null; p.foul = false; p.plan = null; }
-    },
-    tick(w, dt) {
-      w.since += dt; w.left -= dt;
-      if (w.sky < 2) {
-        if (w.fake !== null && w.sky === 0 && w.since >= w.fake) { w.sky = 1; w.fake = null; w.fakeEnd = w.since + 0.55; }
-        if (w.sky === 1 && w.since >= w.fakeEnd) w.sky = 0;
-        if (w.players.every((p) => p.foul)) this.score(w);
-        else if (w.left <= 0) { w.sky = 2; w.since = 0; w.left = 1.1; w.fx.push(['zap', 0, -5]); }
-      } else if (w.sky === 2) { if (w.left <= 0 || w.players.every((p) => p.foul || p.rt !== null)) this.score(w); }
-      else if (w.left <= 0) { if (w.round >= this.rounds) w.over = true; else this.wait(w); }
-    },
-    score(w) {
-      w.sky = 3; w.since = 0; w.left = 1.4;
-      const hit = w.players.filter((p) => p.rt !== null);
-      for (const p of hit) { p.score += [5, 3, 2][hit.filter((q) => q.rt < p.rt).length] ?? 1; w.fx.push(['coin', p.x, p.z]); }
-    },
-    action(w, p) {
-      if (p.foul || p.rt !== null || w.sky === 3) return;
-      if (w.sky === 2) p.rt = w.since; else { p.foul = true; p.stun = 1; p.score = Math.max(0, p.score - 1); w.fx.push(['hit', p.x, p.z]); }
-    },
-    bot(w, p) {
-      if (p.plan?.sky !== w.sky || p.plan.round !== w.round) p.plan = { sky: w.sky, round: w.round, at: w.sky === 2 ? w.since + 0.22 + (1.1 - p.skill) * 0.16 + rnd(0.26) : w.sky === 1 && Math.random() < 0.34 * (1.05 - p.skill) ? w.since + rnd(0.2, 0.45) : null };
-      if (p.plan.at !== null && w.since >= p.plan.at) { p.press = 1; p.plan.at = null; }
-    },
-    extra: (w) => ({ s: w.sky, r: w.round, f: w.players.filter((p) => p.foul).map((p) => p.pid), m: w.sky === 3 ? w.players.filter((p) => p.rt !== null).map((p) => [p.pid, Math.round(p.rt * 1000)]) : [] }),
-  },
-
   // Mémoire : une suite de cloches à répéter avec les directions (0 haut, 1 droite, 2 bas, 3 gauche).
   carillon: {
     time: 85, fixed: true, scored: true,

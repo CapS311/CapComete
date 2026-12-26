@@ -167,7 +167,7 @@ export function buildCache(renderer) {
     const joue = !monde.panel || monde.panel !== 'resultats', ch = chasseur(), L = locaux(), m = mixte(); A.essai(monde.panel === 'essai'); A.rideau(rideauFerme()); A.touches(m && s === CACHER && arrivee < 0);
     A.etat(K.CHANCES - x.e.length, K.CHANCES, arrivee < 0 && s >= RIDEAU && joue ? x.c.map((c) => [css(c[0]), c[2]]) : null); let c = '', a = '', b = '';
     if (!joue) { A.titre(); A.consigne(); return; }
-    if (arrivee >= 0) { if (arrivee > 0.3 && arrivee < 2.2) a = 'Cache-cache à la ferme'; else if (arrivee >= 2.2 && arrivee < 4.2) { a = ch && !m ? 'C’est toi qui cherches !' : `${nom(x.S)} cherche !`; b = ch && !m ? '3 chances pour trouver tout le monde' : 'Tous les autres se cachent'; } }
+    if (arrivee >= 0) { if (arrivee > 0.3 && arrivee < 2.2) a = 'Ferme-la, on se cache !'; else if (arrivee >= 2.2 && arrivee < 4.2) { a = ch && !m ? 'C’est toi qui cherches !' : `${nom(x.S)} cherche !`; b = ch && !m ? '3 chances pour trouver tout le monde' : 'Tous les autres se cachent'; } }
     else if (s === CACHER) {
       if (m) { a = 'Chacun choisit en secret !'; c = `${nom(x.S)}, ne regarde pas les mains des autres…`; } else if (ch) { a = 'Ils se cachent…'; b = 'Interdit de regarder !'; }
       else if (L.length) { const reste = L.filter((p) => !choix.has(p)); c = !reste.length ? (L.length === 1 ? `Ta cachette : ${CACHETTES[choix.get(L[0])].nom}. Tu peux encore changer.` : 'Tout le monde est prêt !') : L.length === 1 ? 'Clique sur ta cachette' : `${nom(reste[0])}, choisis ta cachette`; }

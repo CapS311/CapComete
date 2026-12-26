@@ -174,6 +174,18 @@ def cycles(samples=64):
     print('CALCUL', gpu or 'CPU', flush=True); S.cycles.device = 'GPU' if gpu else 'CPU'; S.cycles.samples = samples; S.cycles.use_denoising = True; S.cycles.max_bounces = 5; S.cycles.sample_clamp_indirect = 4; S.view_settings.view_transform = 'Khronos PBR Neutral'; return S
 
 # ---------- Cuisson de la lumière par sommet et export compact ----------
+def reunir(objs):
+    """une seule pièce avec toutes les autres : Blender ne prépare la scène qu'une fois par cuisson au lieu d'une fois par objet. « rang » garde l'ordre des points"""
+    S = bpy.context.scene; objs = [o for o in objs if not o.name.endswith('lumiere')]; bpy.ops.object.select_all(action='DESELECT'); at = 0; L = []
+    for o in objs:
+        c = o.copy(); c.data = o.data.copy(); S.collection.objects.link(c); n = len(c.data.vertices); a = c.data.attributes.new('rang', 'INT', 'POINT'); a.data.foreach_set('value', np.arange(at, at + n, dtype=np.int32)); at += n; c.select_set(True); L.append(c); o.hide_render = True
+    bpy.context.view_layer.objects.active = L[0]; bpy.ops.object.join(); J = bpy.context.view_layer.objects.active; r = np.empty(at, np.int32); J.data.attributes['rang'].data.foreach_get('value', r); return J, objs, r
+def cuire_reuni(tout, attr, passes, samples=256):
+    J, objs, r = tout; S = bpy.context.scene; S.cycles.samples = samples; S.cycles.use_adaptive_sampling = False; bpy.ops.object.select_all(action='DESELECT'); me = J.data
+    me.color_attributes.active_color = me.color_attributes.get('cuisson') or me.color_attributes.new('cuisson', 'FLOAT_COLOR', 'POINT'); J.select_set(True); bpy.context.view_layer.objects.active = J
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter=set(passes), target='VERTEX_COLORS', use_clear=True)
+    v = np.empty(len(r) * 4, np.float32); me.color_attributes['cuisson'].data.foreach_get('color', v); w = np.empty((len(r), 4), np.float32); w[r] = v.reshape(-1, 4); at = 0
+    for o in objs: n = len(o.data.vertices); a = o.data.color_attributes.get(attr) or o.data.color_attributes.new(attr, 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', w[at:at + n].ravel()); at += n
 def cuire(objs, attr, passes, samples=256):
     S = bpy.context.scene; S.cycles.samples = samples; S.cycles.use_adaptive_sampling = False; objs = [o for o in objs if not o.name.endswith('lumiere')]; bpy.ops.object.select_all(action='DESELECT')
     for o in objs:
