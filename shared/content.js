@@ -62,7 +62,7 @@ export const PLACES = {
 
 // Touches montrées au joueur, au clavier comme à la manette : action (premier bouton), coup (deuxième bouton), qte (directions affichées), ou touches : [[genre, texte], …] pour tout écrire soi-même (genres : interface/commun.js). Jamais de nom de touche dans desc.
 // Ce qu'on peut jouer sur une case Objet : la roue, ou un mini-jeu en solo de format « objet ».
-export const JEUX_OBJET = ['roue', 'pince', 'caddie'];
+export const JEUX_OBJET = ['roue', 'pince']; // 'caddie' retiré le temps de trouver pourquoi il fige le Mac
 // format : tous (chacun pour soi), seul (un contre tous), equipes, duel ou objet (case Objet, en solo). coins : mini-jeu à pièces.
 export const MINIS = {
   bousculade: { name: 'Dégage, c’est ma place !', format: 'tous', desc: 'Charge les autres pour les pousser dans le vide. Quitte vite les anneaux qui rougissent : ils vont s’écrouler. Le dernier debout gagne.', action: 'Charger' },

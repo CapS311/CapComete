@@ -2,7 +2,7 @@
 
 Party game de plateau en 3D, dans le navigateur, de 2 à 8 joueurs, sur le même écran ou en ligne. Créé par CapS avec Claude, pour jouer entre amis.
 
-**Copie du 26 décembre 2026.** Tests passés sur cette version. Connu : « Caddie qui rit » peut planter, correction en cours.
+**Copie du 26 décembre 2026, au soir.** Tests passés sur cette version. « Caddie qui rit » est retiré du tirage des cases Objet, le temps de trouver pourquoi il plante.
 
 ## Jouer
 1. Installe [Node.js](https://nodejs.org) (version LTS).
