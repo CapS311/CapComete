@@ -13,12 +13,12 @@ import { finale } from './extincteur/finale.js';
 const H = K.TOIT, GROS = 1.25, VIF = ['#ff5a7a', '#ffce3a', '#5cc9f0', '#8fe05a', '#c48aff', '#ff9a3a'].map((c) => C(c, 1.3));
 // Ouverture : début de chaque plan, en secondes.
 const Q = { GRIL: 3.2, FEU: 5.2, VIDE: 7.2, SECOUE: 8.9 };
-let pack = null, gags = null, decor = null;
-export const loadExtincteur = async () => { if (!pack) { const [a, b] = await Promise.all([loadPack('extincteur'), loadPack('gags')]); gags = b.filter((p) => p.name === 'satellite'); pack = a; } };
+let ville = null, pack = null, gags = null, decor = null;
+export const loadExtincteur = async () => { if (!pack) { const [v, a, b] = await Promise.all([loadPack('avenue'), loadPack('extincteur'), loadPack('gags')]); ville = v; gags = b.filter((p) => p.name === 'satellite'); pack = a; } };
 export const extincteurReady = () => !!pack;
 
 export function buildExtincteur(renderer) {
-  decor ??= avenue(pack, gags, renderer); const D = decor, E = D.E, root = new THREE.Group(); root.add(D.root); const A = ecran();
+  decor ??= avenue(ville, pack, gags, renderer); const D = decor, E = D.E, root = new THREE.Group(); root.add(D.root); const A = ecran();
   const vue = { eye: V(0, H + 5, 14), look: V(0, H + 1, -8), fov: 50, roulis: 0 }, vols = new Map(), prises = new Map(), anneaux = new Map(), bulles = [];
   let monde = null, x = null, vu = null, age = 0, T = 0, image = -1, arrivee = -1, rang = 0, phase = -1, t = 0, film = null, fige = null, foule = null;
   const gens = () => (x?.j ?? []).map((j) => monde?.people.get(j[0])).filter((p) => p?.goal), qui = (pid) => monde?.people.get(pid), css = (pid) => COLORS[(qui(pid)?.color ?? 0) % 8], nom = (pid) => qui(pid)?.name ?? '', mien = (pid) => !!monde?.mine?.has(pid);
@@ -145,7 +145,8 @@ export function buildExtincteur(renderer) {
 
   const arena = {
     id: 'extincteur', root, modele: true, sansAnneau: true, mist: new THREE.Group(), cam: [0, H + 5, 14], vise: [0, H + 1, -8], fov: 50, recul: 1.15,
-    mood: { sun: '#fff0cf', sunI: 3, sky: '#e6f4ff', ground: '#ffcfa8', hemi: 1.8, env: 0.26, fog: '#ffe0cc', near: 120, far: 390, top: '#3f9fff', low: '#ffe6cf' },
+    ombre: 46, // ombres des immeubles sur la rue
+    mood: { sun: '#ffe6c2', sunI: 3.9, expo: 0.96, dir: [27, 58, 34], sky: '#bcd0ea', ground: '#8a8278', hemi: 1.5, env: 0.3, fog: '#c3cfdb', near: 90, far: 420, top: '#3d78c2', low: '#d3dde6' },
     get arrive() { return arrivee >= 0; },
     reset(msg) { silence(); D.vider(); vols.clear(); bulles.length = 0; vu = null; x = msg?.snap?.x ?? null; phase = -1; t = 0; rang = 0; foule = null; fige = null; image = -1; arrivee = msg?.lead ? 0 : -1; for (const e of prises.values()) Object.assign(e, { n: 0, k: 0, clic: -9, haut: false }); film?.fin(); A.titre(); A.flash(0); musique(1); },
     quitte(world) { silence(); musique(1); A.fin(); cacher(); D.vider(); film.fin(); for (const p of world.people.values()) { const o = p.h.root, m = p.h.membres; o.rotation.order = 'XYZ'; o.rotation.set(0, 0, 0); o.scale.setScalar(1); p.pose = null; if (m) { m.body.position.set(0, 0, 0); m.body.scale.setScalar(1); m.lL.rotation.set(0, 0, 0); m.lR.rotation.set(0, 0, 0); } } for (const a of anneaux.values()) a.material.dispose(); },
@@ -169,7 +170,7 @@ export function buildExtincteur(renderer) {
       D.mer.visible = D.espace.visible = false; for (const n of D.nuages) n.visible = false; D.toit.visible = D.bbq.visible = true; E.debut(world.camera.position);
       const o = devant(), scene = arrivee >= 0; D.bbq.position.set(scene ? 0 : -8.6, H, scene ? 7.6 : 5.2); D.bbq.visible = x.s !== FINALE;
       if (x.s === FINALE) film.jouer(t, dt); else {
-        camera(dt); const z = vue.eye.z, d = o && x.s >= VOL ? o.d : 0; D.tronconner(Math.min(0, z)); D.circuler(x.g, scene ? Math.max(0, -z - 20) : d, x.s >= VOL ? (o?.T ?? 0) : T * 0.4 % 6, dt, 170, x.s === APRES || (x.s === VOL && !x.e && [...vols.values()].some((s) => s.glisse && s.v < 7)));
+        camera(dt); const z = vue.eye.z, d = o && x.s >= VOL ? o.d : 0; D.tronconner(scene ? 0 : Math.min(0, z)); D.circuler(x.g, scene ? Math.max(0, -z - 20) : d, x.s >= VOL ? (o?.T ?? 0) : T * 0.4 % 6, dt, 170, x.s === APRES || (x.s === VOL && !x.e && [...vols.values()].some((s) => s.glisse && s.v < 7)));
         const feuK = scene ? (arrivee < Q.FEU ? 0.22 + doux(Q.FEU - 0.7, Q.FEU, arrivee) * 0.9 : 1.5) : 0.7; if (vue.eye.z > -60) { feu(D.bbq.position.x, H + 1.3, D.bbq.position.z, feuK); if (feuK > 0.5) fumer(D.bbq.position.x, H + 2.6, D.bbq.position.z, 0.8, 8); }
         siffle(x.s === VOL && o ? borne(o.v / K.VMAX) * 0.8 : 0); if (x.s === VOL && o.v > 30 && !x.e) for (let i = 0; i < 12; i++) { const w = hasard(i) * TAU, r = 5 + hasard(i, 1) * 5, u = (T * 2.4 + hasard(i, 2)) % 1, q = V(o.x + Math.cos(w) * r, Math.max(0.6, o.h + 1 + Math.sin(w) * r * 0.7), -o.d - 26 + u * 36); E.trait(q, q.clone().setZ(q.z + 2.4), 0.022); }
       }

@@ -49,7 +49,7 @@ const DECORS = {
   boule: [loadBoule, ['boule']],
   vent: [loadVent, ['vent', 'maillot']],
   volee: [loadVolee, ['volee', 'dalles']],
-  extincteur: [loadExtincteur, ['extincteur', 'gags']],
+  extincteur: [loadExtincteur, ['avenue', 'extincteur', 'gags']],
   hockey: [loadHockey, ['hockey']],
   bain: [loadBain, ['bain']],
   course: [loadCourse, ['course']],
