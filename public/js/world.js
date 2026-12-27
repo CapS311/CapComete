@@ -393,10 +393,10 @@ export class World {
       eye = look.clone().add(p || (this.focus && this.time < this.focus.until) ? (this.fancy ? this.recul(p) : V(0, 10.5, 12.5)).multiplyScalar(wide) : V(0, 40, 34)); this.des.cadre(look, eye);
     }
     const film = this.atelier.film() ?? this.sort?.film() ?? this.regie?.camera(look, eye) ?? this.arena?.film?.(), fov = film?.fov ?? this.arena?.fov ?? 42; if (film) { look.copy(film.look); eye.copy(film.eye); } if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
-    const k = film ? 1 : damp(this.mode === 'lobby' ? 2 : this.board?.vaste ? 7 : 4, dt); this.look.lerp(look, k); this.eye.lerp(eye, k);
-    this.camera.position.copy(this.eye); this.zoomer(dt);
+    const k = film ? 1 : damp(this.mode === 'lobby' ? 2 : this.board?.vaste ? 7 + 9 * this.serre : 4, dt); this.look.lerp(look, k); this.eye.lerp(eye, k);
+    this.camera.position.copy(this.eye); const vise = this.zoomer(dt, !!film);
     if (this.shake > 0) { this.shake -= dt; this.camera.position.x += (Math.random() - 0.5) * this.shake; this.camera.position.y += (Math.random() - 0.5) * this.shake; }
-    this.camera.lookAt(this.look); if (film?.roulis) this.camera.rotateZ(film.roulis);
+    this.camera.lookAt(vise ?? this.look); if (film?.roulis) this.camera.rotateZ(film.roulis);
     // Un panneau est affiché : la scène se place dans la partie libre. z : recul, cx et cy : centre voulu dans l'image.
     const wideUi = innerWidth >= 1000, to = this.atelier.on ? (wideUi ? [1, 0.5 - 224 / innerWidth, 0.5] : [1, 0.5, 0.25]) : !this.arena || !this.panel ? [1, 0.5, 0.5] : this.panel === 'fin' ? (wideUi ? [1.15, 0.67, 0.5] : [1, 0.5, 0.5]) : this.panel === 'resultats' ? (wideUi ? [1, 0.3, 0.5] : [1, 0.5, 0.5]) : wideUi ? [['rameurs', 'haies'].includes(this.arena.id) ? 1.78 : this.arena.recul ?? (this.arena.modele ? 1.1 : 1.22), 0.325, 0.5] : [1.9, 0.5, 0.27];
     const f = this.frame3 ??= [1, 0.5, 0.5], ease = damp(5, dt); for (let i = 0; i < 3; i++) f[i] += (to[i] - f[i]) * ease;
@@ -409,11 +409,17 @@ export class World {
   // Zoom à la molette : il s'ajoute à la caméra du moment, quelle que soit la scène, et reste réglé d'un tour à l'autre.
   get zoomable() { return this.mode === 'board' && !this.arena && !this.overview && !this.atelier.on && !this.sort?.actif && !this.state?.tuto && !this.state?.voyage && !(this.intro > performance.now()); }
   molette(delta) { if (this.zoomable) this.zoomBut = Math.min(this.board.vaste ? 7 : 4, Math.max(0.55, this.zoomBut * Math.exp(delta * 0.0018))); }
-  zoomer(dt) {
+  get serre() { return this.zoomable ? Math.min(1, Math.max(0, 1 - this.zoom) / 0.45) : 0; } // 0 à 1 : au plus près, la caméra suit le kart plus vivement et reste derrière lui dans les virages
+  // Rend le point visé quand il change : de près, la caméra descend derrière le joueur et regarde devant lui.
+  zoomer(dt, film) {
+    const pov = this.pov = (this.pov ?? 1) + ((film || (this.des.etat && !this.des.etat.fuite) ? 0 : 1) - (this.pov ?? 1)) * damp(5, dt); // une scène ou le dé gardent leur cadrage
     if (!this.zoomable) { if (!this.overview) this.zoom = 1; return; } // scènes à part et mini-jeux : leur propre cadre
     this.zoom *= Math.exp(Math.log(this.zoomBut / this.zoom) * damp(9, dt)); if (Math.abs(this.zoom - 1) < 0.002) return;
-    const v = this.camera.position.clone().sub(this.look), d = v.length(), z = Math.max(this.zoom, Math.min(1, 4.5 / d)), plat = Math.hypot(v.x, v.z), h = Math.atan2(v.y, plat); // de près, elle n'entre pas dans le personnage
-    const haut = h + Math.max(0, 1.05 - h) * Math.min(1, Math.max(0, z - 1) / 3), k = Math.cos(haut) * d * z / Math.max(plat, 0.001); this.camera.position.set(this.look.x + v.x * k, this.look.y + Math.sin(haut) * d * z, this.look.z + v.z * k); // de loin, elle monte pour passer au-dessus des toits
+    const v = this.camera.position.clone().sub(this.look), d = v.length(), plat = Math.max(Math.hypot(v.x, v.z), 0.001), h = Math.atan2(v.y, plat), loin = Math.min(1, Math.max(0, this.zoom - 1) / 3), u = this.serre, pres = u * u * (3 - 2 * u) * pov;
+    const kart = !!this.people.get(this.state?.active)?.kart, bas = kart ? 0.38 : this.board.cacher ? 0.42 : h; // à Brumebourg elle garde sa hauteur : rien ne doit cacher la case
+    let D = d * Math.max(this.zoom, Math.min(1, 4.5 / d)); if (kart) D += (6.8 - D) * pres; // de près, elle n'entre pas dans le personnage
+    const haut = h + Math.max(0, 1.05 - h) * loin + Math.min(0, bas - h) * pres, k = Math.cos(haut) * D / plat; this.camera.position.set(this.look.x + v.x * k, this.look.y + Math.sin(haut) * D, this.look.z + v.z * k); // de loin, elle monte pour passer au-dessus des toits
+    if (pres > 0.001) return V(this.look.x - v.x / plat * (kart ? 8 : 2) * pres, this.look.y + (kart ? 0.7 : 0.4) * pres, this.look.z - v.z / plat * (kart ? 8 : 2) * pres);
   }
   // Direction de la caméra pour la case d'un joueur, en radians : 0 (vers le nord) sauf en ville.
   azimut(p) { return p?.kart && p.conduit === p.pid ? p.h.root.rotation.y + Math.PI : this.board.nodes[p?.node]?.azimut ?? 0; } // en kart, elle suit la conduite
@@ -421,7 +427,7 @@ export class World {
   recul(p) {
     const conduite = !!p?.kart && !(this.focus && this.time < this.focus.until) && (p.moves[0]?.roule || p.conduit === p.pid); if (this.suivi !== p?.pid) { for (const q of this.people.values()) if (q !== p) q.conduit = null; this.suivi = p?.pid; }
     const vise = conduite ? p.h.root.rotation.y + Math.PI : this.focus && this.time < this.focus.until ? this.focus.azimut : this.board.nodes[p?.node]?.azimut; if (vise === undefined) { this.tour = undefined; return V(0, 9.6, 13.4); }
-    if (this.tour === undefined) this.tour = vise; this.tour += Math.atan2(Math.sin(vise - this.tour), Math.cos(vise - this.tour)) * (1 - Math.exp(-2.763 * (this.dt ?? 1 / 60))); this.pres = (this.pres ?? 0) + ((conduite ? 1 : 0) - (this.pres ?? 0)) * (1 - Math.exp(-2.2 * (this.dt ?? 1 / 60))); const R = 13.4 - 3.6 * this.pres; return V(Math.sin(this.tour) * R, 9.6 - 4.2 * this.pres, Math.cos(this.tour) * R);
+    if (this.tour === undefined) this.tour = vise; this.tour += Math.atan2(Math.sin(vise - this.tour), Math.cos(vise - this.tour)) * (1 - Math.exp(-(2.763 + (conduite ? 5 * this.serre : 0)) * (this.dt ?? 1 / 60))); this.pres = (this.pres ?? 0) + ((conduite ? 1 : 0) - (this.pres ?? 0)) * (1 - Math.exp(-2.2 * (this.dt ?? 1 / 60))); const R = 13.4 - 3.6 * this.pres; return V(Math.sin(this.tour) * R, 9.6 - 4.2 * this.pres, Math.cos(this.tour) * R);
   }
   // Un immeuble entre la caméra et ce qu'on regarde devient presque transparent.
   degager(dt, plan) {
