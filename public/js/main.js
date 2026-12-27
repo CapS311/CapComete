@@ -311,7 +311,7 @@ const plateau = creerPlateau(G), jeu = creerJeu(G), menus = creerMenus(G), emote
 function render() {
   const keep = document.activeElement?.dataset?.k, ui = $('ui');
   const typed = keep && document.activeElement.value;
-  avis.surveiller(bilan() ? seenResults : null); if (!st) apercu(); const el = ({ home: menus.accueil, lobby: menus.salon, board: plateau.maj, intro, mini: play, end: finale }[screen] || menus.accueil)(); // le plateau garde le même élément : seul ce qui change bouge
+  avis.surveiller(bilan() ? seenResults : null); if (!st) apercu(); if (!['intro', 'mini', 'end'].includes(screen)) world.panel = ''; /* pas de panneau de mini-jeu : la scène reprend toute la largeur */ const el = ({ home: menus.accueil, lobby: menus.salon, board: plateau.maj, intro, mini: play, end: finale }[screen] || menus.accueil)(); // le plateau garde le même élément : seul ce qui change bouge
   if (screen !== 'board') plateau.oublier(); if (ui.firstChild !== el || ui.children.length > 1) ui.replaceChildren(el);
   if (keep) { const el = ui.querySelector(`[data-k="${keep}"]`); if (el) { if (el.tagName === 'INPUT') el.value = typed; el.focus(); } }
   for (const b of ui.querySelectorAll('.lobby button, .home button')) b.dataset.k ??= (b.getAttribute('aria-label') || b.textContent).slice(0, 40); if (keep && !typed && document.activeElement === document.body) ui.querySelector(`[data-k="${CSS.escape(keep)}"]`)?.focus();
