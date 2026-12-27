@@ -141,11 +141,11 @@ def flancs(A, mat, h, c, bas=0, fen=True, cadre=BLANC, pas=3.6, y0=6.0, prof=.3,
     with A.at((0, 0, -d + dz), PI): mur(A, mat, -w / 2, w / 2, bas, h, (), 0, c)
 
 A = ici('imm0', 411); h = 20.4  # immeuble de rapport en brique rouge, escalier de secours, boulangerie
-T = [(x - .72, x + .72, 5.7 + j * 3.6, 7.9 + j * 3.6) for j in range(4) for x in (-4.6, -1.55, 1.55, 4.6)]; mur(A, 'brique', -W / 2, W / 2, 4.3, h, T, .34); flancs(A, 'brique', h, '#e8dcd4', pas=3.6, y0=5.7); boutique(A, W, 4.3, '#2f4a3e', 'BOULANGERIE', '#24382f', '#e8c987', porte=-3.6, store=('#7a2b2b', '#e6ddcb'))
+T = [(x - .72, x + .72, 5.7 + j * 3.6, 7.9 + j * 3.6) for j in range(4) for x in (-4.6, -1.55, 1.55, 4.6)]; mur(A, 'brique', -W / 2, W / 2, 4.3, h, T, .34, np.array([1.75,1.2,1.05])); flancs(A, 'brique', h, np.array([1.7,1.15,1.0]), pas=3.6, y0=5.7); boutique(A, W, 4.3, '#12805a', 'BOULANGERIE', '#0f6b4b', '#e8c987', porte=-3.6, store=('#d8232a', '#e6ddcb'))
 for i, t in enumerate(T):
     x = (t[0] + t[1]) / 2; fenetre(A, *t, -.3, '#e4dfd2'); bloc(A, 'pierre', 1.9, .2, .42, (x, t[2] - .1, .05), '#d9d2c2'); bloc(A, 'pierre', 1.96, .42, .14, (x, t[3] + .21, .05), '#d9d2c2'); bloc(A, 'pierre', .3, .54, .22, (x, t[3] + .24, .07), '#e2dccd'); bloc(A, 'pierre', 2.1, .1, .28, (x, t[3] + .47, .08), '#d9d2c2')
     if i in (4, 7, 13): climfen(A, x, t[2], .05)
-moulure(A, 'pierre', [(0, 4.3), (.16, 4.34), (.2, 4.6), (.08, 4.7), (0, 4.74)], W, D_, '#d2cab9'); corniche(A, W, D_, h + .5, '#51453b', s=1.05); toiture(A, W, h, D_); citerne(A, 1.4, h, -7.6, .82)
+moulure(A, 'pierre', [(0, 4.3), (.16, 4.34), (.2, 4.6), (.08, 4.7), (0, 4.74)], W, D_, '#d2cab9'); corniche(A, W, D_, h + .5, '#f0e6d0', s=1.05); toiture(A, W, h, D_); citerne(A, 1.4, h, -7.6, .82)
 FER = '#23272a'
 for j in range(4):  # escalier de secours : grilles ajourées, garde-corps, volées
     y = 5.45 + j * 3.6; [bloc(A, 'uni', 5.2, .03, .05, (0, y, .2 + k * .13), FER) for k in range(9)]; [bloc(A, 'uni', .06, .1, 1.24, (x, y - .05, .7), FER) for x in (-2.6, -.9, .9, 2.6)]; [tube(A, 'uni', [(-2.6, y + k, .12), (-2.6, y + k, 1.3), (2.6, y + k, 1.3), (2.6, y + k, .12)], .028, FER, 5) for k in (.5, .98)]; [bloc(A, 'uni', .022, .98, .022, (x, y + .49, 1.3), FER) for x in np.linspace(-2.6, 2.6, 23)]; [tube(A, 'uni', [(x, y - .05, 1.25), (x, y - .75, .04)], .03, FER, 5) for x in (-2.4, 2.4)]
@@ -153,8 +153,8 @@ for j in range(4):  # escalier de secours : grilles ajourées, garde-corps, vol�
         s = 1 if j % 2 else -1; [tube(A, 'uni', [(s * 1.9, y, zz), (-s * 1.5, y + 3.6, zz)], .035, FER, 5) for zz in (.45, 1.0)]; [bloc(A, 'uni', .24, .025, .55, (s * 1.9 - s * 3.4 * k / 13, y + 3.6 * k / 13, .725), FER) for k in range(1, 13)]
 [tube(A, 'uni', [(-2.2 + k, 3.2, 1.2), (-2.2 + k, 6.3, 1.2)], .025, FER, 5) for k in (0, .4)]; [bloc(A, 'uni', .4, .025, .025, (-2.0, 3.4 + k * .3, 1.2), FER) for k in range(8)]
 
-A = ici('imm1', 412); h = 28.2; C = '#ffffff'  # grand immeuble bourgeois : socle de pierre, brique claire, dernier étage à arcades
-T = [(x - .8, x + .8, 9.0 + j * 3.45, 11.2 + j * 3.45) for j in range(5) for x in (-4.5, -1.5, 1.5, 4.5)]; B2 = [(x - .85, x + .85, 5.4, 7.6) for x in (-4.5, -1.5, 1.5, 4.5)]; mur(A, 'claire', -W / 2, W / 2, 8.4, h, T, .36, C); mur(A, 'pierre', -W / 2, W / 2, 4.5, 8.4, B2, .42, '#ece6d8'); flancs(A, 'claire', h, C, pas=3.45, y0=5.55); boutique(A, W, 4.5, '#3b3a38', 'BRASSERIE', '#5c1f22', '#e9d9a8', porte=0)
+A = ici('imm1', 412); h = 28.2; C = np.array([1.95,1.5,0.85])  # grand immeuble bourgeois : socle de pierre, brique claire, dernier étage à arcades
+T = [(x - .8, x + .8, 9.0 + j * 3.45, 11.2 + j * 3.45) for j in range(5) for x in (-4.5, -1.5, 1.5, 4.5)]; B2 = [(x - .85, x + .85, 5.4, 7.6) for x in (-4.5, -1.5, 1.5, 4.5)]; mur(A, 'claire', -W / 2, W / 2, 8.4, h, T, .36, C); mur(A, 'pierre', -W / 2, W / 2, 4.5, 8.4, B2, .42, '#ece6d8'); flancs(A, 'claire', h, C, pas=3.45, y0=5.55); boutique(A, W, 4.5, '#b01c2c', 'BRASSERIE', '#c81f34', '#e9d9a8', porte=0)
 for t in B2: fenetre(A, *t, -.36, '#3a3a38', (1, 1)); x = (t[0] + t[1]) / 2; bloc(A, 'pierre', 2.1, .18, .4, (x, 5.3, .06), '#ddd6c6'); [bloc(A, 'pierre', .3, .5, .16, (x + k * .42, 7.86, .05), '#e4decf', 0, 0, -k * .16) for k in (-1, 0, 1)]
 for i, t in enumerate(T):
     x = (t[0] + t[1]) / 2; j = i // 4; fenetre(A, *t, -.32, '#d8d2c4'); bloc(A, 'pierre', 2.0, .18, .36, (x, t[2] - .09, .05), '#ddd6c6'); [bloc(A, 'pierre', .2, 2.2, .12, (x + s * .9, t[2] + 1.1, .03), '#ddd6c6') for s in (-1, 1)]; bloc(A, 'pierre', 2.1, .3, .2, (x, t[3] + .15, .05), '#ddd6c6')
@@ -163,20 +163,20 @@ for i, t in enumerate(T):
     if i in (2, 9, 12): climfen(A, x, t[2], .05)
 moulure(A, 'pierre', [(0, 4.5), (.18, 4.55), (.2, 4.8), (.06, 4.95), (0, 5)], W, D_, '#e0d9c9'); moulure(A, 'pierre', [(0, 8.2), (.12, 8.25), (.22, 8.5), (.22, 8.62), (0, 8.7)], W, D_, '#e0d9c9'); moulure(A, 'pierre', [(0, 22.2), (.14, 22.26), (.18, 22.44), (0, 22.5)], W, D_, '#e0d9c9'); corniche(A, W, D_, h + .6, '#b9ab92', 'pierre', 1.25); toiture(A, W, h, D_, mat='claire')
 
-A = ici('imm2', 413); P = '#f2ece0'  # tour art déco en calcaire, à gradins
+A = ici('imm2', 413); P = np.array([1.5,1.2,1.0])  # tour art déco en calcaire, à gradins
 def fut(w, d, y0, y1, cx, z0, n, pas=3.5):
     """étage de la tour : travées verticales, allèges sombres en retrait entre les piles"""
     l = (w - .9) / n; T = [(cx - w / 2 + .45 + (i + .5) * l - l * .3, cx - w / 2 + .45 + (i + .5) * l + l * .3, y0 + .7, y1 - 1.3) for i in range(n)]; mur(A, 'pierre', cx - w / 2, cx + w / 2, y0, y1, T, .5, P, z0)
     for a, b, e, f in T:
         k = max(1, round((f - e) / pas)); s = (f - e) / k
-        for j in range(k): fenetre(A, a, b, e + j * s + 1.0, e + (j + 1) * s, z0 - .44, '#4a4640', (1, 0)); bloc(A, 'uni', b - a, 1.0, .12, ((a + b) / 2, e + j * s + .5, z0 - .4), '#6b5d48'); [bloc(A, 'uni', .06, .8, .08, ((a + b) / 2 + q * (b - a) * .28, e + j * s + .5, z0 - .32), '#8f7a55') for q in (-1, 0, 1)]
+        for j in range(k): fenetre(A, a, b, e + j * s + 1.0, e + (j + 1) * s, z0 - .44, '#4a4640', (1, 0)); bloc(A, 'uni', b - a, 1.0, .12, ((a + b) / 2, e + j * s + .5, z0 - .4), '#c98a2a'); [bloc(A, 'uni', .06, .8, .08, ((a + b) / 2 + q * (b - a) * .28, e + j * s + .5, z0 - .32), '#f0b83a') for q in (-1, 0, 1)]
     for i in range(n + 1): x = cx - w / 2 + .45 + i * l; bloc(A, 'pierre', .34, y1 - y0 + .5, .3, (min(max(x, cx - w / 2 + .17), cx + w / 2 - .17), (y0 + y1) / 2 + .25, z0 + .1), P); bloc(A, 'pierre', .2, .8, .24, (min(max(x, cx - w / 2 + .17), cx + w / 2 - .17), y1 + .7, z0 + .08), P)
     for s in (-1, 1):
         with A.at((cx + s * w / 2, 0, z0 - d / 2), s * PI / 2): T = [(x - .5, x + .5, y, y + 2) for x in np.linspace(-d / 2 + 1.5, d / 2 - 1.5, max(2, int(d / 2.8))) for y in np.arange(y0 + 1.6, y1 - 2.8, pas)]; mur(A, 'pierre', -d / 2, d / 2, y0, y1, T, .3, P); [fenetre(A, *t, -.26, '#4a4640', (1, 0)) for t in T]
     with A.at((cx, 0, z0 - d), PI): mur(A, 'pierre', -w / 2, w / 2, y0, y1, (), 0, P)
     bloc(A, 'beton', w - .1, .1, d - .1, (cx, y1, z0 - d / 2), '#9a948a'); [bloc(A, 'pierre', w, .5, .3, (cx, y1 + .25, z0 + zz), P) for zz in (-.15, -d + .15)]; [bloc(A, 'pierre', .3, .5, d, (cx + s * (w / 2 - .15), y1 + .25, z0 - d / 2), P) for s in (-1, 1)]
 fut(W, D_, 5.4, 22, 0, 0, 5); fut(9.6, 8.4, 22, 34, 0, -1.3, 4); fut(6.6, 5.8, 34, 42, 0, -2.6, 3); fut(3.8, 3.4, 42, 47, 0, -3.8, 2)
-boutique(A, W - 1.6, 4.4, '#7d6338', 'GRAND HOTEL', '#26221c', '#d9b566', porte=0); [bloc(A, 'pierre', .9, 5.4, .6, (s * (W / 2 - .4), 2.7, -.15), P) for s in (-1, 1)]; bloc(A, 'pierre', W, 1.0, .5, (0, 4.95, -.1), P); moulure(A, 'pierre', [(0, 5.2), (.2, 5.3), (.2, 5.5), (0, 5.6)], W, D_, P); [bloc(A, 'pierre', .3, 4.4, D_, (s * (W / 2 - .15), 2.2, -D_ / 2), P) for s in (-1, 1)]
+boutique(A, W - 1.6, 4.4, '#7d6338', 'GRAND HOTEL', '#4a2470', '#d9b566', porte=0); [bloc(A, 'pierre', .9, 5.4, .6, (s * (W / 2 - .4), 2.7, -.15), P) for s in (-1, 1)]; bloc(A, 'pierre', W, 1.0, .5, (0, 4.95, -.1), P); moulure(A, 'pierre', [(0, 5.2), (.2, 5.3), (.2, 5.5), (0, 5.6)], W, D_, P); [bloc(A, 'pierre', .3, 4.4, D_, (s * (W / 2 - .15), 2.2, -D_ / 2), P) for s in (-1, 1)]
 rond(A, 'uni', 4.6, .28, 2.2, (0, 3.5, .95), '#2a2520', .08); [bloc(A, 'lumiere', .08, .08, .08, (x, 3.34, 1.98), '#ffdca0') for x in np.linspace(-2.1, 2.1, 15)]; bloc(A, 'metal', 4.64, .06, 2.24, (0, 3.66, .95), LAITON)
 for k, (r, y0, y1) in enumerate(((1.5, 47.5, 49.4), (1.05, 49.4, 51), (.6, 51, 52.4))): tour(A, 'pierre' if k < 2 else 'metal', [(r, y0), (r, y1 - .2), (r + .08, y1 - .15), (r + .08, y1), (.0005, y1)], (0, 0, -5.5), P if k < 2 else '#7a8a80', 8)
 tour(A, 'metal', [(.3, 52.4), (.16, 53.4), (.05, 57), (.0005, 57.6)], (0, 0, -5.5), '#7a8a80', 8)
@@ -185,8 +185,8 @@ A = ici('imm3', 414); h = 38.0  # immeuble de bureaux : mur-rideau, meneaux d'ac
 n, e = 9, 11; y0 = 5.2; pw = W / n; ph = (h - y0) / e
 def rideau(l, n):
     for j in range(e):
-        y = y0 + j * ph; plan(A, 'glace', l, ph * .27, (0, y + ph * .135, .02), '#39464e')
-        for i in range(n): s = A.r.random(); k = A.r.uniform(.15, .6) if s < .3 else 0; q = l / n; x = -l / 2 + (i + .5) * q; H = ph * .73; plan(A, 'glace', q, H * (1 - k), (x, y + ph * .27 + H * (1 - k) / 2, .0), lin('#3b5563') * A.r.uniform(.8, 1.25)); k and plan(A, 'glace', q, H * k, (x, y + ph - H * k / 2, .0), '#9aa09c')
+        y = y0 + j * ph; plan(A, 'glace', l, ph * .27, (0, y + ph * .135, .02), '#1f86a8')
+        for i in range(n): s = A.r.random(); k = A.r.uniform(.15, .6) if s < .3 else 0; q = l / n; x = -l / 2 + (i + .5) * q; H = ph * .73; plan(A, 'glace', q, H * (1 - k), (x, y + ph * .27 + H * (1 - k) / 2, .0), lin('#2f9fc4') * A.r.uniform(.8, 1.25)); k and plan(A, 'glace', q, H * k, (x, y + ph - H * k / 2, .0), '#9aa09c')
         bloc(A, 'metal', l, .07, .14, (0, y + ph * .27, .05), '#80868a'); bloc(A, 'metal', l, .1, .16, (0, y, .05), '#80868a')
     for i in range(n + 1): bloc(A, 'metal', .08, h - y0 + .8, .26, (-l / 2 + i * l / n, (h + y0) / 2 + .4, .09), '#8b9195')
 rideau(W, n)
@@ -197,29 +197,29 @@ bloc(A, 'beton', W, .5, D_, (0, y0 - .25, -D_ / 2), '#d4d2cc'); [bloc(A, 'beton'
 [bloc(A, 'beton', .4, y0, D_ - 1.5, (s * (W / 2 - .2), y0 / 2, -D_ / 2 - .75), '#c8c5be') for s in (-1, 1)]; bloc(A, 'beton', W, .12, 1.6, (0, .06, -.8), '#9c9a94'); ecrit(A, 'BANQUE CENTRALE DU POURBOIRE', .4, (0, y0 - .25, .04), '#5a5f63', 'metal', large=9)
 bloc(A, 'beton', W - .1, .1, D_ - .1, (0, h, -D_ / 2), '#8a8883'); [bloc(A, 'metal', W + .3, .25, .3, (0, h + .85, z), '#8b9195') for z in (.05, -D_)]; [bloc(A, 'metal', .3, .25, D_, (s * W / 2, h + .85, -D_ / 2), '#8b9195') for s in (-1, 1)]; bloc(A, 'metal', 6, 2.6, 4.4, (0, h + 1.3, -6), '#8a8f92'); [bloc(A, 'uni', 5.8, .05, .06, (0, h + .3 + i * .22, -3.78), '#5e6366') for i in range(11)]; clim(A, 4.4, h, -3); tube(A, 'metal', [(-4.6, h, -6), (-4.6, h + 8, -6)], .07, ALU); tube(A, 'metal', [(-5.2, h + 6, -6), (-4, h + 6, -6)], .03, ALU, 5)
 
-A = ici('imm4', 415); h = 18.6; F_ = '#c9c6ba'  # entrepôt à façade de fonte : colonnes engagées, grandes baies
+A = ici('imm4', 415); h = 18.6; F_ = '#58b8b4'  # entrepôt à façade de fonte : colonnes engagées, grandes baies
 for j in range(3):
     y = 4.9 + j * 4.4; T = [(-W / 2 + .55 + i * 2.32, -W / 2 + 2.45 + i * 2.32, y + .75, y + 3.75) for i in range(5)]; mur(A, 'uni', -W / 2, W / 2, y, y + 4.4, T, .55, F_); moulure(A, 'uni', [(0, y + 4.0), (.14, y + 4.05), (.18, y + 4.16), (.34, y + 4.3), (.34, y + 4.38), (0, y + 4.46)], W, D_, F_)
-    for a, b, q, f in T: fenetre(A, a, b, q, f, -.5, '#3d443f', (1, 1), .35, .1); bloc(A, 'uni', b - a + .1, .14, .3, ((a + b) / 2, q - .06, -.02), F_)
+    for a, b, q, f in T: fenetre(A, a, b, q, f, -.5, '#f2ead8', (1, 1), .35, .1); bloc(A, 'uni', b - a + .1, .14, .3, ((a + b) / 2, q - .06, -.02), F_)
     for i in range(6): x = -W / 2 + .34 + i * 2.384; tour(A, 'uni', [(.25, 0), (.25, .12), (.2, .18), (.17, .26), (.15, 2.7), (.2, 2.76), (.17, 2.84), (.25, 3.02), (.27, 3.1), (.0005, 3.1)], (x, y + .72, .1), F_, 12); bloc(A, 'uni', .56, .7, .46, (x, y + .36, .03), F_); bloc(A, 'uni', .58, .14, .52, (x, y + 3.88, .06), F_)
-flancs(A, 'brique', h, '#d8ccc4', pas=4.4, y0=5.8); boutique(A, W, 4.9, '#3d443f', 'LAVERIE', '#1f3d4f', '#e8e4d8', porte=3.4); corniche(A, W, D_, h + .7, F_, s=1.35); toiture(A, W, h, D_, mat='brique'); citerne(A, 2.4, h, -7, .95)
+flancs(A, 'brique', h, np.array([1.7,1.15,1.0]), pas=4.4, y0=5.8); boutique(A, W, 4.9, '#f2ead8', 'LAVERIE', '#e0582a', '#e8e4d8', porte=3.4); corniche(A, W, D_, h + .7, F_, s=1.35); toiture(A, W, h, D_, mat='brique'); citerne(A, 2.4, h, -7, .95)
 
 A = ici('imm5', 416); h = 24.6  # ancienne usine : brique sombre, baies d'atelier à petits carreaux, linteaux d'acier
-S_ = '#a89a94'; T = [(x - 1.65, x + 1.65, 5.6 + j * 4.7, 9.0 + j * 4.7) for j in range(4) for x in (-4.05, 0, 4.05)]; mur(A, 'brique', -W / 2, W / 2, 4.6, h, T, .42, S_); flancs(A, 'brique', h, S_, pas=4.7, y0=6.2, cadre='#2c3130')
-for i, t in enumerate(T): x = (t[0] + t[1]) / 2; fenetre(A, *t, -.36, '#262b2b', (3, 5), .12, .08); bloc(A, 'uni', 3.6, .34, .16, (x, t[3] + .17, .02), '#5a3a2e'); bloc(A, 'beton', 3.6, .18, .4, (x, t[2] - .09, .06), '#b0aaa0'); [A.ball('metal', .045, (x + k, t[3] + .17, .11), n=6, tint='#6a4a3c', jit=0) for k in np.linspace(-1.6, 1.6, 7)]
+S_ = np.array([0.95,1.5,2.0]); T = [(x - 1.65, x + 1.65, 5.6 + j * 4.7, 9.0 + j * 4.7) for j in range(4) for x in (-4.05, 0, 4.05)]; mur(A, 'brique', -W / 2, W / 2, 4.6, h, T, .42, S_); flancs(A, 'brique', h, S_, pas=4.7, y0=6.2, cadre='#2c3130')
+for i, t in enumerate(T): x = (t[0] + t[1]) / 2; fenetre(A, *t, -.36, '#262b2b', (3, 5), .12, .08); bloc(A, 'uni', 3.6, .34, .16, (x, t[3] + .17, .02), '#f2ead8'); bloc(A, 'beton', 3.6, .18, .4, (x, t[2] - .09, .06), '#b0aaa0'); [A.ball('metal', .045, (x + k, t[3] + .17, .11), n=6, tint='#6a4a3c', jit=0) for k in np.linspace(-1.6, 1.6, 7)]
 for x in (-6.05, -2.02, 2.02, 6.05): bloc(A, 'brique', .5, h - 4.6, .26, (x, (h + 4.6) / 2, .1), S_)
-boutique(A, W, 4.6, '#26292a', 'GARAGE & FILS', '#8a2f22', '#efe8da', porte=4.2); moulure(A, 'beton', [(0, 4.6), (.14, 4.65), (.14, 4.85), (0, 4.95)], W, D_, '#b0aaa0'); [moulure(A, 'brique', [(0, h - 1.2 + k * .3), (.07 + k * .07, h - 1.2 + k * .3), (.07 + k * .07, h - .9 + k * .3)], W, D_, S_) for k in range(3)]; moulure(A, 'beton', [(.21, h - .3), (.32, h - .26), (.32, h - .1), (-.1, h + .02)], W, D_, '#a8a298'); toiture(A, W, h, D_, mat='brique', cc=S_); citerne(A, -.6, h, -8, 1.05); ecrit(A, 'FILATURE', 1.0, (0, h + .5, -.02), '#d8cfc0', gras=.08)
+boutique(A, W, 4.6, '#1c4f86', 'GARAGE & FILS', '#f0a020', '#efe8da', porte=4.2); moulure(A, 'beton', [(0, 4.6), (.14, 4.65), (.14, 4.85), (0, 4.95)], W, D_, '#b0aaa0'); [moulure(A, 'brique', [(0, h - 1.2 + k * .3), (.07 + k * .07, h - 1.2 + k * .3), (.07 + k * .07, h - .9 + k * .3)], W, D_, S_) for k in range(3)]; moulure(A, 'beton', [(.21, h - .3), (.32, h - .26), (.32, h - .1), (-.1, h + .02)], W, D_, '#a8a298'); toiture(A, W, h, D_, mat='brique', cc=S_); citerne(A, -.6, h, -8, 1.05); ecrit(A, 'FILATURE', 1.0, (0, h + .5, -.02), '#d8cfc0', gras=.08)
 
-A = ici('imm6', 417); h = 32.0; G = '#ddd9cf'  # résidence des années soixante : trame de béton, loggias
+A = ici('imm6', 417); h = 32.0; G = np.array([1.9,1.02,0.85])  # résidence des années soixante : trame de béton, loggias
 for j in range(8):
     y = 4.8 + j * 3.4; T = [(-W / 2 + .3 + i * 2.44, -W / 2 + 2.54 + i * 2.44, y + .35, y + 3.12) for i in range(5)]; mur(A, 'beton', -W / 2, W / 2, y, y + 3.4, T, .95, G)
     for i, (a, b, q, f) in enumerate(T):
         fenetre(A, a, b, q, f, -.9, '#8a8f90', (0, 1), .5, .08, 'metal'); bloc(A, 'metal', b - a, .05, .05, ((a + b) / 2, q + .95, -.08), ACIER); [bloc(A, 'metal', .02, .9, .02, (a + (b - a) * (k + .5) / 11, q + .48, -.08), ACIER) for k in range(11)]
         if A.r.random() < .3: x = a + .5; bloc(A, 'uni', .7, .28, .26, (x, q + .14, -.3), '#7a4a36'); [A.ball('feuille', .17, (x + k * .2, q + .4, -.3), n=7, tint=lin('#4d6b38') * A.r.uniform(.8, 1.2), jit=0) for k in (-1, 0, 1)]
-flancs(A, 'beton', h, G, pas=3.4, y0=6, cadre='#8a8f90'); boutique(A, W, 4.8, '#6a6e70', 'PHARMACIE', '#e8e6e0', '#1f7a4a', porte=0); bloc(A, 'beton', W + .5, .24, 1.6, (0, 4.86, .5), G); [bloc(A, 'uni', *q, (5.4, 6.4, .7), '#2fae68') for q in ((.3, 1.0, .12), (1.0, .3, .12))]; bloc(A, 'metal', .06, .06, .9, (5.4, 6.4, .3), ACIER)
+flancs(A, 'beton', h, G, pas=3.4, y0=6, cadre='#8a8f90'); boutique(A, W, 4.8, '#f2ead8', 'PHARMACIE', '#14a05a', '#ffffff', porte=0); bloc(A, 'beton', W + .5, .24, 1.6, (0, 4.86, .5), G); [bloc(A, 'uni', *q, (5.4, 6.4, .7), '#2fae68') for q in ((.3, 1.0, .12), (1.0, .3, .12))]; bloc(A, 'metal', .06, .06, .9, (5.4, 6.4, .3), ACIER)
 bloc(A, 'beton', W, .5, D_, (0, h + .25, -D_ / 2), G); toiture(A, W, h + .5, D_, mat='beton', cc=G, acrotere=.6)
 
-for k, (mat, c, h) in enumerate((('loin', '#f0e2d2', 24.5), ('verre', '#ffffff', 42), ('loin', '#c8a08c', 31.5), ('verre', '#c8d4dc', 52.5))):  # loin : volumes simples, fenêtres dans la texture
+for k, (mat, c, h) in enumerate((('loin', np.array([1.9,1.3,.8]), 24.5), ('verre', np.array([1.0,1.7,1.9]), 42), ('loin', np.array([1.9,1.0,.85]), 31.5), ('verre', np.array([1.2,1.4,2.0]), 52.5))):  # loin : volumes simples, fenêtres dans la texture
     A = ici(f'loin{k}', 420 + k)
     def volume(l, y0, y1):
         for ry in range(4):

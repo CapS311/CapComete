@@ -146,7 +146,7 @@ export function buildExtincteur(renderer) {
   const arena = {
     id: 'extincteur', root, modele: true, sansAnneau: true, mist: new THREE.Group(), cam: [0, H + 5, 14], vise: [0, H + 1, -8], fov: 50, recul: 1.15,
     ombre: 46, // ombres des immeubles sur la rue
-    mood: { sun: '#ffe6c2', sunI: 3.9, expo: 0.96, dir: [27, 58, 34], sky: '#bcd0ea', ground: '#8a8278', hemi: 1.5, env: 0.3, fog: '#c3cfdb', near: 90, far: 420, top: '#3d78c2', low: '#d3dde6' },
+    mood: { sun: '#ffe6c2', sunI: 4.3, expo: 1.08, dir: [27, 58, 34], sky: '#cfe2ff', ground: '#a89a88', hemi: 1.8, env: 0.3, fog: '#c4def2', near: 90, far: 420, top: '#1f7fe8', low: '#cfe8fa' },
     get arrive() { return arrivee >= 0; },
     reset(msg) { silence(); D.vider(); vols.clear(); bulles.length = 0; vu = null; x = msg?.snap?.x ?? null; phase = -1; t = 0; rang = 0; foule = null; fige = null; image = -1; arrivee = msg?.lead ? 0 : -1; for (const e of prises.values()) Object.assign(e, { n: 0, k: 0, clic: -9, haut: false }); film?.fin(); A.titre(); A.flash(0); musique(1); },
     quitte(world) { silence(); musique(1); A.fin(); cacher(); D.vider(); film.fin(); for (const p of world.people.values()) { const o = p.h.root, m = p.h.membres; o.rotation.order = 'XYZ'; o.rotation.set(0, 0, 0); o.scale.setScalar(1); p.pose = null; if (m) { m.body.position.set(0, 0, 0); m.body.scale.setScalar(1); m.lL.rotation.set(0, 0, 0); m.lR.rotation.set(0, 0, 0); } } for (const a of anneaux.values()) a.material.dispose(); },
