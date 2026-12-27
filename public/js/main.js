@@ -351,7 +351,7 @@ function drawClock(s) {
   if (mini.id === 'vent') { clock.hidden = !!world.arena?.arrive; s = { ...s, time: Math.max(0, 60 - s.x.t) }; }
   if (mini.id === 'volee') clock.hidden = !!world.arena?.arrive;
   if (mini.id === 'extincteur') { clock.hidden = s.x.s > 0 || !!world.arena?.arrive; s = { ...s, time: Math.max(0, (s.x.e ? 4 : 6.5) - s.x.T) }; } // le chrono ne sert que pour secouer
-  if (mini.id === 'bain') { clock.hidden = s.x.g >= 0; s = { ...s, time: Math.max(0, s.x.r >= 0 ? s.x.r : 105 - s.x.t) }; } // après la première arrivée : le temps laissé aux autres
+  if (mini.id === 'bain') { clock.hidden = s.x.g >= 0; s = { ...s, time: Math.max(0, s.x.r >= 0 ? s.x.r : 120 - s.x.t) }; } // après la première arrivée : le temps laissé aux autres
   if (mini.id === 'lucioles') { clock.hidden = s.x.g >= 0 || !!world.arena?.arrive; s = { ...s, time: s.x.r }; }
   if (mini.id === 'panne') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
   if (mini.id === 'caddie') clock.hidden = true; // les six rayons prennent sa place

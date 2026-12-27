@@ -1,7 +1,7 @@
 // Tous à la baille ! : règles, puis équilibre mesuré avec des bots.
 import assert from 'node:assert/strict';
 import { Mini } from '../game/minigames.js';
-import { BAIN as B, BOUEES, GANTS, POINTS, ROULEAUX, SAVON, brosse, gant, papiers, sol } from '../shared/bain.js';
+import { BAIN as B, BARRES, BOUEES, GANTS, POINTS, ROULEAUX, SAVON, brosse, gant, papiers, barre, sol } from '../shared/bain.js';
 
 const DT = 1 / 30, N = +process.argv[2] || 30, make = (n, auto = true, level = 1) => new Mini('bain', Array.from({ length: n }, (_, i) => ({ pid: i + 1, auto })), level);
 const poser = (w, i, x, d) => Object.assign(w.players[i], { x, z: B.Z0 - d, y: sol(x, d, w.t)?.y ?? 0, vx: 0, vz: 0, vy: 0, grounded: true, sur: sol(x, d, w.t)?.sorte ?? 'ile', ile: sol(x, d, w.t)?.i ?? 0, quitte: 0, touche: 0, stun: 0 });
@@ -9,10 +9,14 @@ const pas = (w, n, x = 0, z = 0, a = false, b = false) => { const l = []; for (l
 
 { // tomber à l'eau ramène au dernier point de passage, jamais plus loin, jamais plus tôt
   for (const c of POINTS) { const w = make(2, false), p = w.players[0]; poser(w, 0, 0, c.d0 + 2); pas(w, 2); assert.equal(p.cp, c.cp); p.x = 14; p.grounded = false; const l = pas(w, 60); assert(l.some((f) => f[0] === 'plouf')); assert.equal(p.etat, 0); const d = B.Z0 - p.z; assert(d > c.d0 && d < c.d1, `retour au point ${c.cp} : ${d}`); }
-  const w = make(2, false), p = w.players[0]; poser(w, 0, 0, 90); pas(w, 2); poser(w, 0, 0, 30); pas(w, 2); assert.equal(p.cp, 3, 'un point pris reste pris');
+  const w = make(2, false), p = w.players[0]; poser(w, 0, 0, 90); pas(w, 2); poser(w, 0, 0, 30); pas(w, 2); assert.equal(p.cp, 4, 'un point pris reste pris');
 }
 { // un saut passe chaque trou ; sans sauter, on tombe
   for (const d of [71.6, 85.9]) for (const saute of [true, false]) { const w = make(2, false), p = w.players[0]; w.t = 0; poser(w, 0, 0, d); for (let u = 0; u < 6; u += 0.05) if ([0, Math.PI].every((q) => Math.abs(Math.sin((brosse(u) + q - Math.PI / 2) / 2)) > 0.6 && Math.abs(Math.sin((brosse(u + 0.8) + q + Math.PI / 2) / 2)) > 0.6)) { w.t = u; break; } const l = pas(w, 22, 0, -1, saute); assert.equal(p.y > -0.5 && p.grounded || p.y > -0.2, saute, `trou à ${d}, saut ${saute} : y ${p.y.toFixed(2)}`); }
+}
+{ // une petite éponge emporte celui qui est dessus, sans le faire tomber ; à côté, on tombe
+  const w = make(2, false), p = w.players[0]; w.t = 2; poser(w, 0, BARRES[2].x + barre(1, 2), BARRES[2].d); pas(w, 90); assert(p.grounded && Math.abs(p.x - BARRES[2].x - barre(1, w.t)) < 0.6, `écart ${p.x}`);
+  const u = make(2, false), q = u.players[0]; u.t = 2; poser(u, 0, 0, -17.6); assert(pas(u, 60, 0, -1).some((f) => f[0] === 'plouf')); void q;
 }
 { // une bouée fait rebondir tout seul, et le rebond suffit pour la rangée suivante
   const w = make(2, false), p = w.players[0]; poser(w, 0, 0, 4); Object.assign(p, { x: BOUEES[1].x, z: B.Z0 - BOUEES[1].d, y: 1, grounded: false, vy: 0 }); const l = pas(w, 12); assert(l.some((f) => f[0] === 'boing') && p.vy > 0); assert(2 * B.REBOND / B.G * B.V > 4.7);
@@ -37,5 +41,5 @@ const pas = (w, n, x = 0, z = 0, a = false, b = false) => { const l = []; for (l
 }
 for (const n of [2, 4, 8]) for (const level of [0, 1, 2]) {
   let premier = 0, arrives = 0, chutes = 0, octets = 0; for (let k = 0; k < N; k++) { const w = make(n, true, level); while (!w.over) { w.step(DT); octets = Math.max(octets, JSON.stringify(w.snap()).length); for (const p of w.players) assert(Number.isFinite(p.x + p.y + p.z)); } premier += Math.min(B.MAX, ...w.players.filter((p) => p.arrive).map((p) => p.arrive)); arrives += w.arrives.length; chutes += w.players.reduce((s, p) => s + p.chutes, 0) / n; }
-  console.log(`x${n} niveau ${level} : premier en ${(premier / N).toFixed(1)} s, ${(arrives / N).toFixed(1)} arrivés, ${(chutes / N).toFixed(1)} chutes chacun, message ${octets} octets`); assert(premier / N < 60);
+  console.log(`x${n} niveau ${level} : premier en ${(premier / N).toFixed(1)} s, ${(arrives / N).toFixed(1)} arrivés, ${(chutes / N).toFixed(1)} chutes chacun, message ${octets} octets`); assert(premier / N < 70);
 }

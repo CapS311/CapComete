@@ -2,14 +2,14 @@
 // Chaque joueur de cet écran a sa caméra : à plusieurs sur un ordinateur, l'image se partage. Les obstacles suivent l'heure du serveur (shared/bain.js).
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
-import { BAIN as B, PAPIER, ROULEAU, bouee, brosse, gant, papiers as rouleauxPapier, roule, sol } from '/shared/bain.js';
+import { BAIN as B, BARRES, ETAPES, PAPIER, ROULEAU, bouee, brosse, gant, barre, papiers as rouleauxPapier, roule, sol } from '/shared/bain.js';
 import { loadPack, uN } from '../brume/paquet.js';
 import { pastille } from './bousculade.js';
 import { sfx } from '../audio.js';
 import { construire, matiereBulle, ANG, V } from './bain/salle.js';
 import { ecran, etape } from './bain/ecran.js';
 
-const PI = Math.PI, SOL = 2 * B.SAUT / B.G, SURVOL = 2.9, doux = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, base = (d) => 5.5 * Math.max(0, Math.min(1, (d - 94) / 22));
+const PI = Math.PI, DEPART = -22.4, SOL = 2 * B.SAUT / B.G, SURVOL = 2.9, doux = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, base = (d) => 5.5 * Math.max(0, Math.min(1, (d - 94) / 22));
 const VERT = new THREE.Color('#36e07c'), GRIS = new THREE.Color('#cfd6e6'), NOIR = new THREE.Color('#000000');
 let pack = null, decor = null;
 export const loadBain = async () => { pack ??= await loadPack('bain'); };
@@ -47,7 +47,7 @@ export function buildBain(renderer) {
   const scene = () => x && x.g >= 0; // arrivée finale : une seule image pour tout l'écran
 
   const arena = {
-    id: 'bain', root, modele: true, sansAnneau: true, mist: new THREE.Group(), fov: 46, recul: 1.12, cam: [0, 7, B.Z0 + 12], vise: [0, 0, B.Z0 - 5],
+    id: 'bain', root, modele: true, sansAnneau: true, mist: new THREE.Group(), fov: 46, recul: 1.12, cam: [0, 7, B.Z0 - DEPART + 12], vise: [0, 0, B.Z0 - DEPART - 5],
     mood: { sun: '#fff0d6', sunI: 2.6, dir: [-12, 32, 15], sky: '#eafcff', ground: '#8fd6de', hemi: 1.9, env: 0.32, expo: 0.86, bloom: 0, fog: '#c5efe8', near: 85, far: 330, top: '#e9fff9', low: '#bfeee6' },
     reset(msg) {
       x = null; age = t = pluie = 0; image = -1; chef = null; change = 0; survol = msg?.stage === 'play' ? SURVOL : 0; vus.clear(); cams.clear(); jet.visible = false; gerbe.length = 0; hud.titre();
@@ -81,7 +81,7 @@ export function buildBain(renderer) {
     // Ce que montre l'écran quand une seule image suffit.
     film() {
       if (!x || !monde) return null;
-      if (survol > 0) { const k = doux(1 - Math.max(0, survol - 0.25) / (SURVOL - 0.25)), d = 122 - 122 * k, cx = Math.sin(k * PI) * 5.5, y = base(d); return fixe(cx, y + 8.5 - 1.8 * k, B.Z0 - d + 13.5 - 3.1 * k, 0, y + 1.6 - 0.7 * k, B.Z0 - d - 4.6); }
+      if (survol > 0) { const k = doux(1 - Math.max(0, survol - 0.25) / (SURVOL - 0.25)), d = 122 - (122 - DEPART) * k, cx = Math.sin(k * PI) * 5.5, y = base(d); return fixe(cx, y + 8.5 - 1.8 * k, B.Z0 - d + 13.5 - 3.1 * k, 0, y + 1.6 - 0.7 * k, B.Z0 - d - 4.6); }
       if (scene()) { const s = vus.get(x.m), k = doux(x.g / B.FIN + age * 0.1); if (x.a.length) return fixe(Math.sin(temps * 0.35) * 2.2, 10.4 - k * 0.6, B.Z0 - 124.9 + 12.6 - k * 2.6, 0, 8.6, B.Z0 - 124.9); if (s) return fixe(s.x + 2.5, s.y + 3.6, s.z + 7, s.x, s.y + 1.2, s.z); }
       const l = locaux(), v = vues(l); if (v) return null; const c = suit(choisi(l), monde.dt ?? 0.016); return { eye: c.eye, look: c.look, fov: 46 };
     },
@@ -91,6 +91,7 @@ export function buildBain(renderer) {
       world.dt = dt; suivre(world, dt); uN.value = 0; D.anime(temps, dt); hud.passe(dt); if (!x) return;
       hud.piste(world.panel !== 'essai' && !scene() && survol <= 0, x.e.map((e) => [e[0], COLORS[people.get(e[0])?.color ?? 0], e[1] === 2 ? B.LIGNE : e[5], world.mine?.has(e[0])]));
       // Obstacles
+      D.barres.forEach((g, i) => { const b = BARRES[i]; g.position.x = b.x + barre(b.r, t); g.position.y = Math.sin(t * 1.5 + i * 2) * 0.03; });
       D.bouees.forEach((g, i) => { const [bx, by] = bouee(i, t), u = g.userData; u.v += (-u.creux * 190 - u.v * 9) * dt; u.creux += u.v * dt; g.position.x = bx; g.position.y = by + u.creux; g.scale.y = 1 + u.creux * 0.5; });
       D.gants.forEach(({ bras, poing }, i) => { const g = gant(i, t), px = -2.35 + doux(g.e) * 3.45 + g.f * (g.e ? 0 : 0.28 + Math.sin(temps * 62 + i) * 0.07); poing.position.x = px; bras.scale.x = Math.max(0.02, px + 1.5); bras.position.x = -2.3; bras.visible = px > -1.4; });
       D.rouleaux.forEach((r, j) => { if (x.t > 0) r.rotation.z -= roule(j, t) / ROULEAU.R * dt; });
@@ -109,7 +110,7 @@ export function buildBain(renderer) {
       gouttes.count = 0; for (let i = gerbe.length - 1; i >= 0; i--) { const b = gerbe[i]; if ((b.t -= dt) <= 0 || b.y < B.EAU - 0.2) { gerbe.splice(i, 1); continue; } b.vy -= 19 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const q = b.s * Math.min(1, b.t * 4); gouttes.setMatrixAt(gouttes.count++, m4.makeScale(q, q, q).setPosition(b.x, b.y, b.z)); } gouttes.instanceMatrix.needsUpdate = true;
     },
     // Texte sous le chrono.
-    info() { if (!x) return ''; const l = locaux(), e = l.length === 1 ? info(l[0]) : null; return e && e[1] !== 2 ? `Obstacle ${etape(e[5])} sur 5${x.a.length ? ` · arrivés : ${x.a.length}` : ''}` : `Arrivés : ${x.a.length} sur ${x.e.length}`; },
+    info() { if (!x) return ''; const l = locaux(), e = l.length === 1 ? info(l[0]) : null; return e && e[1] !== 2 ? `Obstacle ${etape(e[5])} sur ${ETAPES.length}${x.a.length ? ` · arrivés : ${x.a.length}` : ''}` : `Arrivés : ${x.a.length} sur ${x.e.length}`; },
   };
   const vues = (l) => (l.length > 1 ? l : null), film = { eye: V(), look: V(), fov: 46 }, fixe = (ex, ey, ez, lx, ly, lz) => { film.eye.set(ex, ey, ez); film.look.set(lx, ly, lz); return film; };
   decor.vide = arena.reset; return arena;
