@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Room } from '../game/room.js';
 import { MINIS } from '../shared/content.js';
+import { ouvrirMarques, marquer, marques } from '../game/marques.js';
 import { ouvrirAvis, noterAvis, avisFaits } from '../game/avis.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -24,5 +25,8 @@ r.addPlayer('a', 'Ami'); r.addPlayer('a', 'Autre'); r.trial('haies'); assert.equ
 const f = path.join(mkdtempSync(path.join(tmpdir(), 'avis-')), 'sous', 'avis.jsonl'); ouvrirAvis(f);
 assert.equal(noterAvis({ jeu: 'slip', bien: '  ' }), 'vide'); assert.equal(noterAvis({ jeu: 'slip', mal: 'Trop « long »\net lent', note: 'ameliorer' }), 'ok'); assert.equal(noterAvis({ jeu: 'slip', bien: 'x'.repeat(5000), note: 'faux' }), 'ok');
 const l = readFileSync(f, 'utf8').trim().split('\n').map((x) => JSON.parse(x)); assert.equal(l.length, 2); assert.equal(l[0].mal, 'Trop « long »\net lent'); assert.equal(l[1].bien.length, 2000); assert.equal(l[1].note, null); assert.equal(avisFaits().slip, 'ameliorer');
+const g = path.join(path.dirname(f), 'marques.json'), relire = () => JSON.parse(readFileSync(g, 'utf8')); ouvrirMarques(g, { course: 'valide', slip: 'ameliorer' });
+assert.deepEqual(marques(), { course: 'valide' }, 'validation déjà donnée reprise'); assert.equal(relire().course.marque, 'valide');
+assert(marquer('slip', 'supprimer', { nom: 'Slip', par: 'CapS' })); assert(!marquer('slip', 'faux')); assert.equal(relire().slip.marque, 'supprimer'); assert(marquer('slip', 'valide')); assert(marquer('course', null)); ouvrirMarques(g, { course: 'valide' }); assert.deepEqual(marques(), { slip: 'valide' }, 'une validation annulée ne revient pas');
 console.log(`mode « Tous les mini-jeux » vérifié sur ${ids.length} mini-jeux`);
 process.exit(0);

@@ -46,7 +46,7 @@ chargement.etape('On construit l’île et l’école…');
 await Promise.all([loadSalon(), loadCarte(), loadHumans()]).catch((e) => console.warn('Décor sculpté indisponible, version simple utilisée.', e)); // les mini-jeux arrivent à la demande : arenes/chargement.js
 await chargement.etape('On pose les cases et les décors…', 0.9);
 const world = new World($('scene'), $('tags'));
-let ws, st = null, me = null, screen = 'home', ask = null, mini = null, end = null, error = '', cur = 0, askAt = 0, seenResults = null, lastSnap = null, faits = {};
+let ws, st = null, me = null, screen = 'home', ask = null, mini = null, end = null, error = '', cur = 0, askAt = 0, seenResults = null, lastSnap = null, faits = {}, marques = {};
 let mine = new Set(); const devs = {}, prev = {}, sent = {}, was = {};
 const forget = () => { for (const k of Object.keys(sent)) delete sent[k]; }; // nouvelle manche : les directions tenues sont renvoyées
 const save = (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage indisponible */ } };
@@ -111,7 +111,7 @@ const handle = (m) => ({
   retry() { if (world.arena && screen === 'intro' && mini) { mini.snap = lastSnap = m.snap; forget(); world.startMini(mini, true); } },
   snap() { reagir(lastSnap, m); lastSnap = m; world.applySnap(m); if (mini?.id === 'pipi') world.arena?.lit?.(m.x); for (const f of m.fx || []) sfx({ zap: 'hit' }[f[0]] || f[0]); drawClock(m); },
   results() { seenResults = m; vuA = performance.now(); if (mini?.kind === 'objet') sfx('win'); else setTimeout(() => sfx('or'), 350 + m.results.length * 150); const pire = Math.max(...m.results.map((r) => r.place)); for (const r of m.results) if (r.place === pire && pire > 1) setTimeout(() => voix(player(r.pid), 'perd-mini-jeu', { fort: true }), 1500); for (const r of m.results) if (r.place === 1) { const p = world.people.get(r.pid); if (p) p.cheer = true; world.victoire(r.pid); } render(); },
-  avis() { faits = m.faits; if (st) render(); }, note() { avis.recu(m.ok); }, avisCases() { banc.faits = m.faits; if (st) render(); }, noteCase() { banc.recu(m.ok); }, fiches() { atelier.fiches = m.fiches; }, ficheRecue() { atelier.recu(m); },
+  avis() { faits = m.faits; marques = m.marques ?? {}; if (st) render(); }, note() { avis.recu(m.ok); }, avisCases() { banc.faits = m.faits; if (st) render(); }, noteCase() { banc.recu(m.ok); }, fiches() { atelier.fiches = m.fiches; }, ficheRecue() { atelier.recu(m); },
   end() { end = m; world.podium(m.rank); sfx('comet'); setTimeout(() => voix(player(m.rank[0].pid), 'gagne-partie', { fort: true }), 900); setTimeout(() => voix(player(m.rank.at(-1).pid), 'dernier', { fort: true }), 4800); render(); },
   ev() { event(m); },
 }[m.t]?.());
@@ -303,7 +303,7 @@ setInGame(() => st && st.phase !== 'lobby' && st.phase !== 'end' && !bilan());
 // ---------- Écrans ----------
 // Ce que les écrans (interface/) lisent et changent ici.
 const G = {
-  get st() { return st; }, get me() { return me; }, get mine() { return mine; }, get mini() { return mini; }, get ask() { return ask; }, get askAt() { return askAt; }, get ecran() { return screen; }, get faits() { return faits; }, get erreur() { return error; }, get perso() { return monPerso; }, get couleur() { return maCouleur; },
+  get st() { return st; }, get me() { return me; }, get mine() { return mine; }, get mini() { return mini; }, get ask() { return ask; }, get askAt() { return askAt; }, get ecran() { return screen; }, get faits() { return faits; }, get marques() { return marques; }, get erreur() { return error; }, get perso() { return monPerso; }, get couleur() { return maCouleur; },
   get resultats() { return !!seenResults && mini?.kind !== 'objet' && !world.arena?.tient; }, get cur() { return cur; }, set cur(i) { cur = i; }, get nom() { return myName; }, set nom(v) { myName = v; localStorage.setItem('pseudo', v); },
   world, devs, player, say, choose, choisirPerso, choisirCouleur, choisirKart, choisirStyle, styleDe, render: () => render(), dev: (pid) => devs[pid] || 'auto', face: (p) => face(p),
 };

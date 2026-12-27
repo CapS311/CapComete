@@ -18,6 +18,7 @@ import { styleValide } from './shared/style.js';
 import { EMOTES } from './shared/emotes.js';
 import { ouvrir } from './game/memoire.js';
 import { ouvrirAvis, noterAvis, avisFaits, avisCases } from './game/avis.js';
+import { ouvrirMarques, marquer, marques } from './game/marques.js';
 import { ouvrirPlaytest, tester, couper, jourNuit } from './game/playtest.js';
 import { trouver, nomIssue } from './shared/playtest.js';
 import { recoller } from './outils/morceaux.mjs';
@@ -26,7 +27,8 @@ import { ouvrirAtelier, fichesMap, noterFiche, recevoirPhoto } from './game/atel
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 for (const d of ['public/brume3d', 'blender/roquettes']) recoller(path.join(ROOT, d));
 ouvrir(process.env.MEMOIRE || path.join(ROOT, 'sauvegardes', 'gaz.json')); // record et animations déjà vues
-ouvrirAvis(process.env.AVIS || path.join(ROOT, 'sauvegardes', 'avis-mini-jeux.jsonl')); // avis donnés dans le mode « Tous les mini-jeux »
+const AVIS = process.env.AVIS || path.join(ROOT, 'sauvegardes', 'avis-mini-jeux.jsonl'); ouvrirAvis(AVIS); // avis donnés dans le mode « Tous les mini-jeux »
+ouvrirMarques(path.join(path.dirname(AVIS), 'marques-mini-jeux.json'), avisFaits()); // mini-jeux validés ou à supprimer
 avisCases.ouvrir(process.env.AVIS_CASES || path.join(ROOT, 'sauvegardes', 'avis-cases.jsonl')); // avis donnés dans le playtest de la map
 ouvrirAtelier(process.env.ATELIER || path.join(ROOT, 'sauvegardes', 'atelier-map.jsonl')); // demandes sur les personnages et les décors
 const LOCAL = process.argv.includes('--local'); // --local : accessible depuis ce PC uniquement
@@ -83,7 +85,7 @@ wss.on('connection', (ws) => {
   const enter = (r) => {
     room = r; socks.set(cid, ws);
     clearTimeout(room.idle);
-    ws.send(JSON.stringify({ t: 'joined', code: room.code, cid, secret })); ws.send(JSON.stringify({ t: 'avis', faits: avisFaits() })); ws.send(JSON.stringify({ t: 'avisCases', faits: avisCases.faits() }));
+    ws.send(JSON.stringify({ t: 'joined', code: room.code, cid, secret })); ws.send(JSON.stringify({ t: 'avis', faits: avisFaits(), marques: marques() })); ws.send(JSON.stringify({ t: 'avisCases', faits: avisCases.faits() }));
   };
   const fresh = () => { cid = randomBytes(6).toString('hex'); secret = randomBytes(16).toString('hex'); };
 
@@ -162,7 +164,13 @@ wss.on('connection', (ws) => {
     avis(m) {
       if (!room.essai || typeof m.jeu !== 'string' || !Object.hasOwn(MINIS, m.jeu)) return; const r = room.bilan?.id === m.jeu ? room.bilan : null;
       const etat = noterAvis({ jeu: m.jeu, nom: MINIS[m.jeu].name, par: room.players.find((p) => p.cid === cid)?.name ?? '', joueurs: room.players.length, bots: room.players.filter((p) => p.bot).length, niveau: room.settings.level, classement: r?.results.map((q) => ({ nom: room.byId(q.pid)?.name, bot: !!room.byId(q.pid)?.bot, place: q.place, score: q.score ?? null })) ?? null, note: m.note, bien: m.bien, mal: m.mal });
-      if (etat === 'vide') return; ws.send(JSON.stringify({ t: 'note', ok: etat === 'ok' })); if (etat === 'ok') room.cast({ t: 'avis', faits: avisFaits() });
+      if (etat === 'vide') return; ws.send(JSON.stringify({ t: 'note', ok: etat === 'ok' })); if (etat === 'ok') room.cast({ t: 'avis', faits: avisFaits(), marques: marques() });
+    },
+    // Valider un mini-jeu, le marquer à supprimer, ou annuler (marque null), après un essai ou depuis la liste du salon.
+    marquer(m) {
+      if (room.host !== cid || !(room.essai || room.phase === 'lobby') || typeof m.jeu !== 'string' || !Object.hasOwn(MINIS, m.jeu)) return;
+      if (!marquer(m.jeu, m.marque ?? null, { nom: MINIS[m.jeu].name, par: room.players.find((p) => p.cid === cid)?.name ?? '' })) return err('La décision n’a pas pu être enregistrée. Réessaie.');
+      room.cast({ t: 'avis', faits: avisFaits(), marques: marques() });
     },
     // Playtest de la map : l'hôte choisit une case, la joue, puis laisse son avis.
     playtest() { if (room.host === cid) ouvrirPlaytest(room); },
