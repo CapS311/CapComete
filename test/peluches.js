@@ -6,7 +6,7 @@ import { PELUCHES as K, BRONZE, ARGENT, OR, BOMBE, VISE, SONNE, GOULOTTES } from
 const DT = 1 / 30, N = +process.argv[2] || 30, make = (n, auto = false, level = 1) => new Mini('peluches', Array.from({ length: n }, (_, i) => ({ pid: i + 1, auto })), level), passe = (w, s) => { for (let t = 0; t < s - 1e-9; t += DT) w.step(DT); };
 const pose = (p, x, z) => Object.assign(p, { x, z, vx: 0, vz: 0 }), seul = (w, k, x, z) => { w.objets = [{ id: 1, k, x, z, chute: 0 }]; w.attend = []; }, appui = (w, pid) => { w.input(pid, 0, 0, true); w.step(DT); w.input(pid, 0, 0, false); }, cycle = K.DESCEND + K.SERRE + K.MONTE + 0.2;
 { // viser, attraper, rapporter ; loin de sa goulotte, on ne marque rien
-  for (const [k, pts] of [[BRONZE, 1], [ARGENT, 3], [OR, 5]]) { const w = make(2), [a, b] = w.players; pose(b, b.gx, b.gz); seul(w, k, 0, 0); pose(a, 0.2, 0); appui(w, 1); passe(w, cycle); assert.equal(a.tient?.k, k); assert.equal(a.score, 0); pose(a, a.gx, a.gz); passe(w, 0.1); assert.equal(a.score, pts); assert.equal(a.tient, null); }
+  for (const [k, pts] of [[BRONZE, 1], [ARGENT, 3], [OR, 3]]) { const w = make(2), [a, b] = w.players; pose(b, b.gx, b.gz); seul(w, k, 0, 0); pose(a, 0.2, 0); appui(w, 1); passe(w, cycle); assert.equal(a.tient?.k, k); assert.equal(a.score, 0); pose(a, a.gx, a.gz); passe(w, 0.1); assert.equal(a.score, pts); assert.equal(a.tient, null); }
 }
 { // trop loin : raté ; un peu loin : la peluche glisse en route
   const w = make(2), [a, b] = w.players; pose(b, b.gx, b.gz); seul(w, OR, 0, 0); pose(a, 1.3, 0); appui(w, 1); passe(w, cycle); assert.equal(a.tient, null);

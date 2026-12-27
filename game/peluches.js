@@ -1,5 +1,5 @@
 // La machine à pince, chacun pour soi : viser, descendre, attraper, puis ramener sa peluche dans sa goulotte. Un coup de pince fait lâcher les autres, et une bombe attrapée explose.
-import { PELUCHES as K, OR, BOMBE, ARGENT, BRONZE, POINTS, VISE, DESCEND, SERRE, MONTE, SONNE, LACHE, GOULOTTES, garnir } from '../shared/peluches.js';
+import { PELUCHES as K, OR, BOMBE, BRONZE, POINTS, VISE, DESCEND, SERRE, MONTE, SONNE, LACHE, GOULOTTES, garnir } from '../shared/peluches.js';
 import { clamp, rnd } from './utils.js';
 
 const r2 = (v) => Math.round(v * 100) / 100, ECART = 1.2;
@@ -18,7 +18,7 @@ export const peluches = {
   // Choisit ce qui manque dans la fosse, et le pose loin des autres ; l'or tombe là où aucune goulotte n'est avantagée.
   ajoute(w, chute = 0.7) {
     const tous = [...w.objets, ...w.players.map((p) => p.tient).filter(Boolean)], nb = (k) => tous.filter((o) => o.k === k).length, or = w.but.or * (w.age > K.DUREE - K.JACKPOT ? 2 : 1);
-    const k = nb(OR) < or ? OR : nb(BOMBE) < w.but.bombes ? BOMBE : nb(ARGENT) < w.but.total * 0.3 ? ARGENT : BRONZE; let m = null;
+    const k = nb(OR) < or ? OR : nb(BOMBE) < w.but.bombes ? BOMBE : BRONZE; let m = null;
     for (let i = 0; i < 12; i++) {
       const x = rnd(-K.FOSSE[0], K.FOSSE[0]), z = rnd(-K.FOSSE[1], K.FOSSE[1]); let n = Math.min(2, ...w.objets.map((o) => Math.hypot(o.x - x, o.z - z)));
       const l = w.players.map((p) => Math.hypot(p.gx - x, p.gz - z)); if (Math.min(...l) < K.RG + 0.8) n -= 5; if (k === OR) n -= (Math.max(...l) - Math.min(...l)) * 0.12; if (!m || n > m.n) m = { n, x, z };
@@ -53,7 +53,7 @@ export const peluches = {
     if (!o || o.e > K.PRESQUE) { w.fx.push(['rate', r2(p.x), r2(p.z), p.pid]); return; }
     p.tient = o.q; w.objets.splice(w.objets.indexOf(o.q), 1); p.glisse = o.e > 0 && o.q.k !== BOMBE; p.meche = K.MECHE; w.fx.push(['prend', r2(p.x), r2(p.z), p.pid, o.q.k]);
   },
-  depose(w, p) { const { k } = p.tient; p.tient = null; p.score += POINTS[k]; p.vx *= 0.2; p.vz *= 0.2; this.passe(p, LACHE); w.attend.push(k === OR ? 1.6 : 0.8); w.fx.push(['gagne', p.gx, p.gz, p.pid, k]); },
+  depose(w, p) { const { k } = p.tient; p.tient = null; p.score += POINTS[k]; p.vx *= 0.2; p.vz *= 0.2; this.passe(p, LACHE); w.attend.push(k === OR ? 4 : 0.8); w.fx.push(['gagne', p.gx, p.gz, p.pid, k]); },
   lache(w, p, loin) { const o = p.tient; if (!o) return; const a = rnd(Math.PI * 2); p.tient = null; p.glisse = false; w.objets.push(Object.assign(o, { x: p.x + Math.sin(a) * loin, z: p.z + Math.cos(a) * loin, chute: 0.45 })); },
   explose(w, p) {
     p.tient = null; p.glisse = false; w.attend.push(3); w.fx.push(['boum', r2(p.x), r2(p.z), p.pid]);

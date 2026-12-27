@@ -1,9 +1,9 @@
 // Extincteur Express : mesures, rue et trajectoires communes au serveur et à l'affichage.
 // Repère : l'avenue file vers z négatif. d : distance parcourue (z = -d) ; x : écart sur le côté ; y : hauteur au-dessus de la route.
 // TOIT : hauteur du toit de départ ; BORD : place du bord du toit ; LARGE : écart maximal sur le côté ; ARRIVEE : ouverture, avant le décompte ; SECOUE : secondes pour secouer ; PLEIN : appuis pour une charge pleine ;
-// PRET : demi-tour et explosion avant un vol ; APRES : pause après l'arrêt ; FATIGUE : secondes de vol après lesquelles chaque rebond coûte cher ; MAXI : durée maximale d'un vol ; FINALE : grande scène du gagnant.
+// PRET : demi-tour et explosion avant un vol ; APRES : pause après l'arrêt ; FATIGUE : secondes de vol après lesquelles chaque rebond coûte cher ; MAXI : durée maximale d'un vol ; FINALE : scène du gagnant, courte (CapS trouvait l'ancienne, de 33 s, beaucoup trop longue).
 export const EXT = {
-  TOIT: 30, BORD: 0, LARGE: 12.2, G: 22, ARRIVEE: 10.5, SECOUE: 6.5, PLEIN: 52, PRET: 3, APRES: 3, FATIGUE: 11.5, MAXI: 19, FINALE: 33,
+  TOIT: 30, BORD: 0, LARGE: 12.2, G: 22, ARRIVEE: 10.5, SECOUE: 6.5, PLEIN: 52, PRET: 3, APRES: 3, FATIGUE: 11.5, MAXI: 19, FINALE: 9,
   V0: 25, V1: 19, H0: 7, H1: 5, VMAX: 52, COTE: 13,
   APPUI: 0.5, TOT: 0.24, PILE: 0.09, SOL: 0.13, // rebond : appui pris en compte, bon, parfait, puis temps passé au sol (secondes)
   STOP: 9, FREIN: 9, SOUFFLE_V: 8, SOUFFLE_H: 10,

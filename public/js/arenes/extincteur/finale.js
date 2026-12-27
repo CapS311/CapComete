@@ -7,6 +7,9 @@ import { sons, siffle, musique } from './sons.js';
 
 // Début de chaque plan, en secondes : arrêt, gonflage, départ dans la rue, montée, mer, espace, retour, ralenti, choc, sacre.
 const P = { GONFLE: 3.2, FUSEE: 5.6, MONTE: 8.9, MER: 11.4, ESPACE: 14.6, RETOUR: 20.8, LENT: 23, CHOC: 25.2, SACRE: 27.2 };
+// Montage court : [durée à l'écran, début, fin] de chaque extrait gardé. La mer, l'espace et le ralenti ne sont plus montrés.
+const MONTAGE = [[1.8, 0, 1.8], [0.9, 4.2, P.FUSEE], [1.3, P.FUSEE, 7.2], [0.9, 24.2, P.CHOC], [1, P.CHOC, 26.3], [99, P.SACRE, P.SACRE + 99]];
+const extrait = (t) => { for (const [d, a, b] of MONTAGE) { if (t < d) return a + (b - a) * Math.max(0, t) / d; t -= d; } return P.SACRE; };
 const HAUT = V(0, 1, 0);
 
 export function finale({ D, E, A, cadre, entre, eclate, VIF, H, etat, t: temps }) {
@@ -24,8 +27,8 @@ export function finale({ D, E, A, cadre, entre, eclate, VIF, H, etat, t: temps }
   const cours = (a) => ou(a + 0.02).sub(ou(a - 0.02)).normalize();
   const piste = [
     [0.1, () => { musique(0.2); A.titre(g ? `${etat().nom(g.pid)} va le plus loin !` : 'Terminé !', `${Math.round(d0)} m`, true); sons.tada(); }], [2.2, () => { A.titre('Il en reste un peu ?', '', true); sons.pfft(); }], [P.GONFLE, () => { A.titre(); sons.grince(); }], [P.GONFLE + 1, () => { A.titre('Oh non…', '', true); sons.grince(); }],
-    [P.FUSEE, () => { A.titre(); sons.boum(1.2); sons.cri(3); etat().monde.shake = 1.4; }], [P.FUSEE + 0.5, () => { sons.klaxon(); sons.jet(1, 3); }], [P.FUSEE + 1.5, () => sons.klaxon(0.8)], [P.MONTE, () => { sons.jet(1, 2.4); sons.cri(5); }], [P.MER, () => { A.titre('Bonjour, madame !', '', true); sons.jet(1, 3); }], [P.ESPACE, () => { A.titre('Tour du monde offert'); sons.choeur(5.5); }], [P.ESPACE + 2.4, () => A.titre()],
-    [P.RETOUR, () => { sons.chute(2.4); }], [P.LENT, () => { A.titre('Attention à la tête…', '', true); sons.cri(1, 0.7); sons.cri(4, 0.7); }], [P.CHOC, () => { A.titre(); sons.boum(1.4); sons.jet(1, 2); etat().monde.shake = 2; }], [P.CHOC + 0.7, () => sons.plouf()], [P.SACRE + 0.5, () => { const { x, nom } = etat(); A.titre(x.w.length > 1 ? 'Égalité !' : `${nom(x.w[0])} gagne !`, `${Math.round(d0)} m, plus un tour du monde`, true); sons.victoire(); sons.rire(); musique(1); }],
+    [P.FUSEE, () => { A.titre(); sons.boum(1.2); sons.cri(3); etat().monde.shake = 1.4; }], [P.FUSEE + 0.5, () => { sons.klaxon(); sons.jet(1, 1.2); }], [P.FUSEE + 1.5, () => sons.klaxon(0.8)], [P.MONTE, () => { sons.jet(1, 2.4); sons.cri(5); }], [P.MER, () => { A.titre('Bonjour, madame !', '', true); sons.jet(1, 3); }], [P.ESPACE, () => { A.titre('Tour du monde offert'); sons.choeur(5.5); }], [P.ESPACE + 2.4, () => A.titre()],
+    [P.RETOUR, () => { sons.chute(2.4); }], [P.LENT, () => { A.titre('Attention à la tête…', '', true); sons.cri(1, 0.7); sons.cri(4, 0.7); }], [P.CHOC, () => { A.titre(); sons.boum(1.4); sons.jet(1, 2); etat().monde.shake = 2; }], [P.CHOC + 0.7, () => sons.plouf()], [P.SACRE + 0.5, () => { const { x, nom } = etat(); A.titre(x.w.length > 1 ? 'Égalité !' : `${nom(x.w[0])} gagne !`, `${Math.round(d0)} m`, true); sons.victoire(); sons.rire(); musique(1); }],
   ];
   // Sillage de mousse le long d'une trajectoire.
   const sillage = (voie, k, n, pas, s, gros = 1) => { for (let i = 0; i < n; i++) { const u = k - i * pas; if (u < 0) break; const p = voie(u), e = i / n; E.boule(p.x + (hasard(i) - 0.5) * s * (1 + e * 2), p.y + (hasard(i, 1) - 0.5) * s * (1 + e * 2), p.z + (hasard(i, 2) - 0.5) * s * (1 + e * 2), s * (0.5 + e * gros) * Math.min(1, (1 - e) * 5), MOUSSE[i % 3]); } };
@@ -37,7 +40,7 @@ export function finale({ D, E, A, cadre, entre, eclate, VIF, H, etat, t: temps }
     debut() { rang = 0; avant = -1; film.t = 0; D.vider(); const { x, qui } = etat(); g = qui(x.w[0]); const r = x.r.find((q) => q[0] === x.w[0]); d0 = r?.[1] ?? 100; x0 = r?.[2] ?? 0; },
     fin() { rang = 0; avant = -1; film.t = 0; if (ext) ext.visible = false; A.flash(0); },
     place(p, i, e, poser) {
-      const { x, T } = etat(), a = temps(), n = x.j.length; if (!g) film.debut(); const pas = 1; e.g.scale.setScalar(1.05);
+      const { x, T } = etat(), a = extrait(temps()), n = x.j.length; if (!g) film.debut(); const pas = 1; e.g.scale.setScalar(1.05);
       if (p !== g) { // les autres attendent sur le toit, lèvent la tête, puis finissent dans la mousse
         const [X, z] = places(n)[i] ?? [0, 5], cote = Math.sign(X || (i % 2 ? 1 : -1)), px = cote * (3.1 + (i % 4) * 1.35), pz = 5.4 + Math.floor(i / 2) % 2 * 2.6, s = P.SACRE, ry = a > s ? 0 : Math.atan2(retourX(a) - px, -60), haut = a > P.LENT ? 1 : 0.6;
         if (a < P.RETOUR) return poser(p, px, H, pz, Math.PI, POSES.regarde(e.g, T, i, 0.6)); if (a < P.CHOC - 0.7) return poser(p, px, H, pz, ry, POSES.regarde(e.g, T, i, haut)); if (a < P.CHOC) return poser(p, px, H, pz, Math.PI, POSES.affole(e.g, T, i));
@@ -51,7 +54,8 @@ export function finale({ D, E, A, cadre, entre, eclate, VIF, H, etat, t: temps }
       const u = a - P.SACRE; if (u < 0) { const o = p.h.root; poser(p, 0, H + 0.4, 7, 0, POSES.tete(e.g, T), 1.5, Math.PI); o.position.y = H + 2.9; return; }
       const k = Math.min(1, u * 1.6); poser(p, 0, H + 1.75 * k + Math.sin(k * Math.PI) * 1.4, 7, (1 - k) * 9, POSES.gagne(e.g, T), 1.6);
     },
-    jouer(a, dt) {
+    jouer(t, dt) {
+      const a = extrait(t);
       const { x, T, monde } = etat(); film.t = a; if (!g) film.debut(); if (a < avant - 0.5) rang = 0; while (rang < piste.length && piste[rang][0] <= a) { const [q, f] = piste[rang++]; if (a - q < 0.7) f(); } avant = a;
       const q = ou(a), large = a > P.MONTE; D.toit.visible = a < P.MER || a > P.RETOUR; siffle(a > P.FUSEE && a < P.CHOC && !(a > P.ESPACE && a < P.RETOUR) ? 0.9 : 0); A.flash(0);
       if (a < P.MER) {
