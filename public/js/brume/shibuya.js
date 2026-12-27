@@ -10,7 +10,7 @@ import { creerCases } from './cases.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), QUARTIER = 26, MAX_LAMPES = 8, EFFACE = 0.14; // côté d'un quartier ; part visible d'un immeuble effacé
 const FORCE = 1; // force des lampes de rue sur le décor
-let ville = null, attente = null;
+let ville = null, attente = null, lue = 0;
 
 // ---------- Fondu des immeubles : une petite texture, une valeur par immeuble (0 : entier, 1 : effacé) ----------
 const COTE = 64, fondus = new Uint8Array(COTE * COTE), texFondu = new THREE.DataTexture(fondus, COTE, COTE, THREE.RedFormat); texFondu.needsUpdate = true;
@@ -137,7 +137,7 @@ export function buildShibuya(map, renderer) {
   const vraies = Array.from({ length: 4 }, () => { const l = new THREE.PointLight('#fff', 0, 18, 2); root.add(l); return l; }), cometLight = new THREE.PointLight('#ffc860', 0, 12, 1.7); root.add(cometLight);
   const voile = document.createElement('div'); voile.className = 'arrive'; voile.hidden = true; voile.setAttribute('role', 'status'); document.body.append(voile); let parti = false;
   const plateau = {}, montrerVille = () => { if (parti || !ville) return; root.add(ville.root); voile.remove(); plateau.complet = true; plateau.version = 1; }; // complet : prêt à être envoyé à la carte graphique (world.chauffe) ; version : le relief lu par les dés est à refaire
-  if (ville) montrerVille(); else { voile.hidden = false; voile.textContent = 'Shibuya arrive…'; loadShibuya((k) => { voile.textContent = `Shibuya arrive… ${Math.round(k * 100)} %`; }).then(montrerVille, (e) => { console.warn('Ville indisponible, plateau simple utilisé.', e); voile.remove(); }); }
+  if (ville) montrerVille(); else { voile.hidden = false; voile.textContent = 'Shibuya arrive…'; loadShibuya((k) => { lue = k; voile.textContent = `Shibuya arrive… ${Math.round(k * 100)} %`; }).then(montrerVille, (e) => { lue = 1; console.warn('Ville indisponible, plateau simple utilisé.', e); voile.remove(); }); }
 
   const ordre = LAMPES.map(([x, y, z, c, f, w]) => ({ p: V(x, y, z), c: new THREE.Color(c), f, w, d: 0 })), regard = V(); let grille = null;
   return Object.assign(plateau, {
@@ -148,6 +148,7 @@ export function buildShibuya(map, renderer) {
     arrivee: (e, n) => [V(0, 9 - 8 * e, -22 + 22 * e).lerp(V(n.x, n.y + 1, n.z), e * e), V(-22 + 22 * e, 30, 34 + 14 * e).lerp(V(n.x + Math.sin(n.azimut) * 13.4, n.y + 10.4, n.z + Math.cos(n.azimut) * 13.4), e * e)],
     centre: V(0, 0, 0),
     // La ville est rangée à part et réutilisée : on la retire avant que le plateau soit effacé.
+    avancee: () => (plateau.complet ? 1 : lue), // part de la ville déjà chargée
     quitter() { parti = true; voile.remove(); if (ville) ville.root.removeFromParent(); },
     // vus : points à garder visibles (le joueur), depuis la caméra.
     cacher(dt, oeil, vus) { if (ville) effacer(dt, oeil, vus); },

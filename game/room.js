@@ -7,7 +7,7 @@ import { ITEMS, MINIS, SHOPS, CHANCE_ITEMS, SPACE_ITEMS, JEUX_OBJET, BARON_MINIS
 import * as K from '../shared/rules.js';
 import { Mini, MINI_IDS } from './minigames.js';
 import { nouveauRecord } from './memoire.js';
-import { SCENES, RECUL, sceneMaison, dureeDes } from '../shared/animations.js';
+import { CHARGE, SCENES, RECUL, sceneMaison, dureeDes } from '../shared/animations.js';
 import { TUTO } from '../shared/tuto.js';
 import * as SORT from '../shared/sort.js';
 import { PIE, finVol, butin } from '../shared/pie.js';
@@ -63,7 +63,7 @@ export class Room {
   state() {
     return {
       t: 'state', code: this.code, phase: this.phase, host: this.host, settings: this.settings, turn: this.turn || 0,
-      active: this.active ?? null, tuto: !!this.tuto, voyage: !!this.voyageDe, comet: this.tuto || this.voyageDe ? null : this.comet ?? null, comet2: this.tuto || this.voyageDe ? null : this.comet2 ?? null, lieux: this.lieux || null, order: this.order || [], bank: this.bank || 0, closed: this.closed || null,
+      active: this.active ?? null, tuto: !!this.tuto, voyage: this.enRoute, charge: this.charge?.p ?? null, comet: this.tuto || this.enRoute ? null : this.comet ?? null, comet2: this.tuto || this.enRoute ? null : this.comet2 ?? null, lieux: this.lieux || null, order: this.order || [], bank: this.bank || 0, closed: this.closed || null,
       final: !!this.final, last: this.phase !== 'lobby' && K.isLast(this.turn, this.settings.turns), usedVs: [...(this.usedVs || [])], canExtend: this.extendable(), essai: this.essai || null, banc: this.banc ? { libre: this.banc.libre, test: this.banc.test, jour: this.turn === 3 } : null, ready: this.phase === 'intro' ? [...this.readySet] : [],
       players: this.players.map(({ pid, cid, bot, away, name, color, perso, kart, head, coins, comets, items, node, half, piege, panel }) => ({ pid, cid, bot, away, name, color, perso, kart, head, coins, comets, items, node, half, piege, panel })),
     };
@@ -76,7 +76,7 @@ export class Room {
     tell(this.state());
     if (this.sort) tell({ t: 'ev', e: 'sort', ...this.sort, age: (Date.now() - this.sort.quand) / 1000 });
     if (this.pending) tell(this.pending.msg);
-    if (this.voyageDe) tell({ t: 'ev', e: 'voyage', deja: (Date.now() - this.voyageDe) / 1000 });
+    if (this.voyageDe) tell({ t: 'ev', e: 'voyage', acte: this.voyageDe.acte, deja: (Date.now() - this.voyageDe.t) / 1000 });
     if (this.tutoMsg) tell(this.tutoMsg);
     if (this.duelPie) tell({ ...this.duelPie.msg, deja: this.duelPie.t });
     if (this.miniMsg) tell(this.miniMsg);
@@ -300,11 +300,27 @@ export class Room {
   // L'hôte arrête le tuto pour tout le monde.
   finTuto(cid) { if (!this.tutoMsg || cid !== this.host) return; this.tuto = false; this.cast({ t: 'passe', fin: true }); const s = this.passe; this.passe = null; s?.couper(); }
 
-  // Lancement : tout le salon s'envole et la navette arrive à Brumebourg. Passé quand tous les écrans le demandent.
+  // Lancement : tout le salon s'envole, chaque écran finit de charger la map, puis la navette arrive à Brumebourg. Les autres maps n'ont que le chargement.
+  get enRoute() { return !!(this.voyageDe || this.charge); }
   async voyage() {
-    if (this.settings.mode === 'mini' || !this.board.hasStars || !this.clients.size) return; // sans plateau, pas de voyage
-    this.voyageDe = Date.now(); this.sync(); this.ev('voyage');
-    try { await this.scene('voyage'); } finally { this.voyageDe = null; }
+    if (this.settings.mode === 'mini' || !this.clients.size) return; // sans plateau, rien à charger
+    const navette = this.board.hasStars; if (navette) await this.trajet(1, 'envol');
+    await this.charger(); if (navette) await this.trajet(2, 'voyage'); else { this.sync(); await this.sleep(600); } // le temps que le rideau s'ouvre
+  }
+  // Un acte du voyage, passé quand tous les écrans le demandent.
+  async trajet(acte, scene) {
+    this.voyageDe = { acte, t: Date.now() }; this.sync(); this.ev('voyage', { acte });
+    try { await this.scene(scene); } finally { this.voyageDe = null; }
+  }
+  // Chacun charge à sa vitesse et la partie attend le dernier, sauf un écran qui ne donne plus de nouvelles. Celui-là garde son écran de chargement et rejoint la partie dès qu'il est prêt.
+  async charger() {
+    const t0 = Date.now(), c = this.charge = { p: {}, vu: new Map() }; this.sync();
+    const age = (t) => ((Date.now() - t) / 1000) * this.speed, prets = () => age(t0) > CHARGE.MAX || [...this.clients].every((cid) => c.p[cid] >= 1 || age(c.vu.get(cid) ?? t0) > CHARGE.SILENCE);
+    try { await this.sleep(CHARGE.MIN * 1000); while (!prets()) await this.sleep(200); } finally { this.charge = null; }
+  }
+  avanceCharge(cid, k) {
+    const c = this.charge; if (!c || !this.clients.has(cid) || !Number.isFinite(k) || k <= (c.p[cid] ?? 0)) return;
+    c.p[cid] = Math.min(1, k); c.vu.set(cid, Date.now()); this.cast({ t: 'charge', p: c.p });
   }
 
   async run() {

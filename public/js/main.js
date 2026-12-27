@@ -32,14 +32,17 @@ import { jouerVoyage } from './voyage.js';
 import { Chance } from './chance.js';
 import { creerPie } from './pie.js';
 import { creerEcran } from './regie-ecran.js';
+import { chargement } from './chargement.js';
 import { sfx, unlock, toggleMute, isMuted, setMood } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 
 await document.fonts.load('40px "Lilita One"');
-$('ui').replaceChildren(h('div.center', {}, h('div.panel', {}, h('h2', {}, 'Brumebourg arrive…'))));
+chargement.etape('On réveille les personnages…');
 await loadPersos();
+chargement.etape('On construit l’île et l’école…');
 await Promise.all([loadSalon(), loadCarte(), loadHumans()]).catch((e) => console.warn('Décor sculpté indisponible, version simple utilisée.', e)); // les mini-jeux arrivent à la demande : arenes/chargement.js
+await chargement.etape('On pose les cases et les décors…', 0.9);
 const world = new World($('scene'), $('tags'));
 let ws, st = null, me = null, screen = 'home', ask = null, mini = null, end = null, error = '', cur = 0, askAt = 0, seenResults = null, lastSnap = null, faits = {};
 let mine = new Set(); const devs = {}, prev = {}, sent = {}, was = {};
@@ -76,6 +79,7 @@ const handle = (m) => ({
   error() { error = m.text; if (st) banner(m.text, '', 2000); render(); },
   state() {
     const was = st?.phase, joueur = st?.active; st = m; if (m.active !== null && joueur !== undefined && joueur !== null && joueur !== m.active) avantLui = joueur; mine = new Set(m.players.filter((p) => p.cid === me).map((p) => p.pid));
+    if (m.charge) { if (!charge) ouvrirCharge(m); charge.p = m.charge; } else if (charge) { charge.fini = true; if (m.phase === 'lobby') { fermerCharge(); chargement.cacher(); } }
     if (m.phase === 'lobby' && veutCouleur && mine.size) { veutCouleur = false; const o = m.players.find((p) => p.color === maCouleur); if (!o || o.bot) say('color', { pid: Math.min(...mine), color: maCouleur }); } // sa couleur habituelle, si elle est libre
     document.body.classList.toggle('en-tuto', !!m.tuto); document.body.classList.toggle('en-voyage', !!m.voyage); if (m.tuto) world.overview = false; assignDevices(); world.setState(m, mine); preparerVoix(m.players);
     if (was !== m.phase) { if (m.phase === 'lobby') { mini = ask = end = null; regie.arreter(); } if (m.phase === 'board' ? !m.essai : m.phase !== 'intro' && m.phase !== 'mini') ecran.ouvrir(0.6); if (m.phase === 'board') { mini = null; seenResults = null; } document.activeElement?.blur(); }
@@ -94,6 +98,7 @@ const handle = (m) => ({
     setMood(world.arena?.musique || 'action');
     if (m.count && !m.entree) m.lead ? setTimeout(() => { if (mini?.count && screen === 'mini') countdown(m.count); }, m.lead * 1000) : countdown(m.count); render();
   },
+  charge() { if (charge) charge.p = m.p; },
   pie() { pie.jauge(m); },
   compte() { countdown(m.n); provoque(m.n * 1000 + 700); },
   passe() { if (m.fin) regie.passe(); else passes = m; },
@@ -106,6 +111,20 @@ const handle = (m) => ({
   ev() { event(m); },
 }[m.t]?.());
 
+// Lancement d'une partie : l'écran de chargement reste tant que cette page n'est pas prête et que le serveur attend quelqu'un.
+let charge = null;
+const fermerCharge = () => { clearInterval(charge?.tic); clearTimeout(charge?.entree); charge = null; };
+function ouvrirCharge(m) {
+  const map = MAPS.find((x) => x.id === m.settings.map), montrer = () => { charge.vu = true; chargement.map({ id: map.id, nom: map.name, desc: map.desc, joueurs: charge.gens.map((p) => ({ image: face(p), moi: mine.has(p.pid) })) }); };
+  charge = { p: {}, gens: m.players, t0: performance.now(), dit: 0, tic: setInterval(suivreCharge, 150) }; if (chargement.la) return montrer();
+  if (ecran.ferme) montrer(); else { ecran.fermer(0.45); sfx('rideau'); charge.entree = setTimeout(montrer, 460); }
+}
+function suivreCharge() {
+  const c = charge, k = world.pret(document.hidden || performance.now() - c.t0 > 15000), part = (p) => (p.cid === me || p.bot ? k : player(p.pid)?.away ? 1 : c.p[p.cid] ?? 0); if (k - c.dit > 0.02 || (k === 1 && c.dit < 1)) { c.dit = k; say('charge', { k }); }
+  if (!c.vu) return; const lents = c.gens.filter((p) => part(p) < 1).map((p) => p.name), noms = lents.length > 2 ? `${lents.length} joueurs` : lents.join(' et ');
+  chargement.avance(c.gens.map(part), k, (world.board.avancee?.() ?? 1) < 1 ? 'La map se construit…' : k < 1 || !chargement.arrive ? 'On allume les lumières…' : lents.length && !c.fini ? `On attend ${noms}…` : 'C’est parti !');
+  if (c.fini && k === 1 && chargement.arrive) { fermerCharge(); chargement.partir(() => ecran.ouvrir(0.6, true)); }
+}
 // Réactions en plein mini-jeu : un coup reçu, une chute, et les autres qui rient.
 function reagir(a, b) {
   if (!a?.p || !b?.p || a.p.length !== b.p.length) return;
@@ -352,7 +371,7 @@ function finale() { world.panel = 'fin'; return end ? jeu.finale(end) : h('div')
 const help = buildHelp(h), helpOpen = () => !help.hidden; document.body.append(help);
 const majCoin = menus.coin({ carte: voirCarte, regles: () => help.toggle(st, { onglet: ['intro', 'mini'].includes(screen) ? 'mini' : 'base' }), son: toggleMute, muet: isMuted });
 if (/[?&]vue\b/.test(location.search)) window.monde = world; // réglages de caméra pendant les essais
-compteur(world); render(); connect(); prechauffer();
-let last = performance.now();
-function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; poll(now); world.frame(dt); menus.tic(); atelier.tic(); } // la suite est demandée d'abord : une erreur dans une image ne fige pas le jeu
+compteur(world); render(); await chargement.etape('On allume les lumières…', 0.96); connect(); prechauffer();
+let images = 0, last = performance.now();
+function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; poll(now); world.frame(dt); menus.tic(); atelier.tic(); if (images < 3 && ++images === 3) chargement.ouvert(() => ecran.ouvrir(0.6, true)); } // la suite est demandée d'abord : une erreur dans une image ne fige pas le jeu
 requestAnimationFrame(loop);

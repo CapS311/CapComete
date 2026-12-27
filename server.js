@@ -180,6 +180,7 @@ wss.on('connection', (ws) => {
     start() { if (room.host === cid) room.start(); },
     lobby() { if (room.host === cid && room.phase === 'end') room.toLobby(); },
     passer() { room.passer(cid); },
+    charge(m) { room.avanceCharge(cid, m.k); },
     finTuto() { room.finTuto(cid); },
     pie(m) { room.defend(cid, m.pid); },
     ready(m) { room.ready(cid, Number.isInteger(m.pid) ? m.pid : undefined); },

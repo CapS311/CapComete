@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { Room } from '../game/room.js';
 import { TUTO } from '../shared/tuto.js';
+import { CHARGE } from '../shared/animations.js';
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms)), jusque = async (f) => { for (let i = 0; i < 400; i++) { if (f()) return; await pause(5); } assert.fail(`jamais : ${f}`); };
 function salon({ speed = 1, ecrans = ['a'], bots = 2, regle = {} } = {}) {
   const log = [], r = new Room('TEST', { speed, send: (cid, s) => log.push([cid, JSON.parse(s)]) }); for (const c of ecrans) { r.join(c); r.addPlayer(c, c); } for (let i = 0; i < bots; i++) r.addPlayer(null, '', true); Object.assign(r.settings, regle);
-  r.start(); for (const c of ecrans) r.passer(c); /* le voyage du début, passé par tous */ return { r, log, chap: (c = 'a') => log.filter(([q, m]) => q === c && m.e === 'tuto').map(([, m]) => m.n), dit: (f) => log.some(([, m]) => f(m)) };
+  CHARGE.MIN = 0; r.start(); const passe = setInterval(() => { if (!r.enRoute || r.dead) return clearInterval(passe); for (const c of ecrans) { r.passer(c); r.avanceCharge(c, 1); } }, 5); /* le voyage du début, passé par tous */ return { r, log, chap: (c = 'a') => log.filter(([q, m]) => q === c && m.e === 'tuto').map(([, m]) => m.n), dit: (f) => log.some(([, m]) => f(m)) };
 }
 const question = async (s) => { await jusque(() => s.r.pending?.msg.kind === 'tuto'); return s.r.pending; }, debut = (s) => jusque(() => s.dit((m) => m.e === 'start'));
 

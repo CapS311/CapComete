@@ -7,7 +7,7 @@ const VIOLET = '#7a5fd6', CLAIR = '#8d73e6', OR = '#ffce3a', TAU = Math.PI * 2;
 
 export function creerEcran(h, face, image) {
   const rideau = h('canvas', { id: 'rideau', 'aria-hidden': 'true' }), base = h('div', { id: 'regie', role: 'status', 'aria-live': 'polite' }), aide = h('div', { id: 'passer' }); document.body.append(rideau, base, aide);
-  const zones = {}, minuteurs = {}, x = rideau.getContext('2d'); let anim = null, garde = 0, cible = 1, nuees = null;
+  const zones = {}, minuteurs = {}, x = rideau.getContext('2d'); let anim = null, garde = 0, cible = 1;
   // Une zone par sorte de texte ; elle sort en jouant sa classe « sort », puis disparaît.
   const montre = (zone, el) => { clearTimeout(minuteurs[zone]); zones[zone]?.remove(); zones[zone] = el; base.append(el); };
   const sort = (zone, ms = 420) => { const el = zones[zone]; if (!el || el.classList.contains('sort')) return; el.classList.add('sort'); minuteurs[zone] = setTimeout(() => { el.remove(); if (zones[zone] === el) zones[zone] = null; }, ms); };
@@ -42,11 +42,6 @@ export function creerEcran(h, face, image) {
     },
     // Panneau posé par une scène (pie.js), puis sa sortie.
     pose(zone, el) { montre(zone, el); }, retire(zone, ms) { sort(zone, ms); },
-    // Mer de nuages qui descend devant l'image (voyage.js) : vrai, elle couvre tout ; faux, elle s'en va.
-    nuages(oui) {
-      if (oui) { nuees?.remove(); const rang = (cls) => h(`div.rang${cls}`, {}, Array.from({ length: 9 }, (_, i) => h('i', { style: `left:${i * 12.5 - 8}%;--t:${[24, 30, 21, 33, 25, 29, 22, 31, 26][i]}vmax;--y:${[2, -3, 4, -5, 1, -2, 5, -4, 0][i]}vmax` }))); nuees = h('div', { id: 'nuees', 'aria-hidden': 'true' }, h('div.plein'), rang('.haut'), ...[40, 74, 108, 142].map((y, i) => { const r = rang(i % 2 ? '.pair' : ''); r.style.top = `${y}vh`; return r; }), rang('.bas')); document.body.append(nuees); }
-      else if (nuees) { const el = nuees; nuees = null; el.classList.add('part'); setTimeout(() => el.remove(), 900); }
-    },
     get ferme() { return rideau.classList.contains('la'); },
     fermer(s) { jouer(1, 0, s); }, ouvrir(s, depuisFerme = false) { if (depuisFerme || rideau.classList.contains('la')) jouer(0, 1, s); },
     // Une scène qui s'arrête ne laisse rien derrière elle.

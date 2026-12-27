@@ -260,9 +260,15 @@ export class World {
     } else { if (this.sort?.actif) this.sort.eclaire(); this.renderer.render(this.scene, this.camera); }
     this.placeTags();
   }
+  // Part de la map prête à jouer, de 0 à 1 : décor lu, puis envoyé à la carte graphique. « presse » : on n'attend plus la seconde partie, qui se finira en jouant.
+  pret(presse = false) {
+    const b = this.board, lu = b.avancee?.() ?? 1; if (lu < 1) return lu * 0.85;
+    if (presse || b.chaud || this.arena?.id !== 'salon' || !(b.etalonne || b.complet)) return 1;
+    const c = b.chauffe, k = c?.lots ? c.etape / (c.lots.length + 1) : 0; return b.avancee ? 0.85 + 0.15 * k : k;
+  }
   // Pendant l'accueil et le salon, le plateau est envoyé à la carte graphique petit bout par petit bout, dans un coin d'un point que la scène recouvre aussitôt : la partie commence alors sans à-coup.
   chauffe() {
-    const b = this.board, r = this.renderer, c = (b.chauffe ??= { t: this.time, etape: 0 }); if (this.time - c.t < 1.2 || c.attend) return; // d'abord laisser l'accueil s'afficher
+    const b = this.board, r = this.renderer, c = (b.chauffe ??= { t: this.time, etape: 0 }); if ((this.time - c.t < 1.2 && !this.state?.charge) || c.attend) return; // d'abord laisser l'accueil s'afficher
     const cible = b.direct ? null : (c.cible ??= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType })); // plateau à effets (Shibuya) : dessiné dans une image à part, comme en jeu
     const avec = (f) => { const ton = r.toneMapping, a = this.arena.root; a.visible = false; b.root.visible = true; r.toneMapping = b.direct ? THREE.CustomToneMapping : THREE.NeutralToneMapping; if (cible) r.setRenderTarget(cible); try { return f(); } finally { if (cible) r.setRenderTarget(null); r.toneMapping = ton; b.root.visible = false; a.visible = true; } };
     if (!c.lots) {

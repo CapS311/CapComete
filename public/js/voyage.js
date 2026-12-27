@@ -1,13 +1,13 @@
-// Le début de la partie : tout le salon s'envole, retombe sur la navette, et le bateau accoste devant la place du départ.
-// Une seule scène de la régie ; le serveur attend SCENES.voyage (game/room.js, voyage()). Le bateau : blender/navette.py.
+// Le début de la partie, en deux actes : tout le salon s'envole ; puis, après l'écran de chargement (chargement.js), il retombe sur la navette, et le bateau accoste devant la place du départ.
+// Chaque acte est une scène de la régie ; le serveur attend SCENES.envol puis SCENES.voyage (game/room.js, voyage()). Le bateau : blender/navette.py.
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { SCENES } from '/shared/animations.js';
 import { loadPack, packMaterials, packMeshes } from './brume/paquet.js';
 
 const { PI, sin, cos, min, max, abs, exp } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, doux = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-// Instants de la scène, en secondes. MER : on passe du salon à la mer, derrière les nuages ; COTE : le bateau touche la côte.
-const MER = 3.75, COTE = 11.2, SAUT = COTE + 0.3, FIN = SCENES.voyage, PONT = 1.28, FLOTTE = 0.55, PROUE = 5.5;
+// Instants des deux scènes, en secondes, sur la même horloge. MER : on passe du salon à la mer ; DEBUT : le second acte commence, pendant que le rideau s'ouvre ; COTE : le bateau touche la côte.
+const MER = SCENES.envol, DEBUT = MER - 1.1, COTE = 11.2, SAUT = COTE + 0.3, FIN = DEBUT + SCENES.voyage, PONT = 1.28, FLOTTE = 0.55, PROUE = 5.5;
 const PLACES = [[3.3, 0, 0.46], [2.3, -0.75], [2.3, 0.75], [1.15, -1.15], [1.15, 1.15], [0, -1.2], [0, 1.2], [-0.75, 0]]; // sur le pont : x vers la proue, z
 
 let pack = null; export const chargerNavette = () => (pack ??= loadPack('navette').catch((e) => { console.warn('Navette indisponible.', e); return null; })); let pret = null; chargerNavette().then((p) => { pret = p; });
@@ -31,7 +31,7 @@ function sillage() {
       }` })); m.renderOrder = 1; m.position.set(-10, FLOTTE + 0.06, 0); return { m, u };
 }
 
-export function jouerVoyage(R, { deja = 0 }, { voix = () => {} } = {}) {
+export function jouerVoyage(R, { acte = 1, deja = 0 }, { voix = () => {} } = {}) {
   const w = R.world, B = w.board, n = B?.nodes[B.map.depart]; if (!B?.brume || !n) return;
   R.effets(); const gens = [...(w.state?.players ?? [])], rang = new Map(gens.map((p, i) => [p.pid, i])), nb = gens.length, siege = (pid) => PLACES[rang.get(pid) ?? 7] ?? PLACES[7];
   // Au salon : les amis d'abord, ceux de cet écran en dernier.
@@ -41,7 +41,7 @@ export function jouerVoyage(R, { deja = 0 }, { voix = () => {} } = {}) {
   const route = new THREE.CatmullRomCurve3([[62, -20], [44, -17], [27, -10], [12, -2.2], [5, -0.3], [0, 0]].map(([l, c]) => V(quai.x + dx * l + cote.x * c, quai.y, quai.z + dz * l + cote.z * c)), false, 'centripetal');
   let mer = false, nav = null, barre = null, pavillon = null, eau2 = null, capitaine = null, bras = [], choc = 9, fume = 0, bruit = 0, vit = 0, q0 = V(); const q = V(), tg = V(), local = V(), centre = V(), poses = new Map(), arrives = new Set(), assis = new Set();
 
-  function embarquer() { // derrière les nuages : le salon laisse la place à la map
+  function embarquer() { // derrière le rideau : le salon laisse la place à la map
     if (mer) return; mer = true; if (w.state?.phase === 'lobby') return; if (w.arena) w.setArena(null); w.setState(w.state, w.mine); w.parts.length = 0; w.overview = false;
     const M = packMaterials(w.renderer), piece = (nom) => { const g = packMeshes((pret ?? []).filter((p) => p.name === nom), M); for (const m of g.children) m.matrixAutoUpdate = true; return g; }; nav = new THREE.Group(); nav.rotation.order = 'YXZ'; w.scene.add(nav);
     if (pret) { nav.add(piece('navette')); barre = piece('barre'); barre.position.set(-3.18, PONT + 1.6, 0); pavillon = piece('fanion'); pavillon.position.set(-2.35, 6.75, 1.75); nav.add(barre, pavillon); } else { const g = B.ctx.poser('chalutier_rouge', 0, 0, 0, 0, 1.5, nav); g.position.set(0, 0, 0); }
@@ -98,16 +98,19 @@ export function jouerVoyage(R, { deja = 0 }, { voix = () => {} } = {}) {
   }
 
   if (w.arena?.id === 'salon') w.arena.vue = 'scene';
+  const sien = (p, dt) => (!gens.some((g) => g.pid === p.pid) ? false : !mer ? auSalon(p, R.s.t, dt) : nav ? aBord(p, R.s.t, dt) : false);
+  if (acte === 1) { // le rideau se ferme sur le salon vide ; l'écran de chargement prend la suite
+    R.lancer('voyage', { duree: MER, reperes: [[0, () => R.sfx('souffle')], [1.2, () => R.sfx('scintille')], [MER - 0.55, () => { R.ecran.fermer(0.5); R.sfx('rideau'); }]] });
+    R.s.place = sien; R.s.t0 -= deja * 1000; return;
+  }
+  R.arreter(); embarquer();
   R.lancer('voyage', { duree: FIN, cadre, reperes: [
-    [0, () => R.sfx('souffle')], [1.2, () => R.sfx('scintille')],
-    [MER - 0.6, () => { R.ecran.nuages(true); R.sfx('souffle'); }], [MER, embarquer], [MER + 0.06, () => R.ecran.nuages(false)],
-    [MER + 2.15, () => R.sfx('corne')], [MER + 2.9, () => { R.ecran.titre('Cap sur Brumebourg !', null, 'or'); R.sfx('fanfare'); }], [MER + 5.6, () => R.ecran.titreSort()],
+    [MER + 2.15, () => R.sfx('corne')], [MER + 2.9, () => R.sfx('fanfare')],
     [COTE, () => { R.sfx('plouf'); w.shake = 0.3; gerbe(quai.x - dx * 4.6, quai.z - dz * 4.6, 26, 1.1); }],
     [SAUT + 1.95, () => { R.sfx('win'); R.confettis(V(n.x, n.y + 3.2, n.z), 80, 1.3); }],
   ], pas: (t, dt) => { if (nav) naviguer(t, dt); }, fin: () => {
-    R.ecran.nuages(false); if (w.state?.phase !== 'lobby') { if (!mer) { mer = true; if (w.arena?.id === 'salon') w.setArena(null); w.setState(w.state, w.mine); } if (w.state?.phase === 'board') for (const p of w.people.values()) { const o = p.h.root; p.moves = []; o.visible = true; o.scale.setScalar(1); o.rotation.set(0, arrives.has(p.pid) ? o.rotation.y : 0, 0); if (!arrives.has(p.pid)) o.position.copy(w.rest(p)); } }
+    if (w.state?.phase !== 'lobby') { if (!mer) { mer = true; if (w.arena?.id === 'salon') w.setArena(null); w.setState(w.state, w.mine); } if (w.state?.phase === 'board') for (const p of w.people.values()) { const o = p.h.root; p.moves = []; o.visible = true; o.scale.setScalar(1); o.rotation.set(0, arrives.has(p.pid) ? o.rotation.y : 0, 0); if (!arrives.has(p.pid)) o.position.copy(w.rest(p)); } }
     if (nav) { nav.removeFromParent(); eau2.m.geometry.dispose(); eau2.m.material.dispose(); nav = null; }
   } });
-  R.s.place = (p, dt) => (!gens.some((g) => g.pid === p.pid) ? false : !mer ? auSalon(p, R.s.t, dt) : nav ? aBord(p, R.s.t, dt) : false);
-  if (deja) R.s.t0 -= deja * 1000;
+  R.s.place = sien; R.s.t0 -= (DEBUT + deja) * 1000;
 }

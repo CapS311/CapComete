@@ -7,7 +7,7 @@ import { lift } from './carte.js';
 import { tileTexture } from './tuile.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), quelle = { initiale: './roquettes-initiale.js', v1: './roquettes-ville-v1.js' }[new URLSearchParams(location.search).get('ville')] ?? './roquettes-ville.js'; // ?ville=initiale ou v1 : versions d'avant, pour comparer
-let ville = null; const charger = async (suivi, renderer) => { ville ??= await (await import(quelle)).charger(suivi, renderer); return ville; };
+let ville = null, lue = 0; const charger = async (suivi, renderer) => { ville ??= await (await import(quelle)).charger(suivi, renderer); return ville; };
 
 const SANS = new Set((new URLSearchParams(location.search).get('sans') ?? '').split(',')), OPTIM = quelle.includes('initiale') ? null : { halo: !SANS.has('halo'), carte: !SANS.has('carte') }; // ?sans=halo,carte : pour comparer
 
@@ -41,7 +41,7 @@ export function buildRoquettes(map, renderer) {
   const cometLights = [0, 1].map(() => new THREE.PointLight('#ffc860', 0, 12, 1.7)); root.add(...cometLights); // jusqu'à deux étoiles en jeu
   const voile = document.createElement('div'); voile.className = 'arrive'; voile.hidden = true; voile.setAttribute('role', 'status'); document.body.append(voile); let parti = false;
   const montrer = () => { if (parti || !ville) return; root.add(ville.root); voile.remove(); };
-  if (ville) montrer(); else { voile.hidden = false; voile.textContent = 'Roquettes arrive…'; charger((k) => { voile.textContent = `Roquettes arrive… ${Math.round(k * 100)} %`; }, renderer).then(montrer, (e) => { console.warn('Ville indisponible, plateau simple utilisé.', e); voile.remove(); }); }
+  if (ville) montrer(); else { voile.hidden = false; voile.textContent = 'Roquettes arrive…'; charger((k) => { lue = k; voile.textContent = `Roquettes arrive… ${Math.round(k * 100)} %`; }, renderer).then(montrer, (e) => { lue = 1; console.warn('Ville indisponible, plateau simple utilisé.', e); voile.remove(); }); }
 
   const d0 = nodes[0], regard = V(d0.x, d0.y, d0.z), soleil = V(-0.7803, 0.6157, 0.1097).multiplyScalar(90).toArray();
   const ton = { sun: '#fff5e2', sunI: 3.6, dir: soleil, sky: '#c3dcff', ground: '#c9c2a8', hemi: 1.25, fog: '#cfe0ec', near: Math.min(200, 110 * G), far: Math.min(390, 330 * G), expo: 0.95, env: 0.2, bloom: 0, top: '#4a86cf', low: '#d5e6f0' };
@@ -55,6 +55,6 @@ export function buildRoquettes(map, renderer) {
     quitter() { parti = true; voile.remove(); if (ville) ville.root.removeFromParent(); },
     cacher(dt, oeil, vus) { ville?.effacer(dt, oeil, vus); },
     update(t, dt, night, cometes) { cometLights.forEach((l, i) => { const c = cometes[i]; l.intensity = c ? 8 : 0; if (c) l.position.copy(c).y -= 0.6; }); },
-    get ville() { return ville; },
+    get ville() { return ville; }, avancee: () => (ville ? 1 : lue), // part de la ville déjà chargée
   };
 }
