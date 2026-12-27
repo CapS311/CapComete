@@ -285,6 +285,9 @@ const finTuto = () => { if (st?.tuto && st.host === me) say('finTuto'); }; ecran
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && regie.nom === 'tuto' && !helpOpen()) finTuto(); });
 const voirCarte = () => { if (screen === 'board' && !atelier.ouvert && !st?.tuto && !st?.voyage && !world.sort.actif) { world.overview = !world.overview; render(); } };
 addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) voirCarte(); });
+// Molette : approcher ou éloigner la caméra du plateau, à tout moment. Une liste qui défile garde la molette pour elle.
+const defile = (e) => { for (let o = e.target; o instanceof Element && o !== document.body; o = o.parentElement) if (o.scrollHeight > o.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(o).overflowY)) return true; return false; };
+addEventListener('wheel', (e) => { if (screen !== 'board' || !world.zoomable || helpOpen() || defile(e)) return; e.preventDefault(); world.molette(Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 33 : 1)))); }, { passive: false });
 addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
 const bilan = () => screen === 'mini' && !!seenResults && !!st?.essai; // après un essai : l'avis et le choix de la suite, comme un menu
 setInGame(() => st && st.phase !== 'lobby' && st.phase !== 'end' && !bilan());
