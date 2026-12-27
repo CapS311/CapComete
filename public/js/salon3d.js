@@ -87,7 +87,7 @@ export function buildSalon(renderer, world) {
       if (S.vue === 'casier') { zoom = groupe ? 0.43 : 0.58; f = etroit ? 0.3 : 0.32; y = 1.08; } else if (S.vue === 'reglages') { zoom = 0.86; f = 0.43; }
       else if (!etroit) f += (1 - groupe) * Math.max(0, Math.min(0.085, (1.72 - asp) * 0.21)); // fenêtre presque carrée : le joueur s'écarte du panneau
       const large = 2 * dist * Math.tan(plein * zoom / 2) * asp; but.look.set((S.vue === 'casier' ? un.x : 0) + (0.5 - f) * large, y, un.z); but.fov = plein * zoom * 180 / PI;
-      const k = premier ? 1 : suit(5, 1 / 60); premier = false; film.look.lerp(but.look, k); film.fov += (but.fov - film.fov) * k; film.eye.z += (but.z - film.eye.z) * k; if (Math.abs(film.fov - but.fov) < 0.01) film.fov = but.fov; return film;
+      const k = premier || S.format !== asp ? 1 : suit(5, 1 / 60); premier = false; S.format = asp; /* fenêtre d'une autre forme (plein écran) : le cadrage suit d'un coup */ film.look.lerp(but.look, k); film.fov += (but.fov - film.fov) * k; film.eye.z += (but.z - film.eye.z) * k; if (Math.abs(film.fov - but.fov) < 0.01) film.fov = but.fov; return film;
     },
     quitte() { vus.clear(); for (const p of world.people.values()) { p.cheer = false; p.h.root.rotation.order = 'XYZ'; } },
   };
