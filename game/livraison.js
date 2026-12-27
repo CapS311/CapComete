@@ -75,12 +75,12 @@ export const livraison = {
       const a = l[i], b = l[j]; if (a.team !== b.team) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, m = 0.85 - d; if (m <= 0) continue; const pa = this.porte(a), pb = this.porte(b), ka = pa === pb ? 0.5 : pa ? 0 : 1; a.x -= dx / d * m * ka; a.z -= dz / d * m * ka; b.x += dx / d * m * (1 - ka); b.z += dz / d * m * (1 - ka); // un ouvreur s'écarte du porteur, jamais l'inverse
     }
   },
-  // La pile penche à l'opposé de l'élan. Peu inclinée, elle se redresse ; au-delà, elle bascule toute seule si l'on ne fait rien.
+  // La pile penche à l'opposé de l'élan, et traîne derrière le porteur tant qu'il court. Peu inclinée, elle se redresse ; au-delà, elle bascule, sauf si l'on repart du côté où elle tombe : reculer la ramène vers l'avant.
   equilibre(w, q, dt) {
     q.passe = Math.max(0, q.passe - dt); const p = q.porteur; if (q.tube > 0) { const a = q.tube; q.tube -= dt; if (a > 0.5 && q.tube <= 0.5) Object.assign(p, { x: K.DEPART, z: COTE[q.team] * rnd(1.4, 2.8), y: 0, vy: 0, vx: 0, vz: 0, ang: Math.PI / 2, stun: 0, plan: null }); if (q.tube <= 0) { q.tube = 0; vide(q).pile = pile(); q.turbo = q.prime ? K.TURBO[1] : 0; q.prime = false; w.fx.push(['charge', r2(p.x), r2(p.z), q.turbo > 0 ? 1 : 0]); } return; }
     q.turbo = Math.max(0, q.turbo - dt); if (!q.pile.length) return; const n = q.pile.length, [lx, lz] = q.l, m = Math.hypot(lx, lz), acc = p.acc ?? [0, 0], instable = q.pile.includes(ROUGE) ? 1.8 : 1, lache = 0.13, haut = 0.7 + n * 0.1, souffle = w.vent[q.team] > 0 && p.x > 3.6 && p.x < 8 ? 5.2 : 0;
     for (const i of [0, 1]) {
-      const l = q.l[i], pousse = m < lache ? -7 * l : 6.5 * (l - l / m * lache) * haut; let f = -0.3 * haut * acc[i] + pousse - 2.1 * q.v[i] + Math.sin(w.age * (2.1 + i * 0.8) + p.pid * 2 + i) * 0.35 * instable + (i ? COTE[q.team] * souffle : 0) + (p.e?.[i] ?? 0) * 8; if (p.held && p.stun <= 0) f += -17 * l - 5 * q.v[i]; q.v[i] += f * dt;
+      const l = q.l[i], pousse = m < lache ? -7 * l : K.BASCULE * (l - l / m * lache) * haut; let f = -haut * (K.ELAN * acc[i] + K.TRAINE * (i ? p.vz : p.vx)) + pousse - 2.1 * q.v[i] + Math.sin(w.age * (2.1 + i * 0.8) + p.pid * 2 + i) * 0.35 * instable + (i ? COTE[q.team] * souffle : 0) + (p.e?.[i] ?? 0) * 8; if (p.held && p.stun <= 0) f += -17 * l - 5 * q.v[i]; q.v[i] += f * dt;
     }
     q.l[0] += q.v[0] * dt; q.l[1] += q.v[1] * dt; if (Math.hypot(...q.l) > K.ANGLE) this.tombe(w, q);
   },
