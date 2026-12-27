@@ -39,9 +39,10 @@ export async function loadNatif(id) {
 }
 
 // Un exemplaire du personnage. U : teint des mini-jeux (couleur et force), appliqué à la peau seulement.
-export function creerNatif(N, U) {
+// teinte : rapport rouge sur bleu où la peau commence, et où elle est sûre (un vêtement beige s'en approche).
+export function creerNatif(N, U, teinte = [1.25, 1.6]) {
   const arm = clone(N.scene), os = []; arm.traverse((o) => { const i = o.isBone ? N.rang[nu(o.name)] : undefined; if (i !== undefined) os[i] = o; }); arm.name = 'squelette'; const sk = new THREE.Skeleton(os, N.inverses), mat = N.matiere.clone();
-  mat.onBeforeCompile = (s) => { s.uniforms.uC = U.c; s.uniforms.uK = U.k; s.fragmentShader = `uniform vec3 uC; uniform float uK;\n${s.fragmentShader}`.replace('#include <map_fragment>', '#include <map_fragment>\n { vec3 tx = diffuseColor.rgb; float peau = smoothstep(1.25, 1.6, tx.r / max(tx.b, .01)) * smoothstep(.12, .25, tx.r); diffuseColor.rgb = mix(tx, uC * clamp(dot(tx, vec3(.3, .59, .11)) * 2.2, .25, 1.15), uK * peau); }'); }; mat.customProgramCacheKey = () => 'natif';
+  mat.onBeforeCompile = (s) => { s.uniforms.uC = U.c; s.uniforms.uK = U.k; s.fragmentShader = `uniform vec3 uC; uniform float uK;\n${s.fragmentShader}`.replace('#include <map_fragment>', `#include <map_fragment>\n { vec3 tx = diffuseColor.rgb; float peau = smoothstep(${teinte.map((x) => x.toFixed(2)).join(', ')}, tx.r / max(tx.b, .01)) * smoothstep(.12, .25, tx.r); diffuseColor.rgb = mix(tx, uC * clamp(dot(tx, vec3(.3, .59, .11)) * 2.2, .25, 1.15), uK * peau); }`); }; mat.customProgramCacheKey = () => `natif${teinte}`;
   const meshes = N.morceaux.map(({ cle, geo, lie }) => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(sk, lie); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.userData.partage = true; return [cle, m]; });
   const cible = os.map((_, i) => ({ p: N.loc[i].p.clone(), q: N.loc[i].q.clone() })), fige = os.map(() => ({ p: V(), q: Q() })), monde = os.map(() => Q()), veut = new Array(os.length).fill(null), D = os.map(() => Q()), R = N.rang; let cle = null, fondu = 0;
   const qb = Q(), qh = Q(), q = Q(), q2 = Q(), a = V(), b = V(), m1 = M(), m2 = M(), haut = arm.children.length ? os[R.Hips].parent : arm;

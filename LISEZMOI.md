@@ -50,7 +50,7 @@ Pour chaque skin : sa démarche, son emote de victoire et les huit emotes de sa 
 
 ## Personnages des amis
 
-Dans le salon, chaque joueur choisit un personnage sous son pseudo ; le choix est retenu sur l'ordinateur. Liste : `shared/personnages.js`. Pour chaque ami : un modèle Meshy découpé et allégé par `blender/perso_meshy.py` vers `public/brume3d/perso_<id>` (json, bin, webp) et ses voix dans `public/voix/<id>/<moment>.mp3`. Affichage et accessoires : `public/js/brume/perso.js` ; moments où les voix se déclenchent : `public/js/main.js` et `public/js/voix.js` ; test : `node test/personnages.js`.
+Dans le salon, chaque joueur choisit un personnage sous son pseudo ; le choix est retenu sur l'ordinateur. Liste : `shared/personnages.js`. Pour chaque ami : un modèle Meshy découpé et allégé par `blender/perso_meshy.py` vers `public/brume3d/perso_<id>` (json, bin, webp) et ses voix dans `public/voix/<id>/<moment>.mp3`. Affichage et accessoires : `public/js/brume/perso.js` ; moments où les voix se déclenchent : `public/js/main.js` et `public/js/voix.js` ; test : `node test/personnages.js`. Un modèle Meshy avec squelette s'importe tel quel : `python3 outils/natif.py <modele.glb> <id>` écrit `perso_<id>.glb` et lui ajoute les animations de Costume qu'il n'a pas, puis une ligne `natif: true` dans `shared/personnages.js`. Tous les skins attendent, marchent, courent et dansent avec les animations de `shared/captures.js`.
 
 ## Graphismes
 Les règles sont inchangées. Deux tours de nuit alternent avec deux tours de jour, uniquement pour l'ambiance. `M` ouvre la carte.

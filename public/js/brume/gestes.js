@@ -57,12 +57,16 @@ export function animer(root, membres, mes, ami, numero) {
 
   // ---------- Animations capturées (capture.js) : toutes les parties du corps à la fois ----------
   // m : une image. Le bassin est placé, puis remonté ou baissé pour que le pied le plus bas touche le sol comme pendant la capture, malgré des jambes d'une autre longueur.
-  function capte(m) {
+  // cap : pas de côté ou en arrière, le bassin se tourne vers la marche et le buste reste face au jeu.
+  function capte(m, cap = 0) {
     if (!m) return false; const [corps, dos, tete, bG, mG, bD, mD, jG, pG, jD, pD] = m.q, [x, y, z, cG, tG2, vG, cD, tD, vD, gG, gD, sol] = m.n; saisi = true;
     body.quaternion.copy(corps); buste.quaternion.copy(dos); head.quaternion.copy(tete); aL.quaternion.copy(bG); aR.quaternion.copy(bD); lL.quaternion.copy(jG); lR.quaternion.copy(jD); o.mL.copy(mG); o.mR.copy(mD); o.pL.copy(pG); o.pR.copy(pD);
     o.cL = cG; o.cR = cD; o.sL = tG2; o.sR = tD; o.vL = vG; o.vR = vD; o.gL = gG; o.gR = gD; let bas = 9;
     for (const [g, plie] of [[lL, gG], [lR, gD]]) { v.set(0, -L2, 0).applyAxisAngle(X, plie); v.y -= L1; v.applyQuaternion(g.quaternion).add(g.position); v.y -= H; bas = min(bas, v.applyQuaternion(body.quaternion).y); }
     body.position.set(x * H, sol * H + CHEV - bas, z * H).sub(w.set(0, H, 0).applyQuaternion(body.quaternion));
+    if (abs(cap) > 0.02) { // le bassin garde sa place
+      v.set(0, H, 0).applyQuaternion(body.quaternion).add(body.position); q.setFromAxisAngle(w.set(0, 1, 0), cap * 0.25).multiply(body.quaternion).multiply(buste.quaternion); body.quaternion.premultiply(q2.setFromAxisAngle(w, cap)); buste.quaternion.copy(q2.copy(body.quaternion).invert()).multiply(q); body.position.copy(v).sub(w.set(0, H, 0).applyQuaternion(body.quaternion));
+    }
     let fond = 0; const touche = (r) => { fond = min(fond, v.applyQuaternion(body.quaternion).y + body.position.y - r); }, dansLeDos = () => { v.y -= mes.taille; v.applyQuaternion(buste.quaternion); v.y += mes.taille; }; // au sol ou tête en bas : rien ne s'enfonce, ni tête, ni épaules, ni mains, ni bassin
     v.set(0, ami ? 0.2 : 0.16, 0).applyQuaternion(head.quaternion).add(head.position); dansLeDos(); touche(ami ? 0.24 : 0.42); v.set(0, H, 0); touche(0.14);
     for (const [g, plie, sens] of [[aL, cG, tG2], [aR, cD, tD]]) { v.copy(g.position); dansLeDos(); touche(0.1); v.set(0, B.bout - B.pli - 0.06, 0).applyAxisAngle(X, -plie); v.y += B.pli; v.applyAxisAngle(w.set(0, 1, 0), sens).applyQuaternion(g.quaternion).add(g.position); dansLeDos(); touche(0.05); }
@@ -95,8 +99,8 @@ export function animer(root, membres, mes, ami, numero) {
   // ---------- Marche et course ----------
   function allure(dt, vit, avantX, avantZ) {
     const c = doux(1.6 * leste, 3.4 * leste, vit);
-    if (pasCapte && mes.demarche && !brut && (ami?.natif || (avantZ > 0.6 && abs(avantX) < 0.4))) { // de côté ou en arrière, le bassin se tourne vers la marche ; en arrière, le pas est joué à l'envers
-      const cap = Math.atan2(avantX, avantZ), recule = abs(cap) > 1.9; if (ami?.natif) biais += ((recule ? cap - Math.sign(cap) * PI : cap) - biais) * (1 - exp(-dt * 12)); const long = foulee(c, pasCapte) * H, ph = (phase + (recule ? -1 : 1) * dt * min(2.7, vit / max(0.1, long)) + 1) % 1; if (long && capte(captureALaPhase(ph, c, pasCapte))) { phase = ph; vise = [0, 0]; direct = { cle: 'marche', liste: [[pasCapte, instant(pasCapte, null, ph), 1 - c], ['course', instant('course', null, ph), c]], tourne: biais }; return; } }
+    if (pasCapte && mes.demarche && !brut && ami) { // de côté ou en arrière, le bassin se tourne vers la marche ; en arrière, le pas est joué à l'envers
+      const cap = Math.atan2(avantX, avantZ), recule = abs(cap) > 1.9; biais += ((recule ? cap - Math.sign(cap) * PI : cap) - biais) * (1 - exp(-dt * 12)); const long = foulee(c, pasCapte) * H, ph = (phase + (recule ? -1 : 1) * dt * min(2.7, vit / max(0.1, long)) + 1) % 1; if (long && capte(captureALaPhase(ph, c, pasCapte), biais)) { phase = ph; vise = [0, 0]; direct = { cle: 'marche', liste: [[pasCapte, instant(pasCapte, null, ph), 1 - c], ['course', instant('course', null, ph), c]], tourne: biais }; return; } }
     const appui = D.appui ?? mix(0.62, 0.34, c), A0 = mix(0.24, 0.3, c) * leste * D.pas, f = borne(vit * appui / (2 * A0), mix(1.15, 2.1, c), 3.3) * D.rythme, A = min(A0 * 1.12, vit * appui / (2 * f)), k = marche; phase = (phase + dt * f) % 1;
     // Hauteur du bassin : au plus haut jambe tendue en marchant, en l'air entre deux appuis en courant.
     const d2 = cos((phase - appui / 2) * TAU * 2), monte = mix(0.017 * d2, -0.03 * d2 + 0.012, c) * leste, pousse = sin((phase - appui / 2) * TAU);
@@ -183,9 +187,9 @@ export function animer(root, membres, mes, ami, numero) {
   let bouche = 1, neutre = false; // neutre : aucune expression, bouche fermée (accueil, salon, casier)
 
   return { buste, bassin, squelette: S.sk,
-    // Démarche choisie au casier (shared/style.js). marcheur : il va à pied de case en case sur le plateau, au lieu de sauter. Un modèle natif garde ses animations pour tout le reste.
+    // Démarche choisie au casier (shared/style.js). marcheur : il va à pied de case en case sur le plateau, au lieu de sauter. L'attente et les danses des mini-jeux restent celles de CapS, quelle que soit la démarche.
     get marcheur() { return marcheur; },
-    regleDemarche(id) { if (!ami) return; const d = DEMARCHES.find((x) => x.id === id); pasCapte = d?.anime ?? null; mes.demarche = !!pasCapte || !!ami.natif; marcheur = !!d && d.id !== 'normale'; D = ALLURES[id] ?? NORMALE; },
+    regleDemarche(id) { if (!ami) return; const d = DEMARCHES.find((x) => x.id === id); pasCapte = d?.anime ?? null; marcheur = !!d && d.id !== 'normale'; D = ALLURES[id] ?? NORMALE; },
     update(dt, { speed = 0, air = false, stun = false, cheer = false, rush = 0, squash = 0, coup = 0, saut = null, bond: saute2 = null, bravo: applaudit = false, pose = null, emote = null } = {}) {
       dt = min(dt, 0.1); T += dt; const ech = max(0.05, root.scale.y), pas = max(dt, 0.001), p = root.position;
       // Ce que fait vraiment le personnage : direction, virage, accélération, chute.
