@@ -3,6 +3,7 @@ import { rnd, pick, steer, ring, split, alone, charge, jumpAt } from './utils.js
 import { LOT1 } from './lot1.js';
 import { foudre } from './foudre.js';
 import { slip } from './slip.js';
+import { liane } from './liane.js';
 import { moches } from './moches.js';
 import { rot } from './rot.js';
 import { trone } from './trone.js';
@@ -93,6 +94,7 @@ const DEFS = {
   course,
   foudre,
   slip,
+  liane,
   moches,
   rot,
   trone,

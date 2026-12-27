@@ -359,6 +359,7 @@ function drawClock(s) {
   if (mini.id === 'trone') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
   if (mini.id === 'rot') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
   if (mini.id === 'moches') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
+  if (mini.id === 'liane') clock.hidden = true; // les pastilles des joueurs prennent sa place
   if (mini.id === 'slip') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
   if (mini.id === 'foudre') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
   if (mini.id === 'chat') { clock.hidden = s.x.g >= 0 || !!world.arena?.arrive; s = { ...s, time: s.x.r }; }
