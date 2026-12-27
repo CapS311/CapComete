@@ -29,7 +29,7 @@ export const validTurns = (mode, n) => Number.isInteger(n) && (mode === 'mini' ?
 
 export class Room {
   constructor(code, { speed = 1, send = () => {} } = {}) {
-    Object.assign(this, { code, speed, send, clients: new Set(), players: [], phase: 'lobby', host: null, nextPid: 1, askId: 0, dead: false });
+    Object.assign(this, { code, speed, send, clients: new Set(), players: [], phase: 'lobby', host: null, nextPid: 1, askId: 0, dead: false, gele: null, tenu: false, reveils: new Set() });
     this.settings = { map: (MAPS.find((m) => m.scene) || MAPS[0]).id, turns: 10, mode: 'plateau', bonus: 'toutes', level: 1, types: Object.keys(MINI_TYPES) };
   }
 
@@ -47,6 +47,7 @@ export class Room {
   join(cid) { this.clients.add(cid); if (!this.host) this.host = cid; }
   setAway(cid, away) {
     if (away) { this.clients.delete(cid); if (this.host === cid) this.host = [...this.clients][0] || null; } else this.join(cid);
+    this.degeler(); // la pause ne vaut que pour un écran seul et présent
     for (const p of this.players) if (p.cid === cid) {
       p.away = away;
       this.mini?.setAuto(p.pid, away);
@@ -56,7 +57,7 @@ export class Room {
     this.checkReady();
     this.sync();
   }
-  destroy() { this.dead = true; clearTimeout(this.pending?.timer); this.goNow?.(); this.suite?.(); this.banc?.choisir?.(null); }
+  destroy() { this.dead = true; this.degeler(); clearTimeout(this.pending?.timer); this.goNow?.(); this.suite?.(); this.banc?.choisir?.(null); }
 
   // ---------- Diffusion ----------
   cast(msg) { const s = JSON.stringify(msg); for (const c of this.clients) this.send(c, s); }
@@ -85,12 +86,40 @@ export class Room {
   }
 
   async sleep(ms) {
-    const l = this.banc?.reveils; let f;
-    await new Promise((r) => { f = r; l?.add(r); if (ms / this.speed < 1) setImmediate(r); else setTimeout(r, ms / this.speed); }); l?.delete(f);
+    if (this.arret) this.continue();
+    const l = this.banc?.reveils ?? this.reveils; let f;
+    await new Promise((r) => { f = r; l.add(r); if (ms / this.speed < 1) setImmediate(r); else setTimeout(r, ms / this.speed); }); l.delete(f);
+    while (this.gele && !this.arret) { this.tenu = true; await this.gele.fin; }
     this.continue();
   }
-  // Arrête le déroulé en cours : salon fermé, ou essai du playtest interrompu.
-  continue() { if (this.dead) throw new Error('closed'); if (this.banc?.stop) throw new Error('coupe'); }
+  // Arrête le déroulé en cours : salon fermé, essai du playtest interrompu, ou partie arrêtée par l'hôte.
+  continue() { if (this.dead) throw new Error('closed'); if (this.banc?.stop || this.arret) throw new Error('coupe'); }
+
+  // ---------- Pause ----------
+  // Menu ouvert par quelqu'un qui joue seul sur le serveur : la partie s'arrête à la prochaine étape, un mini-jeu tout de suite. À plusieurs écrans, rien ne s'arrête.
+  pause(cid, oui) {
+    if (!oui) return this.degeler();
+    if (this.gele || this.clients.size !== 1 || !this.clients.has(cid) || !['board', 'intro', 'mini'].includes(this.phase)) return;
+    let ok; const fin = new Promise((r) => { ok = r; }); this.gele = { fin, ok }; if (this.pending) clearTimeout(this.pending.timer);
+    this.cast({ t: 'pause', on: true, fige: (this.phase === 'mini' && !!this.direct) || (this.phase === 'intro' && !this.passe) });
+  }
+  degeler() {
+    const g = this.gele; if (!g) return; this.gele = null; g.ok(); this.cast({ t: 'pause', on: false, fige: !!this.direct && this.tenu });
+    if (this.pending?.ms) { this.pending.armer(); this.cast(this.pending.msg); } // la question repart avec tout son temps
+    if (this.duelPie) this.cast({ ...this.duelPie.msg, deja: this.duelPie.t });
+  }
+  // Après une pause en plein mini-jeu : trois, deux, un, et il reprend.
+  async relancer() { while (this.tenu) { this.tenu = false; this.cast({ t: 'compte', n: 3, reprise: true }); await this.sleep(3000); } this.cast({ t: 'pause', on: false, fige: false }); }
+  // L'hôte ramène tout le monde au salon, à n'importe quel moment de la partie.
+  terminer() {
+    if (this.phase === 'end') return this.toLobby(); if (this.phase === 'lobby' || this.banc || this.arret) return;
+    this.arret = true; this.degeler(); for (const f of [...this.reveils]) f(); this.pending?.done(null); this.goNow?.(); this.suite?.();
+  }
+  // Fin du déroulé d'une partie ou d'un essai : arrêté par l'hôte, ou tombé sur une erreur.
+  arrete(e) {
+    if (e.message === 'closed') return; if (e.message !== 'coupe') console.error(e);
+    Object.assign(this, { arret: false, passe: null, goNow: null, again: false, sort: null, duelPie: null, charge: null, voyageDe: null, tuto: false, tutoMsg: null, direct: false, tenu: false }); this.reveils.clear(); this.ev('coupe'); this.toLobby();
+  }
   // Issue choisie dans le playtest pour cette case ; null : le jeu tire au sort, comme en partie.
   impose(k) { const v = this.banc?.impose?.[k]; return v === 'hasard' ? null : v ?? null; }
 
@@ -111,14 +140,14 @@ export class Room {
   async ask(p, kind, title, options, extra = {}) {
     const auto = () => this.botAnswer(p, kind, options);
     if (p.bot || p.away) { if (extra.des) this.ev('des', { pid: p.pid, ...extra.des }); await this.sleep(750); return auto(); }
-    const ms = extra.des || extra.libre ? (this.clients.size > 1 ? LANCER_MS / this.speed : null) : extra.delai === Infinity ? null : (extra.delai ?? 25000) / this.speed, id = ++this.askId; // les dés ne partent jamais seuls ; à plusieurs écrans, une longue limite évite de bloquer la partie
+    const ms = extra.des || extra.libre ? (this.clients.size > 1 ? LANCER_MS / this.speed : null) : extra.delai === Infinity ? null : (extra.delai ?? 25000) / this.speed, id = ++this.askId, ecouler = () => { if (ms !== null && !this.gele) this.pending.timer = setTimeout(() => this.pending?.id === id && this.pending.done(extra.defaut ?? auto()), ms); }; // les dés ne partent jamais seuls ; à plusieurs écrans, une longue limite évite de bloquer la partie
     const v = await new Promise((resolve) => {
       const done = (val) => { clearTimeout(this.pending.timer); this.pending = null; resolve(val); };
       this.pending = {
-        id, pid: p.pid, options, done, auto: () => done(auto()), timer: ms === null ? null : setTimeout(() => done(extra.defaut ?? auto()), ms),
+        id, pid: p.pid, options, done, ms, armer: ecouler, auto: () => done(auto()), timer: null,
         msg: { t: 'ask', id, pid: p.pid, kind, title, options, ms, ...extra },
       };
-      this.cast(this.pending.msg);
+      ecouler(); this.cast(this.pending.msg);
     });
     this.cast({ t: 'asked', id });
     this.continue();
@@ -195,7 +224,7 @@ export class Room {
     this.lieux = this.board.hasStars ? { sac: K.MILL_START, jets: 0, prix: K.SCOPE_PRICE } : null;
     if (this.board.hasStars && this.players.length >= K.TWO_COMETS_FROM) this.placeComet(true, 'comet2');
     this.placeComet(true);
-    this.running = this.run().catch((e) => { if (e.message !== 'closed') { console.error(e); this.toLobby(); } });
+    this.running = this.run().catch((e) => this.arrete(e));
   }
   // Essai d'un seul mini-jeu, en boucle, avec réglage du nombre de joueurs et du niveau des bots avant chaque manche.
   trial(id, { total = 4, level = 1 } = {}) {
@@ -211,7 +240,7 @@ export class Room {
         if (e.fini) return this.toLobby();
         if (e.suivant) { e.id = e.suivant; e.suivant = null; this.phase = 'lobby'; this.tuneTrial({ total: e.voulu }); this.phase = 'board'; }
       }
-    })().catch((e) => { if (e.message !== 'closed') { console.error(e); this.toLobby(); } });
+    })().catch((e) => this.arrete(e));
   }
   // Un duel ne s'essaie pas à plus de deux personnes.
   essayable(id) { return MINI_IDS.includes(id) && (MINIS[id].format !== 'duel' || this.players.filter((p) => !p.bot).length <= 2); }
@@ -234,6 +263,7 @@ export class Room {
     if (this.phase === 'intro') { this.again = true; this.goNow?.(); }
   }
   toLobby() {
+    this.degeler();
     this.essai = null; this.bilan = null; this.suite = null; this.banc = null;
     if (this.avant) { this.settings.mode = this.avant.mode; if (this.avant.map) this.settings.map = this.avant.map; this.players = [...this.players.filter((p) => !p.bot), ...this.avant.bots]; this.avant = null; }
     this.phase = 'lobby'; this.active = null; this.mini = null; this.miniMsg = null; this.endMsg = null;
@@ -840,7 +870,7 @@ export class Room {
     const fin = this.mini.def.fine ? 8 : 1000 / 30; // jeux de réflexe : on regarde l'heure plus souvent, un appui attend moins
     const timer = setInterval(() => {
       if (this.dead || this.phase !== 'intro') return clearInterval(timer);
-      if (annonce && this.passe === annonce) { clock = performance.now(); return; }
+      if (this.gele || (annonce && this.passe === annonce)) { clock = performance.now(); return; }
       try {
         let k = 0; for (; performance.now() - clock > 33.4 && k < 6; k++) { clock += 1000 / 30; if (!this.mini.over) this.mini.step(1 / 30); if (wait !== null) wait -= 1 / 30; }
         if (performance.now() - clock > 200) clock = performance.now();
@@ -907,16 +937,18 @@ export class Room {
     this.miniMsg = { ...this.miniMsg, stage: 'play', snap: this.mini.snap() };
     this.sync(); const lead = this.mini.def.prelude || 0, maison = sceneMaison(id, this.mini.def), entree = !maison && !solo; this.cast({ ...this.miniMsg, count: 3, lead, entree }); // lead : scène d'arrivée propre au mini-jeu, avant le décompte
     if (entree) { await this.scene('entree'); this.cast({ t: 'compte', n: 3 }); }
-    await this.sleep(3200 + lead * 1000);
+    this.tenu = this.direct = false; await this.sleep(3200 + lead * 1000);
     const dt = 1 / 30;
-    let clock = performance.now(), n = 0;
+    let clock = performance.now(), n = 0; this.direct = true;
     while (!this.mini.over) {
-      const fin = this.mini.def.fine && this.speed === 1; let k = 0; await this.sleep(fin ? 8 : 1000 / 30);
+      if (this.tenu) { await this.relancer(); clock = performance.now(); }
+      const fin = this.mini.def.fine && this.speed === 1; let k = 0; await this.sleep(fin ? 8 : 1000 / 30); if (this.tenu) continue;
       if (this.speed > 1) for (let i = 0; i < 60 && !this.mini.over; i++) this.mini.step(dt);
       else { while (performance.now() - clock > 33.4 && k++ < 6 && !this.mini.over) { clock += 1000 / 30; this.mini.step(dt); } if (k > 6) clock = performance.now(); }
       if (fin && !k) continue;
       if (++n % 2 === 0 || this.mini.def.fine || this.mini.over || this.mini.fx.length) this.cast(this.mini.snap());
     }
+    this.direct = false;
     if (this.mini.record) nouveauRecord(this.mini.record.burgers, this.byId(this.mini.record.pid)?.name ?? '');
     const results = this.mini.results(), item = solo ? this.mini.item ?? null : undefined;
     this.payout(kind, id, results, { stake, pot, double });

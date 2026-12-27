@@ -177,6 +177,14 @@ wss.on('connection', (ws) => {
       const etat = avisCases.noter({ case: t.id, nom: t.nom, issue: nomIssue(t.id, m.issue), numero: n?.id ?? null, quartier: n?.label ?? null, lieu: n?.place ?? null, par: room.players.find((p) => p.cid === cid)?.name ?? '', note: m.note, bien: m.bien, mal: m.mal });
       if (etat === 'vide') return; ws.send(JSON.stringify({ t: 'noteCase', ok: etat === 'ok' })); if (etat === 'ok') room.cast({ t: 'avisCases', faits: avisCases.faits() });
     },
+    // Menu pause : arrêter le temps quand on joue seul, ramener tout le monde au salon (hôte), ou s'en aller ; un bot finit la partie à la place de celui qui part.
+    pause(m) { room.pause(cid, !!m.on); },
+    terminer() { if (room.host === cid) { if (room.banc) { room.degeler(); couper(room, 'quitter'); } else room.terminer(); } },
+    partir() {
+      const r = room, moi = cid; socks.delete(moi); r.secrets.delete(moi); room = cid = secret = null; ws.send('{"t":"parti"}');
+      r.setAway(moi, true); if (r.clients.size) return;
+      clearTimeout(r.idle); const ferme = () => { r.destroy(); rooms.delete(r.code); }; if (r.secrets.size) r.idle = setTimeout(ferme, 120000); else ferme(); // quelqu'un d'autre a pu perdre sa connexion : on l'attend
+    },
     start() { if (room.host === cid) room.start(); },
     lobby() { if (room.host === cid && room.phase === 'end') room.toLobby(); },
     passer() { room.passer(cid); },

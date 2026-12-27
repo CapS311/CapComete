@@ -1,0 +1,14 @@
+/* Menu du jeu (Échap ou Options), au-dessus de tout, même de l'écran de chargement */
+#pause { position: fixed; inset: 0; z-index: 48; display: grid; place-items: center; padding: 18px; background: rgba(59, 47, 122, .55); cursor: default; } #pause[hidden] { display: none; }
+.boite-pause { width: min(390px, 100%); max-height: 100%; box-sizing: border-box; overflow-y: auto; scrollbar-width: thin; display: grid; gap: 13px; padding: 26px 30px 24px; border-radius: 38px; background: var(--cream); color: var(--ink); box-shadow: 0 0 0 6px var(--lilas), 0 12px 0 4px #b9a6e2, 0 26px 34px rgba(30, 20, 70, .4); animation: ui-entre .25s cubic-bezier(.2, 1.1, .4, 1); }
+.boite-pause header { text-align: center; } :root .boite-pause h1 { margin: 0; font-size: 42px; line-height: 1.05; color: var(--violet); } .boite-pause header p { margin: 5px 0 0; font: 700 17px/1.3 Nunito, sans-serif; }
+:root .boite-pause .btn { width: 100%; font-size: 21px; } :root .boite-pause .btn.sortie { color: #b3243a; }
+:root .boite-pause :is(button, input):focus-visible { outline: 4px solid var(--violet); outline-offset: 3px; } :root .manette .boite-pause button:focus { outline: 4px solid var(--violet); outline-offset: 3px; }
+.boite-pause .pied { margin: 2px 0 0; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 15px/1.2 Nunito, sans-serif; }
+.boite-pause.v-parametres { width: min(760px, 100%); }
+.reglages-pause { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 20px 30px; } .reglages-pause section { display: grid; gap: 12px; align-content: start; } .reglages-pause .musique { grid-column: 2; grid-row: 1 / 3; }
+:root .reglages-pause h2 { margin: 0; min-height: 40px; font-size: 25px; line-height: 1.1; color: var(--violet); display: flex; align-items: center; justify-content: space-between; gap: 12px; } :root .reglages-pause .pick { font-size: 15px; } .reglages-pause h3 { margin: 10px 0 2px; font: 800 14px/1.2 Nunito, sans-serif; color: var(--violet); }
+.reglages-pause .morceaux { max-height: min(330px, 42vh); }
+@media (max-width: 700px) { .reglages-pause { grid-template-columns: 1fr; grid-template-rows: none; } .reglages-pause .musique { grid-column: auto; grid-row: auto; } .boite-pause { padding: 20px 20px 18px; } }
+@media (max-height: 560px) { .boite-pause { gap: 8px; padding: 14px 22px; border-radius: 28px; } :root .boite-pause h1 { font-size: 30px; } :root .boite-pause .btn { font-size: 17px; padding: 8px 18px 10px; } }
+@media (prefers-reduced-motion: reduce) { .boite-pause { animation: none; } }
