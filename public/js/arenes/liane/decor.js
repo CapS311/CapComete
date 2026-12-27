@@ -6,7 +6,7 @@ import { packMaterials, packMeshes } from '../../brume/paquet.js';
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const alea = (i, k = 0) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }; // hasard fixe : même décor pour tous
 export const NOEUD = [0, K.PIVOT, K.Z]; // où la liane est nouée
-const PI = Math.PI, REPERES = [25, 50, 75, 100, 125, 150, 175, 200, 225], TRANCHE = 26;
+const PI = Math.PI, REPERES = [25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 350, 400, 450, 500, 550, 600], TRANCHE = 26;
 
 export function construire(pack, renderer) {
   const root = new THREE.Group(), M = packMaterials(renderer), geo = (n) => pack.find((p) => p.name === n).geo;
@@ -15,26 +15,26 @@ export function construire(pack, renderer) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), at = V(), un = V(), ton = new THREE.Color(), blanc = new THREE.Color('#ffffff');
   const met = (m, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, c = null) => { if (m.count >= m.instanceMatrix.count) return; m.setMatrixAt(m.count, m4.compose(at.set(x, y, z), q.setFromEuler(e3.set(rx, ry, rz, 'YXZ')), un.set(sx, sy, sz))); m.setColorAt(m.count++, c ? ton.set(c) : blanc); };
   const montre = (...l) => { for (const m of l) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } };
-  const sol = pose('sol', 0, 0, 0, 0, 1, false); sol.traverse((o) => { o.receiveShadow = true; }); pose('grand'); pose('noeud', ...NOEUD);
+  const sol = pose('sol', 0, 0, 0, 0, 1, false); for (const [x, r] of [[670, -1], [890, 1]]) { const m = pose('sol', x, 0, 0, 0, 1, false); m.scale.x = r; m.traverse((o) => { o.receiveShadow = true; }); } sol.traverse((o) => { o.receiveShadow = true; }); // le sol va de -110 à 335 : ses copies, la première en miroir, le prolongent sans raccord pose('grand'); pose('noeud', ...NOEUD);
 
   // Forêt, du premier rang au lointain ; les teintes pâlissent avec la distance, comme dans la brume.
   // Chaque espèce est rangée par tranches de terrain : la carte graphique ne dessine que celles qu'on voit, même sur 300 mètres de forêt.
   const semer = (n, l, ombre) => { const tr = new Map(); for (const e of l) { const k = Math.floor(e[0] / TRANCHE); if (!tr.has(k)) tr.set(k, []); tr.get(k).push(e); } for (const e of tr.values()) { const m = lot(n, e.length, ombre); for (const [x, y, z, ry, s, c] of e) met(m, x, y, z, 0, ry, 0, s, s * (0.94 + alea(x, 3) * 0.14), s, c); montre(m); m.computeBoundingSphere(); m.frustumCulled = true; } };
   const vieux = [[], [], []], loin = [], palmiers = [], bananiers = [], haies = [[], [], []], fougeres = [], herbes = [], cailloux = [];
-  for (let i = 0; i < 39; i++) { const x = -62 + i * 9.6 + alea(i, 1) * 3; if (Math.abs(x) < 5.5) continue; vieux[i % 3].push([x, 0, -10 - alea(i, 2) * 4, alea(i, 4) * 0.8 - 0.4 + (i % 2 ? PI : 0), 0.8 + alea(i, 5) * 0.2, null]); }
-  for (let i = 0; i < 42; i++) vieux[(i + 1) % 3].push([-80 + i * 9.4 + alea(i, 11) * 4, 0, -23 - alea(i, 12) * 7, alea(i, 13) * 6, 0.84 + alea(i, 14) * 0.26, '#e6f2dc']);
-  for (let i = 0; i < 74; i++) loin.push([-100 + i * 5.9 + alea(i, 21) * 3, 0, -38 - alea(i, 22) * 14, alea(i, 23) * 0.6, 0.9 + alea(i, 24) * 0.35, i % 2 ? '#ffffff' : '#e2f3dc']);
-  for (let i = 0; i < 48; i++) palmiers.push([-54 + i * 7.4 + alea(i, 31) * 3.4, 0, -6.4 - alea(i, 32) * 7, alea(i, 33) * 6, 0.85 + alea(i, 34) * 0.45, null]);
-  for (let i = 0; i < 57; i++) bananiers.push([-52 + i * 6.3 + alea(i, 41) * 3, 0.1, -4.6 - alea(i, 42) * 5, alea(i, 43) * 6, 0.75 + alea(i, 44) * 0.4, null]);
-  for (let i = 0; i < 80; i++) haies[i % 3].push([-62 + i * 4.6 + alea(i, 51) * 1.4, 0, -4.4 - alea(i, 52) * 1.4, alea(i, 53) * 0.5 - 0.25, 0.85 + alea(i, 54) * 0.3, null]);
-  for (let i = 0; i < 72; i++) haies[(i + 1) % 3].push([-84 + i * 5.6 + alea(i, 56) * 2, 0, -13 - alea(i, 57) * 8, alea(i, 58) * 0.6 - 0.3, 1.35 + alea(i, 59) * 0.5, '#e2f0d2']);
-  const bande = (i, k) => { const x = -50 + alea(i, k) * 345, avant = alea(i, k + 1) < 0.45; return [x, avant ? 7.6 + alea(i, k + 2) * 9 : 1.6 - alea(i, k + 2) * 5.4]; }; // de part et d'autre du sentier
-  for (let i = 0; i < 160; i++) { const [x, z] = bande(i, 60); if (Math.hypot(x, z) < 3.4) continue; fougeres.push([x, 0, z, alea(i, 63) * 6, 0.6 + alea(i, 64) * 0.6, null]); }
-  for (let i = 0; i < 900; i++) { const [x, z] = bande(i, 70); herbes.push([x, 0, z, alea(i, 73) * 6, 0.8 + alea(i, 74) * 0.9, null]); }
-  for (let i = 0; i < 88; i++) { const x = -44 + i * 3.7 + alea(i, 80) * 2; cailloux.push([x, 0, i % 2 ? 2.2 : 6.9, alea(i, 81) * 6, 0.6 + alea(i, 82) * 0.6, null]); }
+  for (let i = 0; i < 86; i++) { const x = -62 + i * 9.6 + alea(i, 1) * 3; if (Math.abs(x) < 5.5) continue; vieux[i % 3].push([x, 0, -10 - alea(i, 2) * 4, alea(i, 4) * 0.8 - 0.4 + (i % 2 ? PI : 0), 0.8 + alea(i, 5) * 0.2, null]); }
+  for (let i = 0; i < 90; i++) vieux[(i + 1) % 3].push([-80 + i * 9.4 + alea(i, 11) * 4, 0, -23 - alea(i, 12) * 7, alea(i, 13) * 6, 0.84 + alea(i, 14) * 0.26, '#e6f2dc']);
+  for (let i = 0; i < 150; i++) loin.push([-100 + i * 5.9 + alea(i, 21) * 3, 0, -38 - alea(i, 22) * 14, alea(i, 23) * 0.6, 0.9 + alea(i, 24) * 0.35, i % 2 ? '#ffffff' : '#e2f3dc']);
+  for (let i = 0; i < 108; i++) palmiers.push([-54 + i * 7.4 + alea(i, 31) * 3.4, 0, -6.4 - alea(i, 32) * 7, alea(i, 33) * 6, 0.85 + alea(i, 34) * 0.45, null]);
+  for (let i = 0; i < 126; i++) bananiers.push([-52 + i * 6.3 + alea(i, 41) * 3, 0.1, -4.6 - alea(i, 42) * 5, alea(i, 43) * 6, 0.75 + alea(i, 44) * 0.4, null]);
+  for (let i = 0; i < 172; i++) haies[i % 3].push([-62 + i * 4.6 + alea(i, 51) * 1.4, 0, -4.4 - alea(i, 52) * 1.4, alea(i, 53) * 0.5 - 0.25, 0.85 + alea(i, 54) * 0.3, null]);
+  for (let i = 0; i < 146; i++) haies[(i + 1) % 3].push([-84 + i * 5.6 + alea(i, 56) * 2, 0, -13 - alea(i, 57) * 8, alea(i, 58) * 0.6 - 0.3, 1.35 + alea(i, 59) * 0.5, '#e2f0d2']);
+  const bande = (i, k) => { const x = -50 + alea(i, k) * 760, avant = alea(i, k + 1) < 0.45; return [x, avant ? 7.6 + alea(i, k + 2) * 9 : 1.6 - alea(i, k + 2) * 5.4]; }; // de part et d'autre du sentier
+  for (let i = 0; i < 350; i++) { const [x, z] = bande(i, 60); if (Math.hypot(x, z) < 3.4) continue; fougeres.push([x, 0, z, alea(i, 63) * 6, 0.6 + alea(i, 64) * 0.6, null]); }
+  for (let i = 0; i < 1980; i++) { const [x, z] = bande(i, 70); herbes.push([x, 0, z, alea(i, 73) * 6, 0.8 + alea(i, 74) * 0.9, null]); }
+  for (let i = 0; i < 200; i++) { const x = -44 + i * 3.7 + alea(i, 80) * 2; cailloux.push([x, 0, i % 2 ? 2.2 : 6.9, alea(i, 81) * 6, 0.6 + alea(i, 82) * 0.6, null]); }
   // Au loin, une mer d'arbres jusqu'à l'horizon : c'est elle qu'on survole.
-  for (let i = 0; i < 150; i++) loin.push([-150 + (i % 30) * 17.5 + alea(i, 26) * 11, -5 - Math.floor(i / 30) * 1.2, -60 - Math.floor(i / 30) * 21 - alea(i, 27) * 12, alea(i, 28) * 6, 1.05 + alea(i, 29) * 0.4, '#d8efd0']);
-  const mer = new THREE.Mesh(new THREE.PlaneGeometry(1200, 420), new THREE.MeshBasicMaterial({ color: '#8fbf86' })); mer.rotation.x = -PI / 2; mer.position.set(100, 5, -262); root.add(mer);
+  for (let i = 0; i < 280; i++) loin.push([-150 + (i % 56) * 17.5 + alea(i, 26) * 11, -5 - Math.floor(i / 56) * 1.2, -60 - Math.floor(i / 56) * 21 - alea(i, 27) * 12, alea(i, 28) * 6, 1.05 + alea(i, 29) * 0.4, '#d8efd0']);
+  const mer = new THREE.Mesh(new THREE.PlaneGeometry(2000, 420), new THREE.MeshBasicMaterial({ color: '#8fbf86' })); mer.rotation.x = -PI / 2; mer.position.set(330, 5, -262); root.add(mer);
   // Passé les cent mètres, les haies sont en fleurs.
   const fleurs = haies.map((l) => l.filter((e) => e[0] > 100 / K.METRE - 3 && e[2] > -8));
   fleurs.forEach((l, k) => semer(`fleurs${k}`, l, false)); vieux.forEach((l, k) => semer(`vieux${k}`, l, false)); semer('lointain', loin, false); semer('palmier', palmiers, false); semer('bananier', bananiers, false); haies.forEach((l, k) => semer(`haie${k}`, l, false)); semer('fougere', fougeres, false); semer('herbe', herbes, false); semer('caillou', cailloux, true);
@@ -43,10 +43,10 @@ export function construire(pack, renderer) {
   const degrade = (f, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const rai = degrade((c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,220,0)'); g.addColorStop(0.2, 'rgba(255,255,220,.9)'); g.addColorStop(1, 'rgba(255,255,220,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 128); const l = c.createLinearGradient(0, 0, 64, 0); l.addColorStop(0, 'rgba(0,0,0,1)'); l.addColorStop(0.5, 'rgba(0,0,0,0)'); l.addColorStop(1, 'rgba(0,0,0,1)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = l; c.fillRect(0, 0, 64, 128); }, 64, 128);
   const voile = degrade((c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.55, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,.9)'); c.fillStyle = g; c.fillRect(0, 0, 8, 128); }, 8, 128);
-  const rais = Array.from({ length: 30 }, (_, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: rai, transparent: true, depthWrite: false, fog: false, opacity: 0.3 })); m.position.set(-34 + i * 9.5 + alea(i, 90) * 5, 9.5, -7.5 - (i % 3) * 5); m.rotation.z = -0.42; m.scale.set(3 + alea(i, 91) * 3.5, 27, 1); root.add(m); return m; });
-  for (const [z, h, o] of [[-17, 15, 0.42], [-34, 20, 0.6]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(560, h), new THREE.MeshBasicMaterial({ map: voile, color: '#d6f0d8', transparent: true, depthWrite: false, fog: false, opacity: o })); m.position.set(110, h / 2 - 1, z); root.add(m); }
+  const rais = Array.from({ length: 74 }, (_, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: rai, transparent: true, depthWrite: false, fog: false, opacity: 0.3 })); m.position.set(-34 + i * 9.5 + alea(i, 90) * 5, 9.5, -7.5 - (i % 3) * 5); m.rotation.z = -0.42; m.scale.set(3 + alea(i, 91) * 3.5, 27, 1); root.add(m); return m; });
+  for (const [z, h, o] of [[-17, 15, 0.42], [-34, 20, 0.6]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1100, h), new THREE.MeshBasicMaterial({ map: voile, color: '#d6f0d8', transparent: true, depthWrite: false, fog: false, opacity: o })); m.position.set(380, h / 2 - 1, z); root.add(m); }
   // Le ciel des grands sauts : nuages en étages, montgolfière, soucoupe, planète et étoiles.
-  const nuages = lot('nuage', 70, false), ciel = Array.from({ length: 58 }, (_, i) => ({ x: -70 + i * 5.9 + alea(i, 95) * 7, y: i % 3 ? 25 + alea(i, 96) * 17 : 31 + alea(i, 96) * 7, z: i % 3 === 0 ? -66 - alea(i, 97) * 14 : i % 3 === 1 ? -16 - alea(i, 97) * 16 : 10 + alea(i, 97) * 3, s: i % 3 === 0 ? 1.7 + alea(i, 98) : i % 3 === 1 ? 0.9 + alea(i, 98) * 0.9 : 0.55 + alea(i, 98) * 0.4 }));
+  const nuages = lot('nuage', 140, false), ciel = Array.from({ length: 130 }, (_, i) => ({ x: -70 + i * 5.9 + alea(i, 95) * 7, y: i % 3 ? 25 + alea(i, 96) * 17 : 31 + alea(i, 96) * 7, z: i % 3 === 0 ? -66 - alea(i, 97) * 14 : i % 3 === 1 ? -16 - alea(i, 97) * 16 : 10 + alea(i, 97) * 3, s: i % 3 === 0 ? 1.7 + alea(i, 98) : i % 3 === 1 ? 0.9 + alea(i, 98) * 0.9 : 0.55 + alea(i, 98) * 0.4 }));
   const ballons = [[62, 33, -13, 0.95], [128, 46, -19, 1.15]].map(([x, y, z, s]) => ({ g: pose('ballon', x, y, z, x, s, false), y })), soucoupe = pose('soucoupe', 100, 64, -8, 0, 1.25, false), planete = pose('planete', 118, 74, -48, 0.4, 1.5, false);
   const pts = new Float32Array(1500); for (let i = 0; i < 500; i++) { pts[i * 3] = (alea(i, 201) - 0.5) * 230; pts[i * 3 + 1] = (alea(i, 202) - 0.5) * 120; } const etoiles = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: '#fff6dc', size: 2.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false })); etoiles.geometry.setAttribute('position', new THREE.BufferAttribute(pts, 3));  etoiles.frustumCulled = false; root.add(etoiles);
   // Derrière tout : le bleu nuit de l'espace, et la fine lueur de l'horizon au-dessus de la forêt.

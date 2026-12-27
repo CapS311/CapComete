@@ -5,7 +5,7 @@ import { clamp, rnd } from './utils.js';
 
 const r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
 const RETOUR = 0, PRET = 1, BALANCE = 2, VOL = 3, LIT = 4, FIN = 5; // w.etape
-const TOUR = K.RETOUR + K.PRET + K.TENUE + 6.5 + K.LIT; // un tour ne dure jamais plus
+const TOUR = K.RETOUR + K.PRET + K.TENUE + 11 + K.LIT; // un tour ne dure jamais plus
 
 export const liane = {
   time: 8 * TOUR + K.FIN + 2, fixed: true, scored: true, fine: true, prelude: K.ARRIVEE,
@@ -19,7 +19,7 @@ export const liane = {
   support: () => true,
   suivant(w) { // etat : 0 attend, 1 à lui, 2 a sauté
     w.rang++; if (w.opts.entrainement && w.rang >= w.ordre.length) w.rang = 0; // l'entraînement tourne en boucle
-    const p = w.p = w.ordre[w.rang]; w.etape = RETOUR; w.depuis = 0; w.a = 0; w.v = 0; Object.assign(p, { etat: 1, plan: null, vx: 0, vy: 0 }); this.tient(w);
+    const p = w.p = w.ordre[w.rang]; w.etape = RETOUR; w.depuis = 0; w.a = 0; w.v = 0; w.g = w.b = w.d = 0; w.use = 0; w.vie = rnd(0.92, 1.08); Object.assign(p, { etat: 1, plan: null, vx: 0, vy: 0 }); this.tient(w);
   },
   tient(w) { [w.p.x, w.p.y] = corps(w.a); w.p.z = K.Z; w.p.ang = Math.PI / 2; },
   action(w, p) {
@@ -36,7 +36,7 @@ export const liane = {
     else if (w.etape === PRET) { if (w.depuis >= K.PRET || Math.abs(p.ix) > 0.3) this.elance(w); }
     else if (w.etape === BALANCE) {
       balancer(w, p.ix, dt);
-      this.tient(w); if (w.depuis >= K.TENUE) this.lache(w, 1);
+      this.tient(w); w.use += dt * (1 + K.USURE * w.g) / (K.TENUE * w.vie); if (w.use >= 1) this.lache(w, 1);
     } else if (w.etape === VOL) {
       [p.x, p.y] = vol(w.saut, Math.min(w.depuis, w.duree)); if (w.depuis >= w.duree) this.pose(w, p);
     } else if (w.etape === LIT) {
@@ -54,13 +54,13 @@ export const liane = {
   valeur: (w, p) => p.dist ?? -999,
   bot(w, p, dt) {
     p.ix = 0; if (p !== w.p) return; const s = clamp(p.skill, 0, 1.1), flou = 1.25 - s;
-    p.plan ??= { attend: rnd(0.3, 1.2), retard: rnd(0.02, 0.08) + 0.13 * flou * Math.random(), mou: rnd(0, 0.4) * flou, passages: 2 + (Math.random() < 0.45 + 0.7 * s) + (Math.random() < 0.7 * s - 0.1), ecart: rnd(-0.5, 0.9) * flou, vu: 0, depuis: 9, compte: 0 };
+    p.plan ??= { attend: rnd(0.3, 1.2), retard: rnd(0.02, 0.08) + 0.13 * flou * Math.random(), mou: rnd(0, 0.4) * flou, passages: 2 + (Math.random() < 0.55 + 0.7 * s) + (Math.random() < 0.8 * s) + Math.floor(Math.random() * 3.4 * s), ecart: rnd(-0.5, 0.9) * flou, vu: 0, depuis: 9, compte: 0 };
     const q = p.plan; if (w.etape === PRET && w.depuis > q.attend) p.press = 1; if (w.etape !== BALANCE) return;
     const sens = Math.sign(w.v); if (sens !== q.vu) { q.vu = sens; q.depuis = 0; if (sens > 0) q.compte++; } q.depuis += dt; // il change de côté avec un peu de retard
     p.ix = Math.random() < q.mou ? 0 : q.depuis < q.retard ? -sens : sens;
     if (sens > 0 && q.compte >= q.passages && w.a > 0.6 + q.ecart) p.press = 1;
   },
-  // e : étape (0 la caméra revient, 1 prêt, 2 se balance, 3 vole, 4 distance, 5 fin) ; t : secondes depuis son début ; q : qui joue ; o : ordre des places ; a, v : angle et vitesse de la liane ; i : direction poussée ; r : record ; b : qui vient de le battre ; j : [numéro, état, distance] dans l'ordre de passage ; g : heure de la fin ou -1
-  extra: (w) => ({ e: w.etape, t: r2(w.depuis), q: w.p.pid, o: w.places, a: r3(w.a), v: r3(w.v), i: Math.abs(w.p.ix) > 0.3 ? Math.sign(w.p.ix) : 0, r: w.record, b: w.battu, j: w.ordre.map((p) => [p.pid, p.etat, p.dist]), g: r2(w.fin) }),
+  // e : étape (0 la caméra revient, 1 prêt, 2 se balance, 3 vole, 4 distance, 5 fin) ; t : secondes depuis son début ; q : qui joue ; o : ordre des places ; a, v, k, b2, d : balancement (voir balancer) ; u : usure de la liane, 1 quand elle craque ; i : direction poussée ; r : record ; b : qui vient de le battre ; j : [numéro, état, distance] dans l'ordre de passage ; g : heure de la fin ou -1
+  extra: (w) => ({ e: w.etape, t: r2(w.depuis), q: w.p.pid, o: w.places, a: r3(w.a), v: r3(w.v), k: r3(w.g), b2: r3(w.b), d: r3(w.d), u: r3(Math.min(1, w.use)), i: Math.abs(w.p.ix) > 0.3 ? Math.sign(w.p.ix) : 0, r: w.record, b: w.battu, j: w.ordre.map((p) => [p.pid, p.etat, p.dist]), g: r2(w.fin) }),
 };
 

@@ -41,7 +41,7 @@ export function buildLiane(renderer) {
   decor ??= construire(pack, renderer); decor.vide?.(); const D = decor, root = new THREE.Group(), hud = ecran(); root.add(D.root);
   const vus = new Map(), bouts = [], A = V(), B = V(), main = V(0, K.PIVOT - K.CORDE, K.Z);
   let x = null, image = -1, monde = null, temps = 0, arrivee = -1, fin = -1, etape = -1, tour = 0, peur = 0, prise = 1, lache = false, sens = 0, cote = 1, alerte = -1, rang = [];
-  const ici = { a: 0, v: 0 }, loin = { a: 0, v: 0 }; let snap = null; // la liane affichée, et celle du serveur prolongée jusqu'à maintenant
+  const ici = { a: 0, v: 0, g: 0 }, loin = { a: 0, v: 0, g: 0 }; let folle = 0; let snap = null; // la liane affichée, et celle du serveur prolongée jusqu'à maintenant
   let envol = null; // saut en cours à l'écran : { s : départ, t, d : durée, dx, dy : écart au lâcher, pose : arrivée reçue du serveur }
   let phi = 0, dphi = 0, jambes = 0, tourne = 0, amp = 0, retour = null; // corps au bout de la liane ; amplitude pour la caméra
   const cam = { x: 0, y: 6.6, l: 24, pret: false };
@@ -75,19 +75,21 @@ export function buildLiane(renderer) {
     if (image === world.time) return; image = world.time; temps += dt; monde = world; const s = world.snap?.x; if (!s) return; x = s; hud.cote(!vraie()); hud.montre(arrivee < 0 && fin < 0);
     if (arrivee >= 0) arrivee = x.t > 0 || x.e > 0 || arrivee > K.ARRIVEE + 0.05 ? -1 : arrivee + dt;
     if (x.q !== tour || (x.e < etape && x.e === RETOUR)) { // au suivant : la caméra revient à l'arbre, il attrape la liane
-      const premier = !tour; if (envol?.pose) atterrit(envol.pose); tour = x.q; envol = null; lache = false; ici.a = ici.v = loin.a = loin.v = 0; phi = dphi = jambes = tourne = amp = 0; alerte = -1; sens = 0; retour = cam.pret && !premier ? { t: 0, x: cam.x, y: cam.y, l: cam.l } : null; if (Math.abs(cam.x) > 25 || premier) droite(); const w = vus.get(x.q); if (w) { w.de = [w.x, w.y, w.z]; w.bond = 0; } prise = 0; if (arrivee < 0) { son('grimpe'); if (vraie() && mien(x.q)) hud.titre('À toi !', '', 1.5); }
+      const premier = !tour; if (envol?.pose) atterrit(envol.pose); tour = x.q; envol = null; lache = false; ici.a = ici.v = ici.g = loin.a = loin.v = loin.g = ici.b = ici.d = loin.b = loin.d = 0; folle = 0; phi = dphi = jambes = tourne = amp = 0; alerte = -1; sens = 0; retour = cam.pret && !premier ? { t: 0, x: cam.x, y: cam.y, l: cam.l } : null; if (Math.abs(cam.x) > 25 || premier) droite(); const w = vus.get(x.q); if (w) { w.de = [w.x, w.y, w.z]; w.bond = 0; } prise = 0; if (arrivee < 0) { son('grimpe'); if (vraie() && mien(x.q)) hud.titre('À toi !', '', 1.5); }
     }
-    if (x.e !== etape) { etape = x.e; if (x.e === BALANCE) { Object.assign(ici, { a: x.a, v: x.v }); Object.assign(loin, ici); snap = s; } }
+    if (x.e !== etape) { etape = x.e; if (x.e === BALANCE) { Object.assign(ici, { a: x.a, v: x.v, g: x.k, b: x.b2, d: x.d }); Object.assign(loin, ici); snap = s; } }
     for (const [pid, etat, dist] of x.j) { const w = vus.get(pid); if (w) { w.etat = etat; w.dist = dist; } }
     if (x.g >= 0) { if (fin < 0) { if (envol?.pose) atterrit(envol.pose); envol = null; fin = 0; const max = Math.max(...x.j.map((l) => l[2] ?? -999)); rang = x.j.filter((l) => l[2] === max).map((l) => l[0]); } fin += dt; }
     if (retour) { retour.t += dt; if (retour.t > 1.4) retour = null; } prise = Math.min(1, prise + dt / 0.75);
     if (x.e === BALANCE && !lache) {
       // Le même calcul qu'au serveur, image par image ; l'écart avec lui se résorbe sans à-coup.
-      if (snap !== s) { snap = s; loin.a = x.a; loin.v = x.v; } else balancer(loin, x.i, dt); balancer(ici, x.i, dt); const k = 1 - Math.exp(-dt * 5); ici.a += (loin.a - ici.a) * k; ici.v += (loin.v - ici.v) * k;
+      if (snap !== s) { snap = s; loin.a = x.a; loin.v = x.v; loin.g = x.k; loin.b = x.b2; loin.d = x.d; } else balancer(loin, x.i, dt); balancer(ici, x.i, dt); const k = 1 - Math.exp(-dt * 5); ici.a += (loin.a - ici.a) * k; ici.v += (loin.v - ici.v) * k; ici.g += (loin.g - ici.g) * k;
       const n = Math.sign(ici.v); if (n !== sens) { sens = n; if (x.t > 0.4 && mien(x.q)) son('grince'); } if (cote * ici.a < 0) son('passe', borne(Math.abs(ici.v) / 8)); cote = ici.a || 1;
-      const tient = K.TENUE - x.t; if (tient < K.CRAC) { const c = Math.ceil(tient * 2); if (c !== alerte) { alerte = c; son('grince'); jette(NOEUD[0], NOEUD[1] - 0.3, K.Z, 3, FEUILLES, { feuille: true, taille: 0.5, haut: 1, poids: 4 }); if (vraie() && tient > K.CRAC - 0.6) hud.titre('Ça craque !', 'Lâche !', 1.1); } }
+      if (ici.g > 0.12 && Math.random() < dt * 60 * ici.g) jette(main.x, main.y - 1, K.Z, 1, ['#fff3a0', '#ffb52e', '#ff7a3a'], { force: 0.3, haut: 0.4, poids: 1.5, taille: 0.2 + ici.g * 0.25, vie: 0.55 }); // plus elle va vite, plus elle laisse d'étincelles
+      const f = ici.g < 0.1 ? 0 : ici.g < 0.35 ? 1 : 2; if (f > folle) { folle = f; if (vraie()) hud.titre(f > 1 ? 'Liane folle !' : 'Elle s’emballe !', '', 0.9); }
+      const tient = (1 - x.u) * K.TENUE / (1 + K.USURE * x.k); if (tient < K.CRAC) { const c = Math.ceil(tient * 2); if (c !== alerte) { alerte = c; son('grince'); jette(NOEUD[0], NOEUD[1] - 0.3, K.Z, 3, FEUILLES, { feuille: true, taille: 0.5, haut: 1, poids: 4 }); if (vraie() && tient > K.CRAC - 0.6) hud.titre('Ça craque !', 'Lâche !', 1.1); } }
     } else if (x.e <= PRET) { ici.a = Math.sin(temps * 1.6) * 0.03 * prise; ici.v = 0; }
-    const tenue = x.e <= PRET || (x.e === BALANCE && !lache); amp += (Math.hypot(ici.a, ici.v / K.W) * (tenue ? 1 : 0) - amp) * Math.min(1, dt * 1.7);
+    const tenue = x.e <= PRET || (x.e === BALANCE && !lache); amp += (Math.hypot(ici.a, ici.v / K.W / (1 + ici.g)) * (tenue ? 1 : 0) - amp) * Math.min(1, dt * 1.7);
     if (tenue) {
       main.set(Math.sin(ici.a) * K.CORDE, K.PIVOT - Math.cos(ici.a) * K.CORDE, K.Z);
       // Le corps pend au bout de la liane : il traîne derrière elle, puis la rattrape.
@@ -132,7 +134,7 @@ export function buildLiane(renderer) {
   const api = {
     id: 'liane', root, modele: true, sansAnneau: true, mist: new THREE.Group(), fov: 30, cam: [0.3, 8, 40], vise: [0.3, 6.7, K.Z], ombre: 40, recul: 1.22,
     mood: { sun: '#fff1c9', sunI: 2.7, dir: [10, 26, 18], sky: '#dcf2e4', ground: '#d6e6a8', hemi: 1.9, env: 0.3, expo: 0.82, bloom: 0, fog: '#d2f0c8', near: 60, far: 200, top: '#1b6fea', low: '#8accff' },
-    reset(msg) { vide(); x = msg?.snap?.x ?? null; image = etape = -1; fin = -1; tour = 0; Object.assign(ici, { a: 0, v: 0 }); Object.assign(loin, ici); snap = envol = retour = ecart = null; phi = dphi = jambes = tourne = amp = peur = 0; prise = 1; lache = false; rang = []; cam.pret = false; droite(); arrivee = msg?.lead ? 0 : -1; hud.titre(); uN.value = 0; if (msg?.lead) hud.titre('Lâche pas la liane !', 'Un seul saut chacun', 2.8); },
+    reset(msg) { vide(); x = msg?.snap?.x ?? null; image = etape = -1; fin = -1; tour = 0; Object.assign(ici, { a: 0, v: 0, g: 0, b: 0, d: 0 }); Object.assign(loin, ici); snap = envol = retour = ecart = null; phi = dphi = jambes = tourne = amp = peur = 0; prise = 1; lache = false; rang = []; cam.pret = false; droite(); arrivee = msg?.lead ? 0 : -1; hud.titre(); uN.value = 0; if (msg?.lead) hud.titre('Lâche pas la liane !', 'Un seul saut chacun', 2.8); },
     quitte(world) { vide(); hud.fin(); for (const p of (world ?? monde)?.people.values() ?? []) { p.pose = null; const r = p.h.root.rotation; r.order = 'XYZ'; r.set(0, r.y, 0); p.h.root.scale.setScalar(1); } },
     tient(p, dt) {
       if (monde) suivre(monde, dt); const o = p.h.root; if (!x || !p.goal) { o.visible = false; return; }
