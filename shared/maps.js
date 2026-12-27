@@ -2,10 +2,10 @@
 // types : la case où l'on s'arrête (légende SPACES dans content.js). Les espaces sont ignorés.
 // places : lieux qui agissent au passage, par numéro de case du chemin (légende PLACES).
 // "tide" : chemin submergé deux tours sur quatre. "door" : chemin fermé, à ouvrir avec une clé.
-// "main" est la boucle principale ; les autres chemins partent de main[from] et rejoignent main[to], ou [chemin, case] pour un autre chemin déjà décrit plus haut.
+// "main" est la boucle principale ; les autres chemins partent de main[from] et rejoignent main[to], ou [chemin, case] pour un autre chemin.
 // "cases" remplace "pts" quand les cases sont placées une par une dans le décor : numéros dans POINTS (shared/shibuya.js).
-// "to: null" : le chemin s'arrête à un croisement ; les suivants partent de sa dernière case. Un chemin peut rejoindre un chemin décrit plus bas.
 import { POINTS, AZIMUTS } from './shibuya.js';
+import * as ROQUETTES from './roquettes.js';
 
 const suite = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 export const MAPS = [
@@ -99,7 +99,18 @@ export const MAPS = [
       { id: 'ruelle', label: 'Ruelle fermée', from: ['neons', 2], to: 21, door: true, cases: suite(101, 106), types: 'CIBXCI' },
     ],
   },
+  {
+    // Vrai village (Haute-Garonne), sculpté dans Blender. Chemins, virages et types : shared/roquettes.js, fabriqué par blender/roquettes/plateau.mjs.
+    id: 'roquettes', scene: 'roquettes', name: 'Roquettes', desc: 'Le vrai village de Roquettes, de l’église au stade. Un très long tour, avec cinq raccourcis.',
+    event: 'geyser', eventTitle: 'Vent d’autan !', eventSub: 'est emporté par le vent…', eventDesc: 'Le vent d’autan t’emporte sur une case bleue au hasard.', shop: 'village',
+    theme: { sky: ['#4f93d8', '#d9e9f2'], sea: '#7fa3b8', sand: '#cfc3a8', ground: '#7d9a58', high: '#5f7d45', plant: 'pine', sun: '#fff5e2' },
+    hills: [], lieux: ROQUETTES,
+    paths: ROQUETTES.CHEMINS.map((c) => ({ ...c, places: { main: { 0: 'T', 10: 'S', 22: 'W', 34: 'S', 47: 'O', 60: 'S' } }[c.id] })),
+  },
 ];
+// Durée d'un pas d'une case à l'autre, en ms. Sans trajet détaillé : 400 ms. Sinon la marche garde la vitesse des autres plateaux (5,3 en 0,36 s), plus vite quand il reste beaucoup de cases.
+export const VITESSE = 14.7 * 0.8 / 0.40625; // suit l'échelle de Roquettes : mêmes durées de déplacement qu'avant l'agrandissement
+export function dureePas(board, de, vers, reste = 0) { const t = board.nodes[de].trajets?.[vers]; if (!t) return 400; let l = 0; for (let i = 1; i < t.length; i++) l += Math.hypot(t[i][0] - t[i - 1][0], t[i][2] - t[i - 1][2]); return Math.max(400, Math.round((l / (VITESSE * (reste >= 10 ? 1.7 : 1))) * 1000)); }
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
 function sample(pts, closed, n) {
@@ -125,7 +136,7 @@ function sample(pts, closed, n) {
 
 export function buildMap(id) {
   const map = MAPS.find((m) => m.id === id) || MAPS[0];
-  const nodes = [], start = {}, liens = [], at = (r) => (Array.isArray(r) ? start[r[0]] + r[1] : r);
+  const nodes = [], start = {}, liens = [], at = (l, r = typeof l === 'string' ? l.split(':').map((v, i) => (i ? +v : v)) : l) => (Array.isArray(r) ? start[r[0]] + r[1] : r), { POINTS: PTS, AZIMUTS: AZ, TRAJETS } = map.lieux ?? { POINTS, AZIMUTS }; // un chemin peut en viser un autre décrit plus bas : les liens sont posés à la fin
   for (const raw of map.paths) {
     const path = { ...raw, types: raw.types.replace(/ /g, ''), n: raw.n ?? raw.cases.length };
     if (path.types.length !== path.n) throw new Error(`${map.id}/${path.id}: ${path.types.length} types pour ${path.n} cases`);
@@ -133,11 +144,11 @@ export function buildMap(id) {
     const base = nodes.length;
     start[path.id] = base;
     const pts = path.cases ? null : main ? path.pts : [[nodes[from].x, nodes[from].z], ...path.pts, [nodes[to].x, nodes[to].z]];
-    const lieux = path.cases ? path.cases.map((k) => ({ x: POINTS[k][0], z: POINTS[k][2], y: POINTS[k][1], pente: POINTS[k].slice(3), azimut: AZIMUTS[k], point: k })) : sample(pts, main, path.n).map(([x, z], i) => ({ x, z, y: path.levels?.[i] ?? 0 }));
+    const places = path.cases ? path.cases.map((k) => ({ x: PTS[k][0], y: PTS[k][1], z: PTS[k][2], pente: PTS[k].length > 3 ? PTS[k].slice(3) : [0, 0], azimut: AZ[k], point: k })) : sample(pts, main, path.n).map(([x, z], i) => ({ x, z, y: path.levels?.[i] ?? 0 }));
     let label = path.label;
-    lieux.forEach((lieu, i) => {
-      label = path.labels?.[i] ?? label;
-      nodes.push({ id: base + i, ...lieu, type: path.types[i], path: path.id, label, door: !!path.door, place: path.places?.[i] ?? null, star: !!path.stars?.includes(i), next: i === path.n - 1 ? [] : [base + i + 1] });
+    places.forEach((lieu, i) => {
+      const last = i === path.n - 1; label = path.labels?.[i] ?? label;
+      nodes.push({ id: base + i, ...lieu, type: path.types[i], path: path.id, label, door: !!path.door, place: path.places?.[i] ?? null, star: !!path.stars?.includes(i), next: last ? [] : [base + i + 1] });
     });
     liens.push([path, base, main]);
   }
@@ -146,5 +157,6 @@ export function buildMap(id) {
   }
   // La place du départ est la dernière case (type D) : les numéros des autres ne changent pas. depart : où commence la partie.
   const a = map.accueil, depart = a ? nodes.length : 0; if (a) nodes.push({ id: depart, x: a.x, z: a.z, type: 'D', path: 'depart', label: 'Place du départ', door: false, place: null, star: false, y: a.y, r: a.r, via: a.via, next: [at(a.vers)] });
+  if (TRAJETS) for (const n of nodes) { n.trajets = {}; for (const k of n.next) { const t = TRAJETS[`${n.point}-${nodes[k].point}`]; if (!t) throw new Error(`${map.id} : pas de trajet de ${n.id} à ${k}`); n.trajets[k] = t; } }
   return { ...map, nodes, start, depart, hasStars: nodes.some((n) => n.star), hasDoor: map.paths.some((p) => p.door) };
 }

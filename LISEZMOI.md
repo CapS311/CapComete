@@ -124,3 +124,9 @@ Grand plateau de 107 cases, toujours de nuit, à choisir dans le salon.
 - `shared/maps.js` : chemins, types de cases et lieux.
 - `F3` (ou `?images` dans l'adresse) : images par seconde et carte graphique.
 - Cases, flèches et dés sont ceux de Brumebourg ; ils tournent avec la caméra (`azimut` de chaque case) et penchent avec la route (`pente`).
+
+## Roquettes
+Vrai village, de jour, 105 cases, où l'on se déplace en kart (choix du kart dans le salon).
+- `blender/roquettes/` : `map_roquettes.blend` et les scripts qui fabriquent `public/brume3d/roquettes-ville.bin` et `shared/roquettes.js` (cases, trajets, caméra).
+- `public/js/brume/roquettes.js` : plateau ; `public/js/karts.js` et `public/js/karts/` : karts ; `shared/karts.js` : fiches.
+- Les cases sont loin l'une de l'autre : le pas suit la rue (`trajets`), et les flèches des croisements pointent vers la rue, pas vers la case.

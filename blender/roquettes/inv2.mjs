@@ -1,0 +1,6 @@
+import { lire, morceaux, SOL } from './ville.mjs'; import sharp from 'sharp';
+const doc = await lire(process.argv[2]), l = morceaux(doc); 
+for (const t of doc.getRoot().listTextures()) { const m = await sharp(t.getImage()).metadata(); const im = doc.getRoot().listMaterials().filter((x) => x.getBaseColorTexture() === t); console.log(t.getName(), m.width + 'x' + m.height, im.map((x) => x.getName() + ' wrap' + x.getBaseColorTextureInfo().getWrapS() + ' r' + x.getRoughnessFactor().toFixed(2)).join(' | ')); }
+const parM = {}, parO = {}; for (const o of l) { const n = o.p.getIndices().getCount() / 3 * (o.inst ? o.inst.length : 1); const m = o.mat.getName(); (parM[m] ??= [0, 0])[0]++; parM[m][1] += n; const p = o.nom.replace(/[\d._]+.*$/, ''); (parO[p] ??= [new Set, 0, new Set])[0].add(o.nom); parO[p][1] += n; parO[p][2].add(m); }
+console.log('--- matières'); for (const [k, v] of Object.entries(parM).sort((a, b) => b[1][1] - a[1][1])) { const m = doc.getRoot().listMaterials().find((x) => x.getName() === k); console.log(k, v.join(' '), m.getBaseColorTexture()?.getName() ?? '-', m.getAlphaMode()); }
+console.log('--- objets'); for (const [k, v] of Object.entries(parO).sort((a, b) => b[1][1] - a[1][1])) console.log(k, v[0].size, v[1], SOL.test(k) ? 'SOL' : '', [...v[2]].slice(0, 6).join(','));

@@ -56,7 +56,7 @@ const player = (pid) => st?.players.find((p) => p.pid === pid);
 // ---------- Réseau ----------
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
-  ws.onopen = () => { const s = load('salon'); if (essai && !st) say('essai', { name: myName, perso: monPerso, ...essai }); else if (s) say('back', { ...s, name: myName, perso: monPerso }); };
+  ws.onopen = () => { const s = load('salon'); if (essai && !st) say('essai', { name: myName, perso: monPerso, ...essai }); else if (s) say('back', { ...s, name: myName, perso: monPerso, kart: load('kart') ?? localStorage.getItem('kart') }); };
   ws.onmessage = (m) => recevoir(JSON.parse(m.data));
   ws.onclose = () => { if (st) banner('Connexion perdue', 'Nouvelle tentative…', 2500); setTimeout(connect, 1500); };
 }
@@ -114,7 +114,7 @@ function reagir(a, b) {
 function event(m) {
   const p = player(m.pid);
   switch (m.e) {
-    case 'step': world.step(m.pid, m.node); sfx('hop'); left(m.left); break;
+    case 'step': world.step(m.pid, m.node, m.ms); /* ms : durée du pas, plus longue à Roquettes */ sfx('hop'); left(m.left); break;
     case 'turn': if (p) regie.tour(p.pid, { p, moi: mine.has(p.pid), place: ranked().get(p.pid), comets: p.comets, coins: p.coins, dernier: st.last }, avantLui); voix(p, 'libre', { chance: 0.15 }); break;
     case 'des': world.des.attendre(m.pid, m); break; // les dés tournent au-dessus du joueur jusqu'à son appui
     case 'roll': world.des.lancer(m); voix(p, 'de'); break;
@@ -140,7 +140,7 @@ function event(m) {
       if (m.e === 'eruption' && world.board.crater) for (let i = 0; i < 4; i++) setTimeout(() => world.burst(world.comet.position.clone().set(0, 10, 0), '#ff8a2b', 40), i * 260); break;
     case 'banner': banner(m.title, m.sub, 1700); break;
     case 'emote': if (emotes.possible() && world.emote(m.pid, m.nom) && m.nom === 'moquer') voix(p, 'rire'); break;
-    case 'start': if (world.board.brume) { world.intro = performance.now() + 3400; clearTimeout(bannerT); if (world.board.map.scene === 'brume') { $('banner').replaceChildren(logo()); bannerT = setTimeout(() => $('banner').replaceChildren(), 3300); } else banner(world.board.map.name, 'C’est parti !', 3000); } else banner('C’est parti !', MAPS.find((x) => x.id === m.map).name, 2600); sfx('win'); break;
+    case 'start': if (world.board.brume) { world.intro = performance.now() + 3400; clearTimeout(bannerT); $('banner').replaceChildren(logo(m.map, MAPS.find((x) => x.id === m.map)?.name)); bannerT = setTimeout(() => $('banner').replaceChildren(), 3300); } else banner('C’est parti !', MAPS.find((x) => x.id === m.map).name, 2600); sfx('win'); break;
   }
 }
 world.choisir = (pid, n) => say('choix', { pid, n }); // endroit désigné dans un mini-jeu, à la souris ou au clavier
@@ -275,7 +275,7 @@ setInGame(() => st && st.phase !== 'lobby' && st.phase !== 'end' && !bilan());
 const G = {
   get st() { return st; }, get me() { return me; }, get mine() { return mine; }, get mini() { return mini; }, get ask() { return ask; }, get askAt() { return askAt; }, get ecran() { return screen; }, get faits() { return faits; }, get erreur() { return error; }, get perso() { return monPerso; }, get couleur() { return maCouleur; },
   get resultats() { return !!seenResults && mini?.kind !== 'objet' && !world.arena?.tient; }, get cur() { return cur; }, set cur(i) { cur = i; }, get nom() { return myName; }, set nom(v) { myName = v; localStorage.setItem('pseudo', v); },
-  world, devs, player, say, choose, choisirPerso, choisirCouleur, render: () => render(), dev: (pid) => devs[pid] || 'auto', face: (p) => face(p),
+  world, devs, player, say, choose, choisirPerso, choisirCouleur, choisirKart, render: () => render(), dev: (pid) => devs[pid] || 'auto', face: (p) => face(p),
 };
 const plateau = creerPlateau(G), jeu = creerJeu(G), menus = creerMenus(G), emotes = creerEmotes(G, { bloque: () => helpOpen() }), avis = creerAvis(G), banc = creerPlaytest(G, { carte: () => voirCarte(), atelier: () => atelier }), atelier = creerAtelier(G, world.atelier);
 function render() {
@@ -294,6 +294,7 @@ function choisirPerso(p, id) {
   if (!st || p.pid === Math.min(...mine)) { monPerso = id; localStorage.setItem('perso', id); } if (st) say('perso', { pid: p.pid, perso: id }); else render(); sfx('ok');
   const ami = PERSOS.find((q) => q.id === id); if (ami) { preparerVoix([{ perso: id }]); voix({ pid: p.pid, perso: id }, 'presentation', { fort: true }); if (st && /^Joueur \d+$/.test(p.name)) say('rename', { pid: p.pid, name: ami.nom }); }
 }
+function choisirKart(p, id) { if (p.pid === Math.min(...mine)) localStorage.setItem('kart', id); say('kart', { pid: p.pid, kart: id }); sfx('ok'); }
 function choisirCouleur(p, c) {
   if ((p.perso ?? null) === null) { if (st) say('perso', { pid: p.pid, perso: `c${p.color}` }); if (!st || p.pid === Math.min(...mine)) localStorage.setItem('perso', monPerso = `c${p.color}`); } // la couleur change, pas l'allure
   if (!st || p.pid === Math.min(...mine)) { maCouleur = c; localStorage.setItem('couleur', c); } if (st) say('color', { pid: p.pid, color: c }); else render(); sfx('ok');

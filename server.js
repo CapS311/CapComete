@@ -13,14 +13,17 @@ import { Room, validTurns } from './game/room.js';
 import { MINIS, MINI_TYPES } from './shared/content.js';
 import { MAPS } from './shared/maps.js';
 import { persoJoueur } from './shared/personnages.js';
+import { kartJoueur } from './shared/karts.js';
 import { EMOTES } from './shared/emotes.js';
 import { ouvrir } from './game/memoire.js';
 import { ouvrirAvis, noterAvis, avisFaits, avisCases } from './game/avis.js';
 import { ouvrirPlaytest, tester, couper, jourNuit } from './game/playtest.js';
 import { trouver, nomIssue } from './shared/playtest.js';
+import { recoller } from './outils/morceaux.mjs';
 import { ouvrirAtelier, fichesMap, noterFiche, recevoirPhoto } from './game/atelier.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+for (const d of ['public/brume3d', 'blender/roquettes']) recoller(path.join(ROOT, d));
 ouvrir(process.env.MEMOIRE || path.join(ROOT, 'sauvegardes', 'gaz.json')); // record et animations déjà vues
 ouvrirAvis(process.env.AVIS || path.join(ROOT, 'sauvegardes', 'avis-mini-jeux.jsonl')); // avis donnés dans le mode « Tous les mini-jeux »
 avisCases.ouvrir(process.env.AVIS_CASES || path.join(ROOT, 'sauvegardes', 'avis-cases.jsonl')); // avis donnés dans le playtest de la map
@@ -34,7 +37,7 @@ const DIRS = {
   '/shared/': 'shared', '/three/': 'node_modules/three/build', '/addons/': 'node_modules/three/examples/jsm',
   '/fonts/': 'node_modules/@fontsource', '/': 'public',
 };
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.json': 'application/json', '.bin': 'application/octet-stream', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ktx2': 'image/ktx2', '.wasm': 'application/wasm', '.json': 'application/json', '.bin': 'application/octet-stream', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg' };
 
 // Fichiers compressés une seule fois, puis gardés en mémoire tant qu'ils ne changent pas.
 const PACK = { br: (b) => promisify(zlib.brotliCompress)(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6, [zlib.constants.BROTLI_PARAM_LGWIN]: 22 } }), gzip: (b) => promisify(zlib.gzip)(b, { level: 6 }) }, packed = new Map();
@@ -89,7 +92,7 @@ wss.on('connection', (ws) => {
       fresh();
       const r = new Room(newCode(), { send });
       r.secrets = new Map([[cid, secret]]); rooms.set(r.code, r);
-      r.join(cid); r.addPlayer(cid, m.name).perso = persoJoueur(m.perso); enter(r); r.sync();
+      r.join(cid); Object.assign(r.addPlayer(cid, m.name), { perso: persoJoueur(m.perso), kart: kartJoueur(m.kart) }); enter(r); r.sync();
     },
     // Lien d'essai : /?essai=bousculade&total=6&niveau=1&ecran=1
     essai(m) {
@@ -103,7 +106,7 @@ wss.on('connection', (ws) => {
       if (r.phase !== 'lobby') return err('La partie a déjà commencé.');
       if (r.players.length >= 8) return err('Ce salon est complet.');
       fresh(); r.secrets.set(cid, secret);
-      r.join(cid); r.addPlayer(cid, m.name).perso = persoJoueur(m.perso); enter(r); r.sync();
+      r.join(cid); Object.assign(r.addPlayer(cid, m.name), { perso: persoJoueur(m.perso), kart: kartJoueur(m.kart) }); enter(r); r.sync();
     },
     // Retour après une coupure ou un rechargement de page.
     back(m) {
@@ -111,7 +114,7 @@ wss.on('connection', (ws) => {
       if (!r || !r.secrets.has(m.cid) || r.secrets.get(m.cid) !== m.secret) return ws.send('{"t":"gone"}');
       if (!r.players.some((p) => p.cid === m.cid)) {
         if (r.phase !== 'lobby' || r.players.length >= 8) return ws.send('{"t":"gone"}');
-        r.addPlayer(m.cid, m.name).perso = persoJoueur(m.perso);
+        Object.assign(r.addPlayer(m.cid, m.name), { perso: persoJoueur(m.perso), kart: kartJoueur(m.kart) });
       }
       ({ cid, secret } = m);
       const old = socks.get(cid); enter(r); if (old && old !== ws) old.close();
@@ -127,6 +130,7 @@ wss.on('connection', (ws) => {
     },
     rename(m) { const p = room.byId(m.pid), n = String(m.name || '').trim().slice(0, 12); if (p?.cid === cid && n && room.phase === 'lobby') { p.name = n; room.sync(); } },
     perso(m) { const p = room.byId(m.pid); if (p?.cid === cid && room.phase === 'lobby') { p.perso = persoJoueur(m.perso); room.sync(); } },
+    kart(m) { const p = room.byId(m.pid); if (p?.cid === cid && room.phase === 'lobby') { p.kart = kartJoueur(m.kart); room.sync(); } }, // Roquettes : le kart de chacun
     color(m) {
       const p = room.byId(m.pid);
       if (p?.cid !== cid || room.phase !== 'lobby' || !Number.isInteger(m.color) || m.color < 0 || m.color > 7) return;

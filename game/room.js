@@ -1,7 +1,8 @@
 // Une partie : salon, tours de plateau, objets, mini-jeux et finale. Le serveur décide de tout.
 // Les prix, gains et tirages viennent de shared/rules.js, qui regroupe aussi les adaptations de 2 à 8 joueurs.
 import { persoLibre } from '../shared/personnages.js';
-import { MAPS, buildMap } from '../shared/maps.js';
+import { KARTS } from '../shared/karts.js';
+import { MAPS, buildMap, dureePas } from '../shared/maps.js'; // dureePas : longues rues de Roquettes
 import { ITEMS, MINIS, SHOPS, CHANCE_ITEMS, SPACE_ITEMS, JEUX_OBJET, BARON_MINIS, MINI_TYPES, miniType } from '../shared/content.js';
 import * as K from '../shared/rules.js';
 import { Mini, MINI_IDS } from './minigames.js';
@@ -38,7 +39,7 @@ export class Room {
     const used = new Set(this.players.map((p) => p.color));
     let color = 0; while (used.has(color)) color++;
     if (bot) name = BOT_NAMES.find((n) => !this.players.some((p) => p.name === n)) || 'Bot';
-    const p = { pid: this.nextPid++, cid, bot, away: false, head: 0, perso: persoLibre(this.players.map((q) => q.perso)), name: String(name || '').trim().slice(0, 12) || `Joueur ${this.players.length + 1}`, color };
+    const p = { pid: this.nextPid++, cid, bot, away: false, head: 0, perso: persoLibre(this.players.map((q) => q.perso)), kart: KARTS[Math.floor(Math.random() * KARTS.length)].id, name: String(name || '').trim().slice(0, 12) || `Joueur ${this.players.length + 1}`, color };
     this.players.push(p);
     return p;
   }
@@ -64,7 +65,7 @@ export class Room {
       t: 'state', code: this.code, phase: this.phase, host: this.host, settings: this.settings, turn: this.turn || 0,
       active: this.active ?? null, tuto: !!this.tuto, voyage: !!this.voyageDe, comet: this.tuto || this.voyageDe ? null : this.comet ?? null, comet2: this.tuto || this.voyageDe ? null : this.comet2 ?? null, lieux: this.lieux || null, order: this.order || [], bank: this.bank || 0, closed: this.closed || null,
       final: !!this.final, last: this.phase !== 'lobby' && K.isLast(this.turn, this.settings.turns), usedVs: [...(this.usedVs || [])], canExtend: this.extendable(), essai: this.essai || null, banc: this.banc ? { libre: this.banc.libre, test: this.banc.test, jour: this.turn === 3 } : null, ready: this.phase === 'intro' ? [...this.readySet] : [],
-      players: this.players.map(({ pid, cid, bot, away, name, color, perso, head, coins, comets, items, node, half, piege, panel }) => ({ pid, cid, bot, away, name, color, perso, head, coins, comets, items, node, half, piege, panel })),
+      players: this.players.map(({ pid, cid, bot, away, name, color, perso, kart, head, coins, comets, items, node, half, piege, panel }) => ({ pid, cid, bot, away, name, color, perso, kart, head, coins, comets, items, node, half, piege, panel })),
     };
   }
   sync() { this.cast(this.state()); }
@@ -467,9 +468,9 @@ export class Room {
       const open = opts.filter((o) => !o.off);
       const to = open.length > 1 ? await this.ask(p, 'path', `Quel chemin ? Encore ${few(steps, 'case')}`, opts) : open[0].v;
       if (opts.find((o) => o.v === to).door) { this.spend(p, 'cle'); this.ev('item', { pid: p.pid, item: 'cle', title: `${p.name} ouvre la porte` }); await this.sleep(1300); }
-      const place = N[p.node].type === 'D'; p.node = to; p.lap++; steps--; if (dice) p.st.steps++;
-      this.ev('step', { pid: p.pid, node: to, left: steps });
-      await this.sleep(place ? 1500 : 400); // de la place du départ, il passe d'abord sous l'arche
+      const place = N[p.node].type === 'D', ms = place ? 1500 : dureePas(this.board, p.node, to, steps); p.node = to; p.lap++; steps--; if (dice) p.st.steps++;
+      this.ev('step', { pid: p.pid, node: to, left: steps, ms });
+      await this.sleep(ms); // de la place du départ, il passe d'abord sous l'arche
       if (this.estComete(to)) await this.offerComet(p);
       if (N[to].place) await this.visit(p, N[to].place);
       if (p.node === to && this.typeOf(to) === 'K' && steps > 0) await this.bankFee(p);

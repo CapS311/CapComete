@@ -3,3 +3,5 @@ sauvegardes/
 archives/
 captures/
 .DS_Store
+*.part*de*
+*.encours
