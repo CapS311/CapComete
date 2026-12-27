@@ -2,6 +2,7 @@
 // Le joueur de cet écran est debout au centre, devant ; ses amis sont derrière, chacun dans sa pose (brume/emotes.js, table POSES).
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
+import { duree as dureeEmote } from './brume/emotes.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, suit = (k, dt) => 1 - Math.exp(-k * dt);
 // Appareil photo du rendu : hauteur, focale en pixels pour une image de 1344 x 756, hauteur de l'horizon, et recul de la vue du salon.
@@ -61,7 +62,8 @@ export function buildSalon(renderer, world) {
   decor ??= construire(); const D = decor, root = new THREE.Group(), film = { look: V(0, HAUT, -8), eye: V(0, HAUT, 0), fov: 36 }, but = { look: V(), fov: 36, z: 0 }, at = V(), vus = new Map(); root.add(D.root);
   let image = -1, places = new Map(), premier = true, groupe = 0;
   const S = {
-    id: 'salon', root, modele: true, direct: true, sansAnneau: true, mist: new THREE.Group(), cam: [0, HAUT, 0], ombre: 9, vue: 'scene', cible: null, tourne: 0, places: 8, libres: [],
+    id: 'salon', root, modele: true, direct: true, sansAnneau: true, mist: new THREE.Group(), cam: [0, HAUT, 0], ombre: 9, vue: 'scene', cible: null, tourne: 0, apercu: null, // apercu : essai du casier, 'marche' ou une emote { nom, t }
+    places: 8, libres: [],
     mood: { sun: '#ffecd6', sunI: 3.3, dir: [22.5, 21.6, 18.6], sky: '#cfe0f5', ground: '#cdb79c', hemi: 2, env: 0, expo: 1, bloom: 0, fog: '#f1e9da', near: 300, far: 600, top: '#7fabd8', low: '#f1e9da' },
     update() {},
     // Où se tient chacun : ceux de cet écran devant, les autres derrière.
@@ -79,6 +81,9 @@ export function buildSalon(renderer, world) {
       const D1 = 0.55, k = Math.min(1, Math.max(0, s.t / D1)), air = s.t < D1, y = s.chute ? Math.max(0, 1 - k * k) * 4 : Math.sin(k * PI) * 0.6, soi = p.pid === S.cible && S.vue !== 'scene'; if (s.t < 0) { o.visible = false; return { speed: 0 }; }
       if (s.chute && k >= 1) { s.chute = false; w.burst(at.set(l.x, 0.3, l.z), COLORS[p.color], 12, 0.5); }
       o.position.set(l.x, (l.sol ?? 0) + (air ? y : 0), l.z); const cap = l.ry + (soi ? S.tourne : 0); if (air && !s.chute) o.rotation.y = cap + k * PI * 2; else o.rotation.y = cap; // en l'air aussi, il garde sa pose : ni bras levés ni grimace
+      const essai = soi && S.vue === 'casier' && !air ? S.apercu : null;
+      if (essai === 'marche') { o.rotation.y += 0.75; return { speed: s.vie % 9 < 6 ? 1.5 : 4.6, face: null, tenue: null }; } // sur place, un peu de côté : il marche, puis court un moment
+      if (essai) { essai.t += dt; if (essai.t < dureeEmote(essai.nom)) return { speed: 0, face: null, tenue: essai }; S.apercu = null; }
       return { speed: 0, face: null, tenue: { nom: (s.nom ??= {}, s.nom.accueil = l.pose, s.nom), t: s.vie, n: l.pose } };
     },
     // La caméra ne quitte pas le point de vue de l'image : elle tourne et zoome seulement, pour que le décor reste juste.

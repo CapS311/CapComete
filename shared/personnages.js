@@ -3,6 +3,7 @@
 // matieres : le modèle a une image perso_<id>_m.webp (brillance, métal, relief) ; monte : casques et grimaces montés d'autant ; accessoires : taille des maillots, casques et gants pour un corps plus large ; sourire : [hauteur, demi-largeur, coins] d'une bouche qui sourit sur le modèle même, ramenée droite quand le visage doit être neutre ; yeux : [x, y, z, rayon] des yeux, peints couleur peau pour le clignement.
 // natif : le modèle Meshy est importé tel quel (perso_<id>.glb, natif.js), avec son squelette et ses animations.
 // demarche : le personnage attend, marche et court avec les animations capturées de CapS (captures.js) au lieu des mouvements calculés.
+// variante : id d'un autre skin ; le casier range alors ce modèle avec lui, dans « Ses tenues ».
 export const PERSOS = [
   { id: 'arth', nom: 'CapS', peau: '#e8ab8b', maillot: '#dedbd5', manches: '#efece6', couture: [0.205, 0.93, 0.15, 1.275], sourire: [1.459, 0.085, 0.0175], bras: [[-0.13, 0.05], [-0.22, 0.053], [-0.29, 0.046], [-0.33, 0.048], [-0.38, 0.042], [-0.42, 0.037, 0.8], [-0.46, 0.037, 0]], voix: ['presentation', 'de', 'saut', 'gagne-mini-jeu', 'perd-mini-jeu', 'gagne-partie', 'dernier', 'coup', 'chute', 'pieces', 'vole', 'etoile', 'provocation', 'rire', 'libre'] },
   { id: 'kim', nom: 'Kim', peau: '#d9a583', maillot: '#232631', couture: [0.2585, 0.86, 0.202, 1.285], matieres: true, monte: 0.058, accessoires: { tete: [0.62, 0.56, 0.6], corps: [0.94, 0.863, 1.1], bras: [1.3, 1.12, 1.3] }, yeux: [0.0684, 1.6525, 0.1543, 0.0357], voix: [] },

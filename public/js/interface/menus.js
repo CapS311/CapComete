@@ -7,6 +7,9 @@ import { PERSOS, CLASSIQUES, allure } from '/shared/personnages.js';
 import { KARTS, MAPS_KART, kartJoueur } from '/shared/karts.js';
 import { comet } from '../icones.js';
 import { DEVICES } from '../input.js';
+import { EMOTES } from '/shared/emotes.js';
+import { DEMARCHES } from '/shared/style.js';
+import { creerRoue } from './roue.js';
 import { creerGalerie } from './galerie.js';
 import { h, ecrire, montrer, pluriel, couleur, trait, TOUCHES, aManette, enPlein, basculerPlein } from './commun.js';
 
@@ -14,24 +17,40 @@ const champ = (k, props) => { const el = h('input', { maxLength: 12, autocomplet
 const NIVEAUX = ['Tranquilles', 'Normaux', 'Coriaces'], BONUS = [['toutes', 'Toutes'], ['classique', 'Classiques'], ['aucune', 'Aucune']];
 
 export function creerMenus(G) {
+  let onglet = 'skin', place = 0, montre = ''; const haut = {}; // casier : onglet ouvert, part de la roue à remplir, onglet déjà montré en 3D, et défilement de chaque onglet
   let ou = null, plus = false, vue = null, qui = null, avant = null, R = null; // plus : réglages détaillés dépliés ; vue : null, 'casier', 'reglages' ou 'galerie' ; qui : le joueur dont le casier est ouvert
-  const scene = () => (G.world.arena?.id === 'salon' ? G.world.arena : null), moi = () => (G.st ? Math.min(...G.mine) : 0), ouvrir = (v, pid) => { vue = v; qui = pid ?? moi(); if (scene()) scene().tourne = 0; G.render(); };
+  const scene = () => (G.world.arena?.id === 'salon' ? G.world.arena : null), moi = () => (G.st ? Math.min(...G.mine) : 0), ouvrir = (v, pid) => { if (v !== 'casier' || vue !== 'casier') onglet = 'skin'; vue = v; qui = pid ?? moi(); if (scene()) scene().tourne = 0; G.render(); };
   const galerie = creerGalerie(G);
   // Le personnage affiché dans le casier : un joueur de cet écran, ou soi-même avant d'entrer dans un salon.
-  const habille = () => (G.st ? G.player(G.mine.has(qui) ? qui : moi()) : { pid: 0, name: G.nom, color: G.couleur, perso: G.perso });
+  const habille = () => (G.st ? G.player(G.mine.has(qui) ? qui : moi()) : { pid: 0, name: G.nom, color: G.couleur, perso: G.perso, style: G.styleDe(G.perso) });
   const nomAllure = (p) => (PERSOS.find((q) => q.id === p.perso) ?? CLASSIQUES[allure(p.perso, p.color)]).nom, bougeur = () => { const el = h('div.tourner', { title: 'Glisse pour tourner ton personnage' }); let x = null; el.addEventListener('pointerdown', (e) => { x = e.clientX; el.setPointerCapture(e.pointerId); }); el.addEventListener('pointermove', (e) => { if (x === null || !scene()) return; scene().tourne += (e.clientX - x) * 0.012; x = e.clientX; }); el.addEventListener('pointerup', () => { x = null; }); return el; };
   const boutonCasier = (p) => h('button.btn.alt.ouvre-casier', { 'aria-label': 'Ouvrir le casier', onclick: () => ouvrir('casier', p.pid) }, G.face(p), h('span', {}, h('b', {}, 'Casier'), h('small', {}, nomAllure(p))), h('i.touche-casier', {}, aManette('auto') ? TOUCHES.carte('auto') : null));
 
-  // ---------- Casier : personnage, couleur, pseudo ----------
+  // ---------- Casier : le skin (couleur, pseudo), puis ses réglages : démarche, emote de victoire, roue d'emotes ----------
+  const ONGLETS = [['skin', 'Skin'], ['demarche', 'Démarche'], ['victoire', 'Victoire'], ['roue', 'Roue']], essaie = (nom) => { if (scene()) scene().apercu = nom === 'marche' ? nom : nom ? { nom, t: 0, n: `essai-${performance.now()}` } : null; };
   function casier() {
-    const { st, mine } = G, p = habille(), ici = p.perso ?? `c${allure(null, p.color)}`, saute = () => scene()?.entree(p.pid), prend = (q) => { if (q.id === ici) return saute(); G.choisirPerso(p, q.id); };
+    const { st, mine } = G, p = habille(), style = p.style ?? G.styleDe(p.perso), regle = (o, nom) => { essaie(nom); G.choisirStyle(p, o); }, ici = p.perso ?? `c${allure(null, p.color)}`, saute = () => scene()?.entree(p.pid), prend = (q) => { if (q.id === ici) return saute(); G.choisirPerso(p, q.id); };
     const tenue = (q, ami) => h(`button.tenue${ami ? '.ami' : ''}`, { 'aria-pressed': q.id === ici, onclick: () => prend(q), c: couleur(p) }, h('img', { src: G.world.portrait(p.color, q.id), alt: '' }), h('b', {}, q.nom));
     const teinte = (c, i) => { const o = st?.players.find((q) => q.color === i && q.pid !== p.pid), prise = o && !o.bot; return h('button.teinte', { 'aria-pressed': p.color === i, 'aria-label': prise ? `Couleur prise par ${o.name}` : `Couleur ${i + 1}`, title: prise ? `Prise par ${o.name}` : '', disabled: !!prise, style: `background:${c}`, onclick: () => p.color !== i && G.choisirCouleur(p, i) }); };
     const nom = champ('nom', { value: p.name, placeholder: 'Ton pseudo', 'aria-label': 'Pseudo' }); nom.addEventListener(st ? 'change' : 'input', () => (st ? G.say('rename', { pid: p.pid, name: nom.value }) : (G.nom = nom.value))); nom.addEventListener('keydown', (e) => { if (e.key === 'Enter') nom.blur(); });
     const dev = st && h('select', { 'aria-label': 'Commandes', onchange: (e) => { G.devs[p.pid] = e.target.value; e.target.blur(); } }, DEVICES.filter(([d]) => d !== 'auto' || mine.size === 1).map(([d, l]) => h('option', { value: d, selected: G.devs[p.pid] === d }, l)));
+    const famille = (q) => q.variante ?? q.id, moi = PERSOS.find((q) => q.id === ici), parents = PERSOS.filter((q) => !q.variante), tenues = moi ? PERSOS.filter((q) => famille(q) === famille(moi)) : [];
+    const carte = (icone, nom, on, faire) => h('button.carte-choix', { 'aria-pressed': on, onclick: faire }, trait(icone), h('b', {}, nom));
+    const pages = {
+      skin: () => [h('h3', {}, 'Personnage'), h('div.tenues', { role: 'group', 'aria-label': 'Personnage' }, parents.map((q) => tenue(moi && famille(moi) === q.id ? { ...moi, nom: q.nom } : q, true))), tenues.length > 1 ? [h('h3', {}, 'Ses tenues'), h('div.tenues', { role: 'group', 'aria-label': 'Ses tenues' }, tenues.map((q) => tenue(q, true)))] : null,
+        h('h3', {}, 'Couleur'), h('div.teintes', { role: 'group', 'aria-label': 'Couleur' }, COLORS.map(teinte)), h('div.reglages', {}, h('b', {}, 'Pseudo'), nom), dev ? h('div.reglages', {}, h('b', {}, 'Commandes'), dev) : null],
+      demarche: () => [h('p.dit', {}, `Comment ${nomAllure(p)} marche et court.`), h('div.choix', { role: 'group', 'aria-label': 'Démarche' }, DEMARCHES.map((d) => carte(`marche-${d.id}`, d.nom, style.demarche === d.id, () => regle({ demarche: d.id }, 'marche'))))],
+      victoire: () => [h('p.dit', {}, `L’emote que ${nomAllure(p)} fait à chaque mini-jeu gagné.`), h('div.choix', { role: 'group', 'aria-label': 'Emote de victoire' }, EMOTES.map((e) => carte(e.id, e.nom, style.favori === e.id, () => regle({ favori: e.id }, e.id))))],
+      roue: () => {
+        const r = creerRoue({ quand: (i) => { place = i; r.viser(i); essaie(style.roue[i]); } }); r.remplir(style.roue); r.viser(place);
+        const met = (id) => { const l = [...style.roue], j = l.indexOf(id); if (j >= 0) l[j] = l[place]; l[place] = id; regle({ roue: l }, id); }; // déjà dans la roue : les deux emotes échangent leur place
+        return [h('p.dit', {}, 'Choisis une part, puis l’emote à y mettre. En jeu : ', TOUCHES.emote('auto')), r.el, h('div.choix', { role: 'group', 'aria-label': 'Emotes' }, EMOTES.map((e) => { const b = carte(e.id, e.nom, style.roue[place] === e.id, () => met(e.id)); b.classList.toggle('dedans', style.roue.includes(e.id)); return b; }))];
+      },
+    };
+    if (montre !== `${onglet} ${p.pid}` || avant !== 'casier') { montre = `${onglet} ${p.pid}`; essaie(onglet === 'demarche' ? 'marche' : onglet === 'victoire' ? style.favori : null); }
+    const page = h('div.defile', { onscroll: (e) => { haut[onglet] = e.currentTarget.scrollTop; } }, pages[onglet]()); requestAnimationFrame(() => { page.scrollTop = haut[onglet] ?? 0; });
     return h('section.sheet.casier', {}, h('header', {}, h('h2', {}, 'Casier'), mine?.size > 1 ? h('div.a-qui', {}, [...mine].map((pid) => { const o = G.player(pid); return o && h('button.face-btn', { 'aria-pressed': pid === p.pid, 'aria-label': `Casier de ${o.name}`, onclick: () => ouvrir('casier', pid) }, G.face(o)); })) : null),
-      h('div.defile', {}, h('h3', {}, 'Personnage'), h('div.tenues', { role: 'group', 'aria-label': 'Personnage' }, PERSOS.map((q) => tenue(q, true))), h('h3', {}, 'Couleur'), h('div.teintes', { role: 'group', 'aria-label': 'Couleur' }, COLORS.map(teinte)),
-        h('div.reglages', {}, h('b', {}, 'Pseudo'), nom), dev ? h('div.reglages', {}, h('b', {}, 'Commandes'), dev) : null),
+      h('div.seg.onglets-casier', { role: 'tablist' }, ONGLETS.map(([id, l]) => h('button.pick', { role: 'tab', 'aria-pressed': onglet === id, 'aria-selected': onglet === id, onclick: () => { onglet = id; G.render(); } }, l))), page,
       h('button.btn.grand', { onclick: () => ouvrir(null) }, 'C’est tout bon !'));
   }
 

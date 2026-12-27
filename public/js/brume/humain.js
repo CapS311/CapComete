@@ -42,6 +42,6 @@ export function makeHuman(color, perso = null) {
     },
     // Teint changé (malade, rouge d'effort) : k de 0 à 1.
     teint(c, k) { if (ami) return ami.teint(c, k); peau ??= (() => { const m = mat(look.skin, 0.55, 0.35, true); root.traverse((o) => { if (o.isMesh && o.name === 'skin') o.material = m; }); return m; })(); peau.color.set(look.skin).lerp(vert.set(c), k); },
-    update: vie.update,
+    regleDemarche: vie.regleDemarche, update: vie.update,
   };
 }

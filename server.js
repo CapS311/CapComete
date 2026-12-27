@@ -14,6 +14,7 @@ import { MINIS, MINI_TYPES } from './shared/content.js';
 import { MAPS } from './shared/maps.js';
 import { persoJoueur } from './shared/personnages.js';
 import { kartJoueur } from './shared/karts.js';
+import { styleValide } from './shared/style.js';
 import { EMOTES } from './shared/emotes.js';
 import { ouvrir } from './game/memoire.js';
 import { ouvrirAvis, noterAvis, avisFaits, avisCases } from './game/avis.js';
@@ -129,7 +130,9 @@ wss.on('connection', (ws) => {
       if (p && ((p.cid === cid && mine > 1) || (p.bot && room.host === cid))) { room.removePlayer(p.pid); room.sync(); }
     },
     rename(m) { const p = room.byId(m.pid), n = String(m.name || '').trim().slice(0, 12); if (p?.cid === cid && n && room.phase === 'lobby') { p.name = n; room.sync(); } },
-    perso(m) { const p = room.byId(m.pid); if (p?.cid === cid && room.phase === 'lobby') { p.perso = persoJoueur(m.perso); room.sync(); } },
+    perso(m) { const p = room.byId(m.pid); if (p?.cid === cid && room.phase === 'lobby') { p.perso = persoJoueur(m.perso); p.style = styleValide(p.perso, m.style); room.sync(); } },
+    // Réglages du casier (démarche, emote favorite, roue) : seulement de l'affichage, donc acceptés à tout moment.
+    style(m) { const p = room.byId(m.pid); if (p?.cid === cid) { p.style = styleValide(p.perso, m.style); room.sync(); } },
     kart(m) { const p = room.byId(m.pid); if (p?.cid === cid && room.phase === 'lobby') { p.kart = kartJoueur(m.kart); room.sync(); } }, // Roquettes : le kart de chacun
     color(m) {
       const p = room.byId(m.pid);

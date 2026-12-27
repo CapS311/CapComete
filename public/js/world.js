@@ -118,7 +118,7 @@ export class World {
         this.people.set(pl.pid, p); this.scene.add(p.h.root);
         p.h.root.position.copy(old ? old.h.root.position : this.rest(p));
       }
-      p.modele = pl.kart ?? null; p.name = pl.name; p.tag.style.setProperty('--c', COLORS[pl.color]); p.tag.classList.toggle('mine', mine.has(pl.pid)); p.tag.classList.toggle('mini', !!this.arena?.modele);
+      if (pl.style && p.demarche !== pl.style.demarche) p.h.regleDemarche?.(p.demarche = pl.style.demarche); p.favori = pl.style?.favori ?? null; p.modele = pl.kart ?? null; p.name = pl.name; p.tag.style.setProperty('--c', COLORS[pl.color]); p.tag.classList.toggle('mine', mine.has(pl.pid)); p.tag.classList.toggle('mini', !!this.arena?.modele);
       if (s.phase === 'board' && pl.node !== undefined && p.node !== pl.node && !p.moves.length) { p.node = pl.node; }
       if (s.phase === 'lobby') { p.node = this.board.map.depart ?? 0; p.cheer = false; }
     }
@@ -199,7 +199,7 @@ export class World {
     if (this.arena?.id === msg.id && !this.arena.reset) { dispose(this.arena.root); this.arena = null; } // décor remis à neuf pour chaque manche
     this.setArena(msg.id); this.mode = 'mini'; this.teams = msg.teams;
     this.arena.reset?.(msg);
-    for (const p of this.people.values()) { p.goal = p.regard = null; p.haut = p.vire = 0; p.h.root.visible = p.cheer = p.stun = false; p.seat = undefined; p.wait = 0.75; p.drop = 0; p.h.root.scale.setScalar(1); p.rush = p.squash = p.coup = 0; p.saut = p.depart = null; if (p.ring) p.ring.material.uniforms.full.value = 1; }
+    for (const p of this.people.values()) { p.goal = p.regard = p.victoire = null; p.haut = p.vire = 0; p.h.root.visible = p.cheer = p.stun = false; p.seat = undefined; p.wait = 0.75; p.drop = 0; p.h.root.scale.setScalar(1); p.rush = p.squash = p.coup = 0; p.saut = p.depart = null; if (p.ring) p.ring.material.uniforms.full.value = 1; }
     this.applySnap(msg.snap);
     for (const p of this.people.values()) if (p.goal) { p.h.root.position.copy(p.goal); p.h.root.rotation.y = p.ang; }
     if (!soft) this.eye.set(this.arena.cam[0], this.arena.cam[1] + 12, this.arena.cam[2] + 14);
@@ -226,7 +226,7 @@ export class World {
     rank.forEach((r, i) => {
       const p = this.people.get(r.pid); if (!p) return;
       const pos = top[i] || [(i - 5) * 1.5 + (i > 5 ? 0.6 : 0) + 0.2, 0, 3.4];
-      p.goal = V(...pos); p.h.root.position.copy(p.goal); p.ang = 0; p.alive = 1; p.cheer = i < 3;
+      p.goal = V(...pos); p.h.root.position.copy(p.goal); p.ang = 0; p.alive = 1; p.cheer = i < 3; p.victoire = null; if (!i) this.victoire(r.pid, 1.2);
     });
     this.eye.set(0, 12, 26);
   }
@@ -247,6 +247,7 @@ export class World {
     this.dt = dt; this.regie?.avance(dt); this.time += dt; this.sort?.avance(dt); this.seaU.t.value = this.time; this.clouds.rotation.y += dt * 0.006;
     for (const p of this.people.values()) { this.movePerson(p, dt); this.moveRing(p); }
     if (this.arena && this.snap) this.arena.update(this.snap.x, dt, this.people, this);
+    for (const p of this.people.values()) if (this.fete(p)) this.joueFete(p, dt);
     for (const c of COMETES) {
       const o = this[c]; if (this.regie?.s?.comete && this.regie.s.quelle === c) { this.regie.s.comete(this.regie.s.t, dt); continue; }
       if (!o.visible) continue; const n = this.board.nodes[this.auSol[c]]; if (!n) continue;
@@ -322,12 +323,18 @@ export class World {
   }
   // Emote d'un joueur, s'il est là et ne bouge pas.
   emote(pid, nom) { const p = this.people.get(pid); if (!p || !p.h.root.visible || p.moves.length || !dureeEmote(nom)) return false; p.emote = { nom, t: 0, n: (this.nEmote = (this.nEmote ?? 0) + 1) }; return true; }
+  // Un gagnant danse son emote favorite, choisie au casier, jusqu'à ce qu'on quitte le décor. attente : secondes avant de commencer (le temps d'un saut de joie).
+  victoire(pid, attente = 0) { const p = this.people.get(pid); if (!p || p.victoire || !dureeEmote(p.favori)) return; p.victoire = { nom: p.favori, t: -attente, n: 'victoire', ici: this.arena }; }
+  fete(p) { const v = p.victoire; if (!v) return null; if (v.ici !== this.arena || !this.arena) return p.victoire = null; return v.t >= 0 && p.h.root.visible && p.h.root.scale.x > 0.5 ? v : null; }
+  // Jouée après le décor, pour passer par-dessus les poses propres au mini-jeu. Une emote lancée à la main passe devant.
+  joueFete(p, dt) { const v = p.victoire; v.t += dt; if (v.t >= dureeEmote(v.nom)) v.t = 0; p.h.update(dt, { emote: p.emote ?? v }); }
   movePerson(p, dt) {
+    if (p.victoire?.t < 0) p.victoire.t = Math.min(0, p.victoire.t + dt);
     const o = p.h.root; if (p.haut) o.position.y -= p.haut; if (p.vire) o.rotation.y -= p.vire; p.haut = p.vire = 0; // geste de scène de l'image d'avant
     if (this.regie?.s?.place?.(p, dt)) return; // voyage du début
     if (this.sort?.place(p, dt)) return; // coup du sort : la scène place elle-même les personnages
     const before = p.last.copy(o.position).clone(); let air = false, porte = false, face = null, saut = null, bond = null;
-    if (this.arena?.tient && p.goal) { this.arena.tient(p, dt); p.h.update(dt, { pose: p.pose }); return; } // scène jouée : le décor place lui-même les personnages
+    if (this.arena?.tient && p.goal) { this.arena.tient(p, dt); if (!this.fete(p)) p.h.update(dt, { pose: p.pose }); return; } // scène jouée : le décor place lui-même les personnages
     let pose = null; if (this.arena) {
       if (this.arena.place) { pose = this.arena.place(p, dt, o, this); air = !!pose.air; saut = pose.saut ?? null; face = pose.face ?? null; }
       else if (this.arena.vide && p.goal && !p.alive && p.wait > 0) { // il continue de tomber, de plus en plus petit
@@ -364,6 +371,7 @@ export class World {
       const e = p.emote?.nom ?? null, joie = p.cheer || !!g?.cheer || !!g?.bravo || this.gains.fete(p.pid) || (e && e !== 'bouder'); if (p.emote && ((p.emote.t += dt) > dureeEmote(e) || p.moves.length)) p.emote = null;
       p.kart.humeur = joie ? 'joie' : e === 'bouder' || p.stun ? 'mal' : null; p.kart.avance(dt, speed, (o.rotation.y - cap0) / Math.max(dt, 0.004) * (Math.abs(o.rotation.y - cap0) < 1 ? 1 : 0), p.pente ?? 0, air); p.h.update(dt, { pose: p.kart.pose }); return;
     }
+    if (this.fete(p)) return; // voir joueFete
     p.h.update(dt, { pose: g?.pose ?? null, emote: p.emote ?? pose?.tenue ?? null, speed: porte || (g && g.saut !== null) ? 0 : speed, air, saut, bond, bravo: (this.arena?.id === 'podium' && !p.cheer) || !!g?.bravo, stun: p.stun && !!this.arena && !(this.arena.vol && !p.alive), cheer: g && g.saut !== null ? false : p.cheer || !!g?.cheer || (!this.arena && this.gains.fete(p.pid)), rush: p.rush, squash: p.squash, coup: p.coup }); p.coup = Math.max(0, (p.coup || 0) - dt); p.rush = Math.max(0, (p.rush || 0) - dt); p.squash = Math.max(0, (p.squash || 0) - dt);
   }
   // Repère au sol des mini-jeux, à la place des pseudos : couleur du joueur, ou de son équipe ; bord blanc pour ceux de cet écran.

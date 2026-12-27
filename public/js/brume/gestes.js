@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { OS, squelette, traits } from './os.js';
 import { jouer } from './emotes.js';
 import { capture, captureALaPhase, foulee, instant } from './capture.js';
+import { DEMARCHES as ALLURES, NORMALE } from './demarches.js';
+import { DEMARCHES } from '/shared/style.js';
 
 const { PI, sin, cos, abs, min, max, exp, sqrt, acos, hypot } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1, 0, 0), BAS = V(0, -1, 0), ID = Q();
 const borne = (x, a = 0, b = 1) => max(a, min(b, x)), mix = (a, b, k) => a + (b - a) * k, doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); }, tour = (d) => { d %= TAU; return d > PI ? d - TAU : d < -PI ? d + TAU : d; };
@@ -23,7 +25,7 @@ export function animer(root, membres, mes, ami, numero) {
   const S = squelette(membres, mes), J = mes.jambe, B = mes.bras, L1 = -J.pli, L2 = J.pli - J.bout, H = lL.position.y, CHEV = H + J.bout, ecart = abs(lR.position.x), leste = J.long / 0.52, hautTete = head.position.y, hautBras = aL.position.y;
   const o = { pL: Q(), pR: Q(), mL: Q(), mR: Q(), cL: 0, cR: 0, gL: 0, gR: 0, axL: 0, axR: 0, sL: 0, sR: 0, vL: 0, vR: 0, bras: [] }, cible = { L: V(), R: V() }, avant = { p: V(), vit: V(), ry: 0, neuf: true }, sortie = {}, ecarts = {}; for (const k of JOINTS) { sortie[k] = Q(); ecarts[k] = Q(); } for (const k of NOMBRES) { sortie[k] = 0; ecarts[k] = 0; }
   const penche = ressort(90, 13), cote = ressort(90, 13), choc = ressort(260, 17), meche = [ressort(150, 8), ressort(150, 8), ressort(220, 10)], main = [ressort(170, 13), ressort(170, 13)];
-  let T = Math.random() * 20, phase = Math.random(), v0 = 0, marche = 0, sens = 0, etat = '', depuis = 0, repos = 0, geste = null, tG = 0, attend = hasard(4, 9), clin = hasard(1.5, 4), vue = [0, 0], vise = [0, 0], change = hasard(0.6, 2), rebond = 0, ay = 0, vy = 0, bond = 0, pAL = 0, pAR = 0, pLL = 0, pLR = 0, sourire = 1, oeil = 1, hautSaut = 0, suivi = 1, rx = 0, ry = 0, saisi = false, capt = 0, direct = null, brut = false; // brut : geste du jeu (pose, coup, charge), sans animation capturée dessous
+  let T = Math.random() * 20, phase = Math.random(), v0 = 0, marche = 0, sens = 0, etat = '', depuis = 0, repos = 0, geste = null, tG = 0, attend = hasard(4, 9), clin = hasard(1.5, 4), vue = [0, 0], vise = [0, 0], change = hasard(0.6, 2), rebond = 0, ay = 0, vy = 0, bond = 0, pAL = 0, pAR = 0, pLL = 0, pLR = 0, sourire = 1, oeil = 1, hautSaut = 0, suivi = 1, rx = 0, ry = 0, saisi = false, capt = 0, direct = null, brut = false, D = NORMALE, pasCapte = 'marche'; // D, pasCapte : démarche choisie au casier, écrite ou capturée ; brut : geste du jeu (pose, coup, charge), sans animation capturée dessous
   const peaux = [0, 0];
 
   // Personnages classiques : grosse tête et cheveux, les bras levés s'écartent pour ne pas les traverser.
@@ -92,21 +94,22 @@ export function animer(root, membres, mes, ami, numero) {
   // ---------- Marche et course ----------
   function allure(dt, vit, avantX, avantZ) {
     const c = doux(1.6 * leste, 3.4 * leste, vit);
-    if (mes.demarche && !brut && avantZ > 0.6 && abs(avantX) < 0.4) { const long = foulee(c) * H, ph = (phase + dt * min(2.7, vit / max(0.1, long))) % 1; if (long && capte(captureALaPhase(ph, c))) { phase = ph; vise = [0, 0]; direct = { cle: 'marche', liste: [['marche', instant('marche', null, ph), 1 - c], ['course', instant('course', null, ph), c]] }; return; } }
-    const appui = mix(0.62, 0.34, c), A0 = mix(0.24, 0.3, c) * leste, f = borne(vit * appui / (2 * A0), mix(1.15, 2.1, c), 3.3), A = min(A0 * 1.12, vit * appui / (2 * f)), k = marche; phase = (phase + dt * f) % 1;
+    if (mes.demarche && !brut && avantZ > 0.6 && abs(avantX) < 0.4) { const long = foulee(c, pasCapte) * H, ph = (phase + dt * min(2.7, vit / max(0.1, long))) % 1; if (long && capte(captureALaPhase(ph, c, pasCapte))) { phase = ph; vise = [0, 0]; direct = { cle: 'marche', liste: [[pasCapte, instant(pasCapte, null, ph), 1 - c], ['course', instant('course', null, ph), c]] }; return; } }
+    const appui = D.appui ?? mix(0.62, 0.34, c), A0 = mix(0.24, 0.3, c) * leste * D.pas, f = borne(vit * appui / (2 * A0), mix(1.15, 2.1, c), 3.3) * D.rythme, A = min(A0 * 1.12, vit * appui / (2 * f)), k = marche; phase = (phase + dt * f) % 1;
     // Hauteur du bassin : au plus haut jambe tendue en marchant, en l'air entre deux appuis en courant.
     const d2 = cos((phase - appui / 2) * TAU * 2), monte = mix(0.017 * d2, -0.03 * d2 + 0.012, c) * leste, pousse = sin((phase - appui / 2) * TAU);
-    body.position.set(-cos((phase - appui / 2) * TAU) * mix(0.03, 0.012, c) * leste * k, (monte - mix(0.018, 0.018, c) * leste) * k, 0); body.rotation.set(mix(0.05, 0.2, c) * k * avantZ, 0, -mix(0.05, 0.14, c) * k * avantX);
+    body.position.set(-cos((phase - appui / 2) * TAU) * mix(0.03, 0.012, c) * leste * k, (monte - (0.018 + D.bas + D.bond * d2) * leste) * k, 0); body.rotation.set((mix(0.05, 0.2, c) + D.penche) * k * avantZ, 0, -mix(0.05, 0.14, c) * k * avantX + cos((phase - appui / 2) * TAU) * D.balance * k);
     const jambe = (l, ph) => { // un cycle : appui, puis la jambe revient, talon vers la fesse quand il court
       let av, haut, pt; if (ph < appui) { const u = ph / appui; av = 1 - 2 * u; haut = doux(0.6, 1, u) * mix(0.03, 0.055, c) * leste; pt = -mix(0.32, 0.12, c) * (1 - doux(0, 0.22, u)) + doux(0.55, 1, u) * mix(0.55, 0.8, c); }
       else { const u = (ph - appui) / (1 - appui); av = -cos(u * PI) * (1 + sin(u * PI) * 0.12); haut = (mix(0.1, 0.23, c) * sin(PI * u ** mix(0.8, 0.72, c)) + mix(0.03, 0.055, c) * (1 - doux(0, 0.25, u))) * leste; pt = mix(0.55, 1.15, c) * (1 - doux(0.15, 0.75, u)) - mix(0.32, 0.12, c) * doux(0.6, 1, u); }
-      const z = av * A * avantZ + mix(0, 0.02, c), x = av * A * avantX; pied(l, l * ecart * mix(1, 0.72, c) + x * k, haut * k, z * k, pt * k * (avantZ < -0.3 ? -0.5 : 1), 0.08); return av;
+      if (D.haut || D.bond) haut = max(ph < appui ? haut : 0.012 * leste, haut + (ph < appui ? 0 : sin(PI * (ph - appui) / (1 - appui)) * (D.haut + D.bond) * leste)); if (D.pointe) pt = max(pt, D.pointe * (ph < appui ? 0.7 : 1));
+      const z = av * A * avantZ + mix(0, 0.02, c), x = av * A * avantX; pied(l, l * ecart * mix(1, 0.72, c) * mix(1, D.large, k) + x * k, haut * k, z * k, pt * k * (avantZ < -0.3 ? -0.5 : 1), 0.08 + D.ouvert * k); return av;
     };
-    const roule = cos((phase - appui / 2) * TAU), ba = pousse * k * borne(A / A0); bassin.rotation.set(0, -ba * 0.2, roule * mix(0.07, 0.05, c) * k); buste.rotation.set(mix(0.02, 0.06, c) * k, ba * mix(0.2, 0.36, c), -roule * 0.05 * k);
+    const roule = cos((phase - appui / 2) * TAU), ba = pousse * k * borne(A / A0); bassin.rotation.set(0, -ba * 0.2, roule * mix(0.07, 0.05, c) * k * D.roule); buste.rotation.set((mix(0.02, 0.06, c) + D.buste[0]) * k, ba * mix(0.2, 0.36, c) * D.epaule, (-roule * 0.05 * D.roule + D.buste[1]) * k);
     const g = jambe(-1, phase), d = jambe(1, (phase + 0.5) % 1), amp = mix(0.55, 1.0, c) * borne(A / A0 * 1.2) * k, serre = mix(0.14, 0.24, c);
     // Bras opposés aux jambes, coudes pliés à angle droit en courant, plus fermés devant que derrière.
-    for (const [l, j] of [[-1, g], [1, d]]) { const s = j * (abs(j) > 1 ? 0.95 : 1); bras(l, s * amp + mix(0.03, 0.12, c), 0, serre + abs(s) * 0.05, mix(0.3, mix(0.38, 1.5, c) - s * mix(0.2, 0.32, c), k)); }
-    head.rotation.set(-body.rotation.x * 0.75 - buste.rotation.x + d2 * 0.035 * k, -buste.rotation.y * 0.85, -body.rotation.z * 0.6 + roule * 0.02 * k); vise = [0, 0];
+    for (const [l, j] of [[-1, g], [1, d]]) { if (D.bras) { const [x, z, coude, cote = 0] = D.bras(D.saccade ? doux(-0.35, 0.35, j) * 2 - 1 : borne(j, -1, 1), l, T); bras(l, x * k, 0, mix(0.17, z, k), mix(0.3, coude, k)); if (cote) { if (l < 0) o.axL = mix(COUDE, cote, k); else o.axR = mix(COUDE, cote, k); } continue; } const s = j * (abs(j) > 1 ? 0.95 : 1); bras(l, s * amp + mix(0.03, 0.12, c), 0, serre + abs(s) * 0.05, mix(0.3, mix(0.38, 1.5, c) - s * mix(0.2, 0.32, c), k)); }
+    head.rotation.set(-body.rotation.x * 0.75 - buste.rotation.x + d2 * 0.035 * k, -buste.rotation.y * 0.85, -body.rotation.z * 0.6 + roule * 0.02 * k); head.rotation.x += D.tete[0] * k; head.rotation.z += D.tete[1] * k; if (D.saccade) head.rotation.y = Math.round(sin(T * 1.7)) * 0.35 * k; vise = [0, 0];
   }
 
   // ---------- En l'air ----------
@@ -172,6 +175,8 @@ export function animer(root, membres, mes, ami, numero) {
   let bouche = 1, neutre = false; // neutre : aucune expression, bouche fermée (accueil, salon, casier)
 
   return { buste, bassin, squelette: S.sk,
+    // Démarche choisie au casier (shared/style.js). mes.demarche : attente, marche et course viennent des animations capturées.
+    regleDemarche(id) { if (!ami) return; const d = DEMARCHES.find((x) => x.id === id); mes.demarche = !!d?.anime; pasCapte = d?.anime ?? 'marche'; D = ALLURES[id] ?? NORMALE; },
     update(dt, { speed = 0, air = false, stun = false, cheer = false, rush = 0, squash = 0, coup = 0, saut = null, bond: saute2 = null, bravo: applaudit = false, pose = null, emote = null } = {}) {
       dt = min(dt, 0.1); T += dt; const ech = max(0.05, root.scale.y), pas = max(dt, 0.001), p = root.position;
       // Ce que fait vraiment le personnage : direction, virage, accélération, chute.

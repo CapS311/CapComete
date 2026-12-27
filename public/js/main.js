@@ -8,6 +8,7 @@ import { h, medaille } from './interface/commun.js';
 import { creerPlateau } from './interface/plateau.js';
 import { creerJeu } from './interface/jeu.js';
 import { creerMenus } from './interface/menus.js';
+import { styleDe, regleStyle, memeStyle } from './style.js';
 import { creerEmotes } from './interface/emotes.js';
 import { creerAvis } from './interface/avis.js';
 import { creerPlaytest } from './interface/playtest.js';
@@ -55,6 +56,8 @@ let myName = localStorage.getItem('pseudo') || '', monPerso = persoJoueur(localS
 const url = new URLSearchParams(location.search), essai = url.has('essai') ? { id: url.get('essai'), total: +(url.get('total') || 6), level: +(url.get('niveau') || 1), ecran: +(url.get('ecran') || 1) } : null;
 const say = (t, o = {}) => { if (ws?.readyState === 1) ws.send(JSON.stringify({ t, ...o })); };
 const parle = (p) => PERSOS.some((q) => q.id === p?.perso); // les personnages des amis ont une voix
+// Réglages du casier de chaque joueur de cet écran, envoyés quand le serveur ne les a pas encore. styles : derniers envoyés.
+const styles = {}; function envoyerStyles() { for (const pid of mine) { const p = player(pid), s = styleDe(p.perso), cle = `${p.perso} ${JSON.stringify(s)}`; if (memeStyle(p.style, s) || styles[pid] === cle) continue; styles[pid] = cle; p.style = s; say('style', { pid, style: s }); } }
 const player = (pid) => st?.players.find((p) => p.pid === pid);
 
 // ---------- Réseau ----------
@@ -82,7 +85,7 @@ const handle = (m) => ({
     const was = st?.phase, joueur = st?.active; st = m; if (m.active !== null && joueur !== undefined && joueur !== null && joueur !== m.active) avantLui = joueur; mine = new Set(m.players.filter((p) => p.cid === me).map((p) => p.pid));
     if (m.charge) { if (!charge) ouvrirCharge(m); charge.p = m.charge; } else if (charge) { charge.fini = true; if (m.phase === 'lobby') { fermerCharge(); chargement.cacher(); } }
     if (m.phase === 'lobby' && veutCouleur && mine.size) { veutCouleur = false; const o = m.players.find((p) => p.color === maCouleur); if (!o || o.bot) say('color', { pid: Math.min(...mine), color: maCouleur }); } // sa couleur habituelle, si elle est libre
-    document.body.classList.toggle('en-tuto', !!m.tuto); document.body.classList.toggle('en-voyage', !!m.voyage); if (m.tuto) world.overview = false; assignDevices(); world.setState(m, mine); preparerVoix(m.players);
+    document.body.classList.toggle('en-tuto', !!m.tuto); document.body.classList.toggle('en-voyage', !!m.voyage); if (m.tuto) world.overview = false; assignDevices(); envoyerStyles(); world.setState(m, mine); preparerVoix(m.players);
     if (was !== m.phase) { if (m.phase === 'lobby') fige = false; menuPause.suivre(); if (m.phase === 'lobby') { mini = ask = end = null; regie.arreter(); } if (m.phase === 'board' ? !m.essai : m.phase !== 'intro' && m.phase !== 'mini') ecran.ouvrir(0.6); if (m.phase === 'board') { mini = null; seenResults = null; } document.activeElement?.blur(); }
     if (m.phase !== 'board') { world.sort.quitter(); world.gains.vide(); } setMood(world.sort.actif ? 'action' : { lobby: 'calme', end: 'calme', board: 'plateau' }[m.phase] || world.arena?.musique || 'action', m.settings?.map); screen = m.phase; render();
   },
@@ -107,7 +110,7 @@ const handle = (m) => ({
   fin() { regie.fin(infosFin(m), m.court); },
   retry() { if (world.arena && screen === 'intro' && mini) { mini.snap = lastSnap = m.snap; forget(); world.startMini(mini, true); } },
   snap() { reagir(lastSnap, m); lastSnap = m; world.applySnap(m); if (mini?.id === 'pipi') world.arena?.lit?.(m.x); for (const f of m.fx || []) sfx({ zap: 'hit' }[f[0]] || f[0]); drawClock(m); },
-  results() { seenResults = m; vuA = performance.now(); if (mini?.kind === 'objet') sfx('win'); else setTimeout(() => sfx('or'), 350 + m.results.length * 150); const pire = Math.max(...m.results.map((r) => r.place)); for (const r of m.results) if (r.place === pire && pire > 1) setTimeout(() => voix(player(r.pid), 'perd-mini-jeu', { fort: true }), 1500); for (const r of m.results) if (r.place === 1) { const p = world.people.get(r.pid); if (p) p.cheer = true; } render(); },
+  results() { seenResults = m; vuA = performance.now(); if (mini?.kind === 'objet') sfx('win'); else setTimeout(() => sfx('or'), 350 + m.results.length * 150); const pire = Math.max(...m.results.map((r) => r.place)); for (const r of m.results) if (r.place === pire && pire > 1) setTimeout(() => voix(player(r.pid), 'perd-mini-jeu', { fort: true }), 1500); for (const r of m.results) if (r.place === 1) { const p = world.people.get(r.pid); if (p) p.cheer = true; world.victoire(r.pid); } render(); },
   avis() { faits = m.faits; if (st) render(); }, note() { avis.recu(m.ok); }, avisCases() { banc.faits = m.faits; if (st) render(); }, noteCase() { banc.recu(m.ok); }, fiches() { atelier.fiches = m.fiches; }, ficheRecue() { atelier.recu(m); },
   end() { end = m; world.podium(m.rank); sfx('comet'); setTimeout(() => voix(player(m.rank[0].pid), 'gagne-partie', { fort: true }), 900); setTimeout(() => voix(player(m.rank.at(-1).pid), 'dernier', { fort: true }), 4800); render(); },
   ev() { event(m); },
@@ -263,10 +266,10 @@ function poll(now) {
     else if (g.b.includes(1) && regie.nom === 'tuto') finTuto();
     else if (g.b.includes(3)) voirCarte();
   }
-  const dz = Math.min(50, now - (poll.avant ?? now)); poll.avant = now; if (screen === 'board' && !helpOpen() && !emotes.ouvert) { const y = gachettes(); if (y) world.molette(y * dz * 1.1); } // R2 : plus près ; L2 : plus loin
+  emotes.tic(); const dz = Math.min(50, now - (poll.avant ?? now)); poll.avant = now; if (screen === 'board' && !helpOpen() && !emotes.ouvert) { const y = gachettes(); if (y) world.molette(y * dz * 1.1); } // R2 : plus près ; L2 : plus loin
   for (const pid of mine) {
     const vrai = read(devs[pid] || 'auto'), pret = readReady(devs[pid] || 'auto'), fleches = taps(devs[pid] || 'auto'); if (menuPause.ouvert) repos[pid] = true; else if (repos[pid] && !vrai.a && !vrai.b && !pret) repos[pid] = false; // menu ouvert : commandes au repos, jusqu'à ce que le bouton qui l'a fermé soit relâché
-    const r = repos[pid] ? REPOS : vrai, p = prev[pid] || { x: 0, z: 0, a: false }, hit = r.a && !p.a;
+    const r = repos[pid] ? REPOS : vrai, p = prev[pid] || { x: 0, z: 0, a: false }, hit = r.a && !p.a && !emotes.occupe;
     const dx = Math.abs(r.x) > 0.5 && Math.abs(p.x) <= 0.5 ? Math.sign(r.x) : 0;
     if (screen === 'board' && ask?.pid === pid && now - askAt > 250 && !helpOpen() && !emotes.ouvert && !plateau.ajout) {
       if (ask.kind === 'path') { const dz = Math.abs(r.z) > 0.5 && Math.abs(p.z) <= 0.5 ? Math.sign(r.z) : 0, i = dx || dz ? world.fleches.vers(dx, dz, cur) : cur; if (i !== cur) { cur = i; sfx('move'); plateau.marquer(); } }
@@ -302,7 +305,7 @@ setInGame(() => st && st.phase !== 'lobby' && st.phase !== 'end' && !bilan());
 const G = {
   get st() { return st; }, get me() { return me; }, get mine() { return mine; }, get mini() { return mini; }, get ask() { return ask; }, get askAt() { return askAt; }, get ecran() { return screen; }, get faits() { return faits; }, get erreur() { return error; }, get perso() { return monPerso; }, get couleur() { return maCouleur; },
   get resultats() { return !!seenResults && mini?.kind !== 'objet' && !world.arena?.tient; }, get cur() { return cur; }, set cur(i) { cur = i; }, get nom() { return myName; }, set nom(v) { myName = v; localStorage.setItem('pseudo', v); },
-  world, devs, player, say, choose, choisirPerso, choisirCouleur, choisirKart, render: () => render(), dev: (pid) => devs[pid] || 'auto', face: (p) => face(p),
+  world, devs, player, say, choose, choisirPerso, choisirCouleur, choisirKart, choisirStyle, styleDe, render: () => render(), dev: (pid) => devs[pid] || 'auto', face: (p) => face(p),
 };
 const plateau = creerPlateau(G), jeu = creerJeu(G), menus = creerMenus(G), emotes = creerEmotes(G, { bloque: () => helpOpen() }), avis = creerAvis(G), banc = creerPlaytest(G, { carte: () => voirCarte(), atelier: () => atelier }), atelier = creerAtelier(G, world.atelier);
 function render() {
@@ -316,11 +319,13 @@ function render() {
 }
 const face = (p) => h('img.tete', { src: world.portrait(p.color, p.perso), alt: '', c: COLORS[p.color] });
 // Avant d'entrer dans un salon : on voit déjà son personnage, avec sa tenue.
-function apercu() { world.setState({ phase: 'lobby', settings: { map: world.board?.map.id ?? 'brumebourg' }, players: [{ pid: 0, name: myName, color: maCouleur, perso: monPerso }], active: null, comet: null, closed: null, usedVs: [], turn: 0 }, new Set([0])); }
+function apercu() { world.setState({ phase: 'lobby', settings: { map: world.board?.map.id ?? 'brumebourg' }, players: [{ pid: 0, name: myName, color: maCouleur, perso: monPerso, style: styleDe(monPerso) }], active: null, comet: null, closed: null, usedVs: [], turn: 0 }, new Set([0])); }
 function choisirPerso(p, id) {
-  if (!st || p.pid === Math.min(...mine)) { monPerso = id; localStorage.setItem('perso', id); } if (st) say('perso', { pid: p.pid, perso: id }); else render(); sfx('ok');
+  if (!st || p.pid === Math.min(...mine)) { monPerso = id; localStorage.setItem('perso', id); } if (st) say('perso', { pid: p.pid, perso: id, style: styleDe(id) }); else render(); sfx('ok');
   const ami = PERSOS.find((q) => q.id === id); if (ami) { preparerVoix([{ perso: id }]); voix({ pid: p.pid, perso: id }, 'presentation', { fort: true }); if (st && /^Joueur \d+$/.test(p.name)) say('rename', { pid: p.pid, name: ami.nom }); }
 }
+// Un réglage du casier : { demarche }, { favori } ou { roue }, gardé pour ce skin.
+function choisirStyle(p, change) { p.style = regleStyle(p.perso, change); if (st) { for (const pid of mine) { const q = player(pid); if (q.perso === p.perso) say('style', { pid, style: p.style }); } } else render(); sfx('ok'); }
 function choisirKart(p, id) { if (p.pid === Math.min(...mine)) localStorage.setItem('kart', id); say('kart', { pid: p.pid, kart: id }); sfx('ok'); }
 function choisirCouleur(p, c) {
   if ((p.perso ?? null) === null) { if (st) say('perso', { pid: p.pid, perso: `c${p.color}` }); if (!st || p.pid === Math.min(...mine)) localStorage.setItem('perso', monPerso = `c${p.color}`); } // la couleur change, pas l'allure

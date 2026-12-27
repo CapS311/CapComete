@@ -2,6 +2,7 @@
 // Les prix, gains et tirages viennent de shared/rules.js, qui regroupe aussi les adaptations de 2 à 8 joueurs.
 import { persoLibre } from '../shared/personnages.js';
 import { KARTS } from '../shared/karts.js';
+import { styleDefaut, styleBot } from '../shared/style.js';
 import { MAPS, buildMap, dureePas } from '../shared/maps.js'; // dureePas : longues rues de Roquettes
 import { ITEMS, MINIS, SHOPS, CHANCE_ITEMS, SPACE_ITEMS, JEUX_OBJET, BARON_MINIS, MINI_TYPES, miniType } from '../shared/content.js';
 import * as K from '../shared/rules.js';
@@ -40,7 +41,7 @@ export class Room {
     let color = 0; while (used.has(color)) color++;
     if (bot) name = BOT_NAMES.find((n) => !this.players.some((p) => p.name === n)) || 'Bot';
     const p = { pid: this.nextPid++, cid, bot, away: false, head: 0, perso: persoLibre(this.players.map((q) => q.perso)), kart: KARTS[Math.floor(Math.random() * KARTS.length)].id, name: String(name || '').trim().slice(0, 12) || `Joueur ${this.players.length + 1}`, color };
-    this.players.push(p);
+    p.style = bot ? styleBot(p.perso) : styleDefaut(p.perso); this.players.push(p);
     return p;
   }
   removePlayer(pid) { if (this.phase === 'lobby') this.players = this.players.filter((p) => p.pid !== pid); }
@@ -66,7 +67,7 @@ export class Room {
       t: 'state', code: this.code, phase: this.phase, host: this.host, settings: this.settings, turn: this.turn || 0,
       active: this.active ?? null, tuto: !!this.tuto, voyage: this.enRoute, charge: this.charge?.p ?? null, comet: this.tuto || this.enRoute ? null : this.comet ?? null, comet2: this.tuto || this.enRoute ? null : this.comet2 ?? null, lieux: this.lieux || null, order: this.order || [], bank: this.bank || 0, closed: this.closed || null,
       final: !!this.final, last: this.phase !== 'lobby' && K.isLast(this.turn, this.settings.turns), usedVs: [...(this.usedVs || [])], canExtend: this.extendable(), essai: this.essai || null, banc: this.banc ? { libre: this.banc.libre, test: this.banc.test, jour: this.turn === 3 } : null, ready: this.phase === 'intro' ? [...this.readySet] : [],
-      players: this.players.map(({ pid, cid, bot, away, name, color, perso, kart, head, coins, comets, items, node, half, piege, panel }) => ({ pid, cid, bot, away, name, color, perso, kart, head, coins, comets, items, node, half, piege, panel })),
+      players: this.players.map(({ pid, cid, bot, away, name, color, perso, style, kart, head, coins, comets, items, node, half, piege, panel }) => ({ pid, cid, bot, away, name, color, perso, style, kart, head, coins, comets, items, node, half, piege, panel })),
     };
   }
   sync() { this.cast(this.state()); }

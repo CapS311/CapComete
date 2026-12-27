@@ -215,7 +215,7 @@ export class Regie {
     const fete = (n) => { if (!libre) return; for (const p of G) this.confettis(p.h.root.position.clone().add(V(0, 2.6, 0)), Math.ceil(n / G.length), 1.1); };
     this.lancer('fin', { duree: D, reperes: [
       ...(court ? [] : [[0, () => { this.sfx('sifflet'); this.ecran.titre('Terminé !', null, 'tampon'); w.shake = 0.35; }]]),
-      [d, () => { this.sfx('win'); infos.voix?.(); this.ecran.gagnants(infos); for (const g of infos.gens) { const p = w.people.get(g.pid); if (p) { p.cheer = true; p.stun = false; } } if (libre) for (const p of G) this.fait(p.pid, { sauts: [[0, 0.6, 1.3, 1]], fete: [0.6, 9] }); fete(80); }],
+      [d, () => { this.sfx('win'); infos.voix?.(); this.ecran.gagnants(infos); for (const g of infos.gens) { const p = w.people.get(g.pid); if (p) { p.cheer = true; p.stun = false; w.victoire(g.pid, 0.65); } } if (libre) for (const p of G) this.fait(p.pid, { sauts: [[0, 0.6, 1.3, 1]], fete: [0.6, 9] }); fete(80); }],
       ...(court ? [] : [[d + 0.75, () => { this.sfx('fusee'); fete(50); }], [d + 1.5, () => { this.sfx('fusee'); fete(50); }]]),
       [D - 0.35, () => this.ecran.gagnantsSort()],
     ], cadre: !libre ? null : (t, look, eye) => {

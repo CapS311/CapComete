@@ -55,6 +55,15 @@ const TRAITS = {
   secoue: 'M9 4h6v16H9zM5.500 7v10M2.500 9.500v5M18.500 7v10M21.500 9.500v5', groove: 'M9 17.500V5l10-2v12.500M6.500 15a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 2.500-2.500M16.500 13a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 2.500-2.500', frime: 'M2.500 9h19M3.500 9c0 5 1.500 7 4 7s3.500-2 4-5h1c.5 3 1.500 5 4 5s4-2 4-7',
   oui: 'M5 12.500 10 17.500 19 7.500', plus: 'M12 5v14M5 12h14', lien: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1-1',
 };
+// Un bonhomme qui marche, pour chaque démarche : inclinaison du corps, tête, pieds, puis coude et main de chaque bras.
+const bonhomme = ([a, tete, g, d, ...bras]) => { const x = 11 + Math.sin(a) * 7, y = 14.5 - Math.cos(a) * 7, tx = x + Math.sin(a + tete) * 3.2, ty = y - Math.cos(a + tete) * 3.2; return `M${tx} ${ty - 2.1}a2.1 2.1 0 1 0 0 4.200a2.1 2.1 0 1 0 0-4.200M11 14.500L${x} ${y}M${g}L11 14.500 ${d}${bras.map((b) => `M${x} ${y + 0.8}L${b}`).join('')}`; };
+const MARCHES = {
+  normale: [0.04, 0, '7.500 21.500', '14.500 21.500', '8 12 7.500 14.500', '14.500 11.500 16.500 13'], vraie: [0.1, 0, '6 20.500 8.500 18', '15.500 21.500', '8 11.500 6.500 14', '15 11.500 17.500 11'], frime: [-0.15, -0.1, '6.500 21.500', '16 21 14.500 17.500', '6 10.500 9 13', '14 11 17.500 8.500'],
+  patron: [-0.1, 0, '5.500 21.500', '17 21.500', '5.500 10.500 5 14.500', '15.500 10.500 17 14.500'], cabri: [0.1, 0, '6 18.500 8 16.500', '16 18 15 15.500', '7 7 5.500 4.500', '15.500 9 18.500 7'], espion: [0.55, -0.4, '6 21.500 7 17.500', '15 21.500 15 17', '14 12.500 17.500 9.500', '16 12 19.500 11'],
+  defile: [-0.06, 0, '12.500 21.500', '10.500 21.500', '6.500 10 9.500 13.500', '15 11.500 16 15'], lundi: [0.5, 0.75, '8 21.500', '14.500 21.500', '14 13 13.500 17', '15 13 16 16.500'], ninja: [0.75, -0.3, '4 19.500 7.500 18', '17.500 21 15.500 16.500', '10 9 4 7.500', '10.500 10.500 4.500 10.500'],
+  zombie: [0, 0.35, '7.500 21.500', '14.500 21.500', '16 8 20.500 8', '16 10.500 20.500 11'], robot: [0, 0, '8 21.500 8 17', '14 21.500 14 17', '7 11.500 4 9', '15 11.500 18.500 11.500'], canard: [0.2, -0.2, '5 21.500 7 18.500', '17 21.500 15 18.500', '7 10 3.500 11.500', '16.500 10 20 11.500'],
+};
+for (const [id, m] of Object.entries(MARCHES)) TRAITS[`marche-${id}`] = bonhomme(m);
 export function trait(nom) { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'trait'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', TRAITS[nom]); s.append(p); return s; }
 
 // Touches dessinées, selon les commandes du joueur. En automatique (« auto »), elles suivent l'appareil qu'il vient de toucher, et se redessinent sur place quand il passe du clavier à la manette.
