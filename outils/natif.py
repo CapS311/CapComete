@@ -1,6 +1,7 @@
 # Skin Meshy importé tel quel (« natif ») : python3 outils/natif.py <modele_Meshy.glb> <id>
 # Écrit public/brume3d/perso_<id>.glb : points, poids, squelette et animations d'origine ; seules les images sont compressées.
 # Les animations de shared/captures.js absentes du modèle sont reprises de Costume : mêmes gestes, sur les os de ce skin (squelette Mixamo des deux côtés). Le modèle garde celles qu'il a déjà.
+# Avec --decolle : pour un modèle dont les manches sont soudées aux flancs. Sous l'aisselle, chaque point suit soit le bras, soit le corps, et les triangles qui les reliaient sont retirés ; sans cela, une toile s'étire quand les bras se lèvent.
 # Demande numpy et Pillow.
 import io, json, re, struct, sys
 from pathlib import Path
@@ -78,6 +79,17 @@ def reprend(anim):
     qm, km = M.dehors(M.num['Hips']); res[M.num['Hips'], 'translation'] = tourne(inv(qm), M.ou('Hips') + d * k) / km
     return T - T[0], res
 
+# Manches soudées aux flancs. Hauteurs en part de la taille du modèle, sous l'épaule.
+def decolle():
+    p = M.j['meshes'][0]['primitives'][0]; a = p['attributes']; acc = M.j['accessors']; brut = lambda i, t: np.frombuffer(M.vue(acc[i]['bufferView']), {5121: 'u1', 5123: '<u2', 5125: '<u4'}[acc[i]['componentType']]).reshape(-1, t)
+    P, W, J, I = M.lire(a['POSITION']), M.lire(a['WEIGHTS_0']).copy(), brut(a['JOINTS_0'], 4), brut(p['indices'], 3); de = {i: n for n, i in M.num.items()}
+    bras = np.array([bool(re.match('(Left|Right)(Arm|ForeArm|Hand)', de[o])) for o in M.j['skins'][0]['joints']])[J]; w = (W * bras).sum(1); taille = P[:, 1].max(); bas = M.ou('LeftArm')[1] - P[:, 1]
+    t = np.clip((bas / taille - 0.08) / 0.03, 0, 1); but = w + (np.where(w > 0.5, 1.0, 0.0) - w) * t  # part du bras voulue pour chaque point
+    W *= np.where(bras, (but / np.maximum(w, 1e-6))[:, None], ((1 - but) / np.maximum(1 - w, 1e-6))[:, None]); W /= W.sum(1, keepdims=True)
+    garde = ~((np.ptp(but[I], axis=1) > 0.5) & (t[I].max(1) > 0)); v = {a['WEIGHTS_0']: W.astype('<f4').tobytes(), p['indices']: I[garde].tobytes()}; acc[p['indices']]['count'] = int(garde.sum() * 3)
+    print(f'manches décollées : {int((~garde).sum())} triangles retirés sur {len(I)}'); return {acc[i]['bufferView']: x for i, x in v.items()}
+refait = decolle() if '--decolle' in sys.argv else {}
+
 # Réécriture : images compressées, puis animations manquantes.
 j, morceaux, place = M.j, [], 0
 def ajoute(donnees):
@@ -87,7 +99,7 @@ relief = {j['textures'][m['normalTexture']['index']]['source'] for m in j['mater
 for i, v in enumerate(j['bufferViews']):
     if i in images:
         f = io.BytesIO(); Image.open(io.BytesIO(M.vue(i))).convert('RGB').save(f, 'WEBP', quality=88 if images[i] in relief else 90, method=6); vues.append({**{k: x for k, x in v.items() if k not in ('byteOffset', 'byteLength', 'buffer')}, **ajoute(f.getvalue())}); j['images'][images[i]]['mimeType'] = 'image/webp'
-    else: vues.append({**v, **ajoute(M.vue(i))})
+    else: vues.append({**v, **ajoute(refait.get(i) or M.vue(i))})
 j['bufferViews'] = vues
 for t in j['textures']: t['extensions'] = {'EXT_texture_webp': {'source': t.pop('source')}}
 for k in ('extensionsUsed', 'extensionsRequired'): j[k] = sorted({*j.get(k, []), 'EXT_texture_webp'})
