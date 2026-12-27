@@ -19,7 +19,7 @@ const GESTES = ['etire', 'nuque', 'hanches', 'epaules', 'pied', 'salut'];
 // root, membres : le personnage ; mes : mesures (hanche, bras, jambe, taille).
 export function animer(root, membres, mes, ami, numero) {
   const { body, torse, head, aL, aR, lL, lR } = membres, buste = new THREE.Group(), bassin = new THREE.Group(); buste.name = 'buste'; bassin.name = 'bassin'; body.add(buste, bassin);
-  const nid = (g, ...l) => { for (const o of l) THREE.Group.prototype.add.call(g, o); }; nid(buste, aL, aR, head); nid(bassin, lL, lR);
+  const nid = (g, ...l) => { for (const o of l) THREE.Group.prototype.add.call(g, o); }; nid(buste, aL, aR, head); nid(bassin, lL, lR); head.userData.cou = head.position.y; // hauteur du cou, propre à chaque skin
   const S = squelette(membres, mes), J = mes.jambe, B = mes.bras, L1 = -J.pli, L2 = J.pli - J.bout, H = lL.position.y, CHEV = H + J.bout, ecart = abs(lR.position.x), leste = J.long / 0.52, hautTete = head.position.y, hautBras = aL.position.y;
   const o = { pL: Q(), pR: Q(), mL: Q(), mR: Q(), cL: 0, cR: 0, gL: 0, gR: 0, axL: 0, axR: 0, sL: 0, sR: 0, vL: 0, vR: 0 }, cible = { L: V(), R: V() }, avant = { p: V(), vit: V(), ry: 0, neuf: true }, sortie = {}, ecarts = {}; for (const k of JOINTS) { sortie[k] = Q(); ecarts[k] = Q(); } for (const k of NOMBRES) { sortie[k] = 0; ecarts[k] = 0; }
   const penche = ressort(90, 13), cote = ressort(90, 13), choc = ressort(260, 17), meche = [ressort(150, 8), ressort(150, 8), ressort(220, 10)], main = [ressort(170, 13), ressort(170, 13)];
