@@ -1,5 +1,6 @@
 # Icônes en pâte à modeler : objets, étoile, pièce, dés. Une petite image transparente par icône.
 # blender -b --factory-startup --python icones.py [-- nom nom ...]
+# « -- bureau » fait seulement l'icône du raccourci Windows, bureau.png, à convertir avec outils/icone-bureau.py
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from doux import *
 from mathutils import Matrix, Euler
@@ -81,14 +82,22 @@ def jumelle(A): # Étoile x2 : un ticket de loterie avec deux étoiles
 def piece(A):
     with A.at((0, 0, 0), -.3): A.cyl('uni', 1.0, 1.0, .3, n=56, r=(PI / 2, 0, 0), b=.12, tint=JAUNE, jit=0); anneau(A, .82, .09, '#ffdc73', (0, 0, .15)); galette(A, [(x, y) for x, y in etoile(.42)], .5, '#ff9f2e')
 ICONES = dict(cle=cle, ressort=ressort, boudeur=boudeur, double=double, triple=triple, malin=malin, vortex=lambda A: spirale(A, '#a76bff', '#e2c8ff'), souffle=souffle, catapulte=catapulte, grappin=grappin, mystere=mystere, appeau=appeau, gant=gant, tourbillon=tourbillon, jumelle=jumelle, comete=lambda A: etoile3d((0, -.04, 0), 1.12, (0, -.12, .08)), piece=piece, tonnerre=eclair, de=lambda A: cube(A, 5, CREME, 1.5, CORAIL))
+def bureau(A): # icône du raccourci Windows : l'étoile sur une plaque violette à bord rose
+    A.prism('uni', carre(1.5, .46), .5, p=(0, 0, -.45), tint='#6a3df0', jit=0)
+    P = [(x, y, -.2) for x, y in carre(1.42, .42)]; M = [(1.42, 0, -.2)]; T(A, M + P + M, .17, '#ff5fa2', 14, 1)
+    for x, y, r, c in ((-1.02, .98, .13, CIEL), (1.05, 1.02, .1, CREME), (1.08, -.9, .13, '#5fe0a0'), (-1.08, -.86, .1, CORAIL)): B(A, r, (x, y, -.16), c, (1, 1, .7))
+def carre(h, r, n=12): return [(sx * (h - r) + math.cos(a) * r, sy * (h - r) + math.sin(a) * r) for sx, sy, a0 in ((1, 1, 0), (-1, 1, PI / 2), (-1, -1, PI), (1, -1, PI * 1.5)) for a in np.linspace(a0, a0 + PI / 2, n)]
+if seuls == ['bureau']: ICONES = dict(bureau=lambda A: (bureau(A), etoile3d((0, -.03, .35), 1.36, (0, -.1, .08))))
 bpy.ops.wm.read_factory_settings(use_empty=True); MAT = materials(); S = cycles(96); W = bpy.data.worlds.new('ciel'); S.world = W; W.use_nodes = True; bg = W.node_tree.nodes['Background']; bg.inputs[0].default_value = (*lin('#e6e4ff'), 1); bg.inputs[1].default_value = 1.0
 sun((-3, 6, 6), '#fff2dc', 3.1, .4); camera((1.35, 1.5, 7), (0, 0, 0), 18.2, (192, 192)); S.render.film_transparent = True; S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.color_mode = 'RGBA'; S.render.image_settings.quality = 88
+if 'bureau' in ICONES: DST = HERE; S.render.resolution_x = S.render.resolution_y = 512; S.render.image_settings.file_format = 'PNG'; S.camera.location = (.45, -10.5, .55); S.camera.rotation_euler = (Vector((0, 0, 0)) - S.camera.location).to_track_quat('-Z', 'Y').to_euler()
 for n, f in ICONES.items():
     if seuls and n not in seuls: continue
     POSEES.clear()
-    S.camera.data.angle = math.radians(21.5 if n in ('souffle', 'catapulte', 'jumelle') else 19 if n in ('comete', 'grappin') else 18.2); A = Atelier(4); f(A); os_ = list(A.build(n, MAT)) if n != 'comete' else []
+    S.camera.data.angle = math.radians(18.8 if n == 'bureau' else 21.5 if n in ('souffle', 'catapulte', 'jumelle') else 19 if n in ('comete', 'grappin') else 18.2); A = Atelier(4); f(A); os_ = list(A.build(n, MAT)) if n != 'comete' else []
     for p, k, r in POSEES: ETOILE = globals().get('ETOILE') or modele_etoile(); o = bpy.data.objects.new('etoile', ETOILE); o.matrix_world = Matrix.Rotation(PI / 2, 4, 'X') @ Matrix.LocRotScale(Vector(p), Euler(r), Vector((k, k, k))); S.collection.objects.link(o); os_.append(o)
-    S.render.filepath = os.path.join(DST, n + '.webp'); bpy.ops.render.render(write_still=True); [bpy.data.objects.remove(o) for o in os_]
+    S.render.filepath = os.path.join(DST, n + ('.png' if n == 'bureau' else '.webp')); bpy.ops.render.render(write_still=True); [bpy.data.objects.remove(o) for o in os_]
+if 'bureau' in ICONES: sys.exit()
 # Planche de contrôle et vignette du plateau
 noms = list(ICONES); K = 192; P = np.zeros((K * 4, K * 5, 4), np.float32); P[:] = (.95, .88, .75, 1)
 for i, n in enumerate(noms):

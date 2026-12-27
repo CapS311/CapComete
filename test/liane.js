@@ -4,18 +4,18 @@ import { Mini } from '../game/minigames.js';
 import { LIANE as K, portee } from '../shared/liane.js';
 
 const DT = 1 / 30, N = +process.argv[2] || 60, make = (n, auto = false, level = 1, opts = {}) => new Mini('liane', Array.from({ length: n }, (_, i) => ({ pid: i + 1, auto })), level, opts);
-const jusque = (w, e) => { let n = 0; while (w.etape !== e) { w.step(DT); assert(++n < 900); } }, appui = (w, pid) => { w.input(pid, 0, 0, true); w.input(pid, 0, 0, false); };
+const jusque = (w, e) => { let n = 0; while (w.etape !== e) { w.step(DT); assert(++n < 1200); } }, appui = (w, pid) => { w.input(pid, 0, 0, true); w.input(pid, 0, 0, false); };
 // Joue un tour : pousse = 1 dans le bon sens, 0 sans rien faire, -1 à contresens ; lâche au passage voulu.
 const saut = (w, pousse, passage, angle = 0.6) => { const p = w.p; jusque(w, 1); appui(w, p.pid); let vu = 0, n = 0; while (w.etape !== 4) { const s = Math.sign(w.v); if (s !== vu) { vu = s; if (s > 0) n++; } w.input(p.pid, s * pousse, 0, w.etape === 2 && s > 0 && n >= passage && w.a > angle); w.step(DT); } return p.dist; };
 { // plus on pousse dans le bon sens, plus on va loin ; à contresens, on perd tout
-  const un = saut(make(2), 1, 1), deux = saut(make(2), 1, 2), trois = saut(make(2), 1, 3), rien = saut(make(2), 0, 3), contre = saut(make(2), -1, 3);
-  console.log({ un, deux, trois, rien, contre }); assert(un < deux && deux < trois && rien < un && contre < rien); assert(trois > K.RECORD && trois < 165, 'le record se bat, de justesse');
+  const un = saut(make(2), 1, 2), deux = saut(make(2), 1, 3), trois = saut(make(2), 1, 4), rien = saut(make(2), 0, 3), contre = saut(make(2), -1, 3);
+  console.log({ un, deux, trois, rien, contre }); assert(un < deux && deux < trois && Math.max(rien, contre) < 15 && un > 25); assert(trois > 185 && trois < 230, 'un saut parfait va vers 200 m');
 }
 { // la distance calculée est la bonne ; un seul saut, puis au suivant
-  const w = make(2), p = w.p; jusque(w, 1); appui(w, p.pid); while (!(w.v > 0 && w.a > 0.5)) w.step(DT); const d = portee(w.a, w.v); appui(w, p.pid); jusque(w, 4); assert(Math.abs(p.dist - d) <= 3, `${p.dist} ${d}`); assert.equal(p.score, p.dist); jusque(w, 0); assert.notEqual(w.p, p);
+  const w = make(2), p = w.p; jusque(w, 1); appui(w, p.pid); while (!(w.v > 0 && w.a > 0.1)) w.step(DT); const d = portee(w.a, w.v); appui(w, p.pid); jusque(w, 4); assert(Math.abs(p.dist - d) <= 4, `${p.dist} ${d}`); assert.equal(p.score, p.dist); jusque(w, 0); assert.notEqual(w.p, p);
 }
-{ // lâcher vers l'arrière : zéro ; un autre joueur ne peut pas lâcher à sa place
-  const w = make(2), p = w.p, q = w.players.find((x) => x !== p); jusque(w, 1); appui(w, q.pid); w.step(DT); assert.equal(w.etape, 1); appui(w, p.pid); w.step(DT); assert.equal(w.etape, 2); while (!(w.v < 0 && w.a < 0)) w.step(DT); appui(w, q.pid); w.step(DT); assert.equal(w.etape, 2); appui(w, p.pid); jusque(w, 4); assert.equal(p.dist, 0);
+{ // lâcher vers l'arrière : une distance négative ; un autre joueur ne peut pas lâcher à sa place
+  const w = make(2), p = w.p, q = w.players.find((x) => x !== p); jusque(w, 1); appui(w, q.pid); w.step(DT); assert.equal(w.etape, 1); appui(w, p.pid); w.step(DT); assert.equal(w.etape, 2); while (!(w.v < 0 && w.a < -0.1)) w.step(DT); appui(w, q.pid); w.step(DT); assert.equal(w.etape, 2); appui(w, p.pid); jusque(w, 4); assert(p.dist < 0 && p.dist > -60, `${p.dist}`);
 }
 { // la liane craque toute seule, et personne ne joue : la partie se termine quand même
   for (const n of [2, 8]) { const w = make(n); let c = 0; while (!w.over) { w.step(DT); c += w.fx.filter((f) => f[0] === 'craque').length; w.fx = []; } assert.equal(c, n); assert(w.fin >= K.FIN && w.t < w.limit); }

@@ -67,6 +67,7 @@ Party game de plateau original, de 2 à 8 joueurs, sur le même écran ou en lig
 
 ## Jouer
 1. Double-clique sur `jouer.cmd`. Le jeu s'ouvre dans le navigateur ; laisse la fenêtre noire ouverte.
+   Sous Windows, ouvre une fois `mettre-sur-le-bureau.cmd` : il pose l'icône du jeu sur le bureau.
 2. Crée un salon, puis ajoute des joueurs sur ton écran ou des bots.
 
 ## Inviter des amis en ligne
