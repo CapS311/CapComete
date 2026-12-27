@@ -1,4 +1,4 @@
-// Menteur !, chacun pour soi : trois coffres pleins, une bombe. À chaque tour, un Maître sait où elle est et plante son panneau « ICI ! » où il veut ; les autres choisissent un coffre et se bousculent.
+// Menteur !, chacun pour soi : trois coffres pleins, une bombe. Le coffre désigné vaut double s'il est plein : croire le Maître rapporte, ou explose. À chaque tour, un Maître sait où elle est et plante son panneau « ICI ! » où il veut ; les autres choisissent un coffre et se bousculent.
 import { MENTEUR as K, POSE, CHOISIT, OUVRE, LIBRE, SONNE, MAITRE, TAPIS, surTapis, tours, durees, depart } from '../shared/menteur.js';
 import { rnd } from './utils.js';
 
@@ -36,12 +36,12 @@ export const menteur = {
   // Les coffres se ferment : la place de chacun est retenue, plus personne ne bouge.
   ferme(w) { w.ph = OUVRE; w.pt = 0; for (const p of w.players) if (p.etat !== MAITRE) Object.assign(p, { coffre: surTapis(p.x, p.z), etat: LIBRE, bloque: 0, elan: 0, vx: 0, vz: 0 }); w.fx.push(['ferme', 0, 0]); },
   boum(w) {
-    const [bx, bz] = K.COFFRES[w.bombe]; let n = 0; w.memoire[w.ici === w.bombe ? 'faux' : 'vrai']++;
+    const [bx, bz] = K.COFFRES[w.bombe]; let n = 0; const fois = w.tour === w.tours - 1 ? K.DERNIER : 1; w.memoire[w.ici === w.bombe ? 'faux' : 'vrai']++;
     for (const p of w.players) if (p.etat !== MAITRE && p.coffre >= 0) {
-      const [cx, cz] = K.COFFRES[p.coffre]; if (p.coffre !== w.bombe) { p.score += K.GAIN; p.ang = Math.atan2(cx - p.x, cz - p.z); w.fx.push(['gain', r2(p.x), r2(p.z), p.pid]); continue; }
-      const dx = p.x - bx + rnd(-0.5, 0.5), dz = p.z - bz, d = Math.hypot(dx, dz) || 1; n++; p.score += K.PERTE; Object.assign(p, { etat: SONNE, bloque: 9, vx: dx / d * 9, vz: dz / d * 9 }); w.fx.push(['souffle', r2(p.x), r2(p.z), p.pid]);
+      const [cx, cz] = K.COFFRES[p.coffre]; if (p.coffre !== w.bombe) { const g = (p.coffre === w.ici ? K.ICI : K.GAIN) * fois; p.score += g; p.ang = Math.atan2(cx - p.x, cz - p.z); w.fx.push(['gain', r2(p.x), r2(p.z), p.pid, g]); continue; }
+      const dx = p.x - bx + rnd(-0.5, 0.5), dz = p.z - bz, d = Math.hypot(dx, dz) || 1; n++; p.score += K.PERTE * fois; Object.assign(p, { etat: SONNE, bloque: 9, vx: dx / d * 9, vz: dz / d * 9 }); w.fx.push(['souffle', r2(p.x), r2(p.z), p.pid, K.PERTE * fois]);
     }
-    if (!n) { w.maitre.score += K.RATE; w.fx.push(['rate', EX, EZ, w.maitre.pid]); } w.bilan = n; w.fx.push(['boum', bx, bz, n]);
+    if (n) { w.maitre.score += K.PIEGE * n * fois; w.fx.push(['piege', EX, EZ, w.maitre.pid, K.PIEGE * n * fois]); } else { w.maitre.score += K.RATE * fois; w.fx.push(['rate', EX, EZ, w.maitre.pid, K.RATE * fois]); } w.bilan = n; w.fx.push(['boum', bx, bz, n]);
   },
   bouge(w, p, dt) {
     p.repos = Math.max(0, p.repos - dt);
@@ -63,7 +63,7 @@ export const menteur = {
   bot(w, p, dt) {
     p.ix = p.iz = 0; if (w.fin >= 0 || w.ph === OUVRE) { p.plan = null; return; } const s = Math.min(1, p.skill);
     if (p.etat === MAITRE) { // il ment une fois sur deux environ, et change parfois d'avis pour semer le doute
-      const o = p.plan ??= { but: Math.random() < 0.42 ? w.bombe : Math.floor(Math.random() * 4), attend: rnd(0.6, 1.8), change: Math.random() < 0.35 ? rnd(0.8, 3.2) : 99 };
+      const o = p.plan ??= { but: Math.random() < 0.38 ? w.bombe : Math.floor(Math.random() * 4), attend: rnd(0.6, 1.8), change: Math.random() < 0.35 ? rnd(0.8, 3.2) : 99 };
       if (w.ph === POSE && w.ici < 0 && (o.attend -= dt) <= 0) this.plante(w, o.but); if (w.ph === CHOISIT) { if ((o.change -= dt) <= 0) { o.change = 99; this.plante(w, (w.ici + 1 + Math.floor(Math.random() * 3)) % 4); } if (Math.random() < dt * 0.5) p.press = 1; } return;
     }
     if (w.ph === POSE) { const o = p.plan ??= { x: rnd(-6, 6), z: rnd(K.CORDE + 0.7, 5) }; const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d > 0.3) { p.ix = dx / d * 0.5; p.iz = dz / d * 0.5; } return; }

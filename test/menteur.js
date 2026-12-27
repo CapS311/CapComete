@@ -8,10 +8,13 @@ const jusque = (w, ph) => { let i = 0; while (w.ph !== ph || w.pt > DT * 1.5) { 
 for (const [i, [x, z]] of TAPIS.entries()) { assert.equal(surTapis(x, z), i); assert(z + K.RT < K.CORDE); for (const [j, [a, b]] of TAPIS.entries()) if (i !== j) assert(Math.hypot(a - x, b - z) > K.RT * 2, 'tapis séparés'); }
 for (let n = 2; n <= 8; n++) for (let i = 0; i < n; i++) assert(depart(i, n)[1] > K.CORDE && Math.abs(depart(i, n)[0]) < K.SALLE[0]);
 { // points : +2 coffre plein, -2 bombe, 0 hors des tapis ; le Maître ne perd rien si quelqu'un saute
-  const w = make(4), l = w.players.filter((p) => p !== w.maitre), sain = (w.bombe + 1) % 4; jusque(w, CHOISIT); pose(l[0], w.bombe); pose(l[1], sain); Object.assign(l[2], { x: 0, z: 5 }); jusque(w, OUVRE); assert(l.every((p) => p.score === 0)); passe(w, K.BOUM + 0.1); assert.deepEqual(l.map((p) => p.score), [-2, 2, 0]); assert.equal(w.maitre.score, 0); assert.equal(l[0].etat, SONNE); assert.equal(w.bilan, 1);
+  const w = make(4), l = w.players.filter((p) => p !== w.maitre), sain = (w.bombe + 1) % 4; w.ici = (w.bombe + 2) % 4; jusque(w, CHOISIT); pose(l[0], w.bombe); pose(l[1], sain); Object.assign(l[2], { x: 0, z: 5 }); jusque(w, OUVRE); assert(l.every((p) => p.score === 0)); passe(w, K.BOUM + 0.1); assert.deepEqual(l.map((p) => p.score), [-2, 2, 0]); assert.equal(w.maitre.score, K.PIEGE); assert.equal(l[0].etat, SONNE); assert.equal(w.bilan, 1);
 }
 { // personne sur la bombe : le Maître perd 2 points
-  const w = make(3), m = w.maitre, l = w.players.filter((p) => p !== m); jusque(w, CHOISIT); l.forEach((p, i) => pose(p, (w.bombe + 1 + i) % 4)); jusque(w, OUVRE); passe(w, K.BOUM + 0.1); assert.equal(m.score, -2); assert(l.every((p) => p.score === 2));
+  const w = make(3), m = w.maitre, l = w.players.filter((p) => p !== m); w.ici = w.bombe; jusque(w, CHOISIT); l.forEach((p, i) => pose(p, (w.bombe + 1 + i) % 4)); jusque(w, OUVRE); passe(w, K.BOUM + 0.1); assert.equal(m.score, -2); assert(l.every((p) => p.score === 2));
+}
+{ // le coffre du panneau vaut 4 s'il est plein ; au dernier tour, tout compte double
+  for (const dernier of [false, true]) { const w = make(3), l = w.players.filter((p) => p !== w.maitre), f = dernier ? 2 : 1; if (dernier) w.tour = w.tours - 1; w.ici = (w.bombe + 1) % 4; jusque(w, CHOISIT); pose(l[0], w.ici); pose(l[1], w.bombe); jusque(w, OUVRE); passe(w, K.BOUM + 0.1); assert.deepEqual([l[0].score, l[1].score, w.maitre.score], [K.ICI * f, K.PERTE * f, K.PIEGE * f]); }
 }
 { // le panneau : gauche, droite, un cran par appui, bloqué à la fin ; le cordon retient les joueurs
   const w = make(3), m = w.maitre, q = w.players.find((p) => p !== m); w.input(m.pid, -1, 0, false); w.input(q.pid, 0, -1, false); passe(w, 0.5); assert.equal(w.ici, 1); assert(q.z >= K.CORDE + K.RJ - 1e-6); w.input(m.pid, 0, 0, false); w.step(DT); w.input(m.pid, -1, 0, false); w.step(DT); assert.equal(w.ici, 0); w.input(m.pid, 0, 0, false); w.step(DT);

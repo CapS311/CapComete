@@ -9,7 +9,7 @@ import { ecran } from './menteur/ecran.js';
 import { son } from './menteur/sons.js';
 
 const PI = Math.PI, borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), doux = (k) => { k = borne(k); return k * k * (3 - 2 * k); }, rebond = (k) => (k < 0.7 ? (k / 0.7) ** 2 : 1 - 0.09 * Math.sin((k - 0.7) / 0.3 * PI));
-const FEU = ['#ffd23f', '#ff8a3d', '#ff4d4d', '#fff3b0'], SUIE = ['#3a2b5c', '#5a4a80', '#8576a8'], OR = ['#ffc845', '#ffe07a', '#fff3b0'], ETOILES = ['#ffd93b', '#ffffff', '#ff9f4a'], CONFETTIS = ['#ff5f95', '#ffd23f', '#29c4c9', '#8f6df0', '#ffffff'], TAILLE = 1.18, NOIR = '#2b2140', GX = 0, GZ = 0.6, GE = 1.7; // GX, GZ, GE : place et taille du grand coffre d'or de la fin
+const FEU = ['#ffd23f', '#ff8a3d', '#ff4d4d', '#fff3b0'], SUIE = ['#3a2b5c', '#5a4a80', '#8576a8'], OR = ['#ffc845', '#ffe07a', '#fff3b0'], ETOILES = ['#ffd93b', '#ffffff', '#ff9f4a'], CONFETTIS = ['#ff5f95', '#ffd23f', '#29c4c9', '#8f6df0', '#ffffff'], TAILLE = 1.42, NOIR = '#2b2140', GX = 0, GZ = 0.6, GE = 1.7; // GX, GZ, GE : place et taille du grand coffre d'or de la fin
 // ---------- Gestes : posés par-dessus la marche du moteur ----------
 const raz = (m) => { m.body.position.set(0, 0, 0); m.body.rotation.set(0, 0, 0); m.head.rotation.set(0, 0, 0); for (const g of [m.lL, m.lR]) { g.rotation.set(0, 0, 0); g.scale.setScalar(1); } m.aL.rotation.set(0, 0, -0.25); m.aR.rotation.set(0, 0, 0.25); };
 const GESTES = {
@@ -41,7 +41,7 @@ export function buildMenteur(renderer) {
   const vide = () => { for (const v of vus.values()) v.g?.oublie(); vus.clear(); bouts.length = 0; for (const g of D.gains) { g.s.visible = false; g.vie = 0; } for (const o of [...D.coffres, D.or]) o.k = 0; };
   decor.vide = vide;
 
-  const annonce = () => { son('maitre'); const moi = mien(x.m); if (vraie()) hud.titre(moi ? 'À toi de mentir !' : `Tour ${x.T[0]} sur ${x.T[1]}`, moi ? (monde.mine.size > 1 ? 'Les autres, fermez les yeux !' : 'Toi seul vois la mèche') : '', 1.7); };
+  const annonce = () => { son('maitre'); const moi = mien(x.m); if (vraie()) hud.titre(moi ? 'À toi de mentir !' : x.T[0] === x.T[1] ? 'Dernier tour !' : `Tour ${x.T[0]} sur ${x.T[1]}`, x.T[0] === x.T[1] ? 'Tous les points comptent double' : moi ? (monde.mine.size > 1 ? 'Les autres, fermez les yeux !' : 'Toi seul vois la mèche') : '', 1.7); };
   function suivre(world, dt) { // une fois par image : reprend l'état du serveur
     if (image === world.time) return; image = world.time; temps += dt; monde = world; const s = world.snap?.x; if (!s) return; x = s; joie = Math.max(0, joie - dt * 0.6); S.cri = Math.max(0, S.cri - dt * 3);
     if (arrivee >= 0) {
@@ -90,17 +90,18 @@ export function buildMenteur(renderer) {
       v.g?.regle(type, borne(visage), temps + v.n, 0); const t = v.suie ? 0.85 : 0; if (t !== v.teint) { v.teint = t; p.h.teint?.(NOIR, t); } const e = v.haut ? 1.12 : 1; o.scale.setScalar(TAILLE * e);
       o.position.set(v.x, v.y, v.z); v.face = face; const vit = Math.hypot(v.x - ax, v.z - az) / Math.max(dt, 0.001); v.vite += (vit - v.vite) * Math.min(1, dt * 14); return { air: false, speed: v.geste ? 0 : v.vite, face };
     },
-    fx([kind, fx, fz, a], world) {
+    fx([kind, fx, fz, a, pts], world) {
       const v = vus.get(a), moi = mien(a), tape = (k) => { world.shake = Math.max(world.shake, k); };
       if (kind === 'maitre') { if (x && arrivee < 0) { monde = world; x = world.snap?.x ?? x; annonce(); } }
       else if (kind === 'ici') { son('ici'); S.cri = 1; jette(fx, 2.6, fz - 0.6, 6, OR, { haut: 2 }); } else if (kind === 'cri') { son('cri'); S.cri = 1; const m = vus.get(x?.m); if (m) m.cri = 0; dit('ICI !', K.ESTRADE[0], 5, K.ESTRADE[1], '#d3203f', true); }
-      else if (kind === 'ouvert') { son('ouvert'); if (vraie()) hud.titre('Choisis !', '', 0.9); } else if (kind === 'elan') { if (moi) son('elan'); if (v) v.elan = 0; jette(fx, 0.15, fz, 5, ['#ffffff'], { force: 0.8, haut: 0.8, taille: 0.35, vie: 0.4, poids: 0, g: 1 }); }
+      else if (kind === 'ouvert') { son('ouvert'); if (vraie()) hud.titre('Choisis !', 'Le coffre « ICI ! » vaut double… s’il est plein', 1.4); } else if (kind === 'elan') { if (moi) son('elan'); if (v) v.elan = 0; jette(fx, 0.15, fz, 5, ['#ffffff'], { force: 0.8, haut: 0.8, taille: 0.35, vie: 0.4, poids: 0, g: 1 }); }
       else if (kind === 'pousse') { son('pousse'); if (moi) tape(0.22); jette(fx, 1.3, fz, 7, ETOILES, { haut: 2.6 }); joie = Math.max(joie, 0.4); } else if (kind === 'ferme') { son('ferme'); hud.compte(''); }
-      else if (kind === 'gain') { dit('+2', fx, 2.7, fz, '#2f9e5a', moi); if (moi) son('pieces'); } else if (kind === 'souffle') { if (v) { v.souffle = v.suie = 1; v.depuis = 0; } dit('-2', fx, 3.2, fz, NOIR, moi, '#ff8a8a'); if (moi) tape(0.6); }
-      else if (kind === 'rate') { dit('-2', fx, 5.2, fz, NOIR, moi, '#ff8a8a'); fumee(fx, K.ESTRADE[2] + 1.3, fz + 0.5, 12, 0.8); }
+      else if (kind === 'gain') { dit(`+${pts}`, fx, 3.1, fz, pts > K.GAIN ? '#e08a00' : '#2f9e5a', moi || pts > K.GAIN); if (moi) son('pieces'); } else if (kind === 'souffle') { if (v) { v.souffle = v.suie = 1; v.depuis = 0; } dit(`${pts}`, fx, 3.4, fz, NOIR, moi, '#ff8a8a'); if (moi) tape(0.6); }
+      else if (kind === 'piege') dit(`+${pts}`, fx, 5.2, fz, '#2f9e5a', moi);
+      else if (kind === 'rate') { dit(`${pts}`, fx, 5.2, fz, NOIR, moi, '#ff8a8a'); fumee(fx, K.ESTRADE[2] + 1.3, fz + 0.5, 12, 0.8); }
       else if (kind === 'boum') {
         joie = 1; K.COFFRES.forEach(([cx, cz], i) => { if (i !== x.b) dore(cx, 1.3, cz + 0.2, 12, 0.85); }); son('pieces'); if (a) { son('boum'); tape(0.65); jette(fx, 1.6, fz, 34, FEU, { force: 2.3, taille: 0.55, haut: 5, vie: 0.7, poids: 5, g: 1 }); fumee(fx, 1.6, fz, 22, 1.3); jette(fx, 1.4, fz, 12, ETOILES, { force: 2, haut: 5 }); } else { son('rate'); fumee(fx, 1.8, fz, 8, 0.6); }
-        if (vraie()) hud.titre(x.i === x.b ? 'Menteur !' : 'C’était vrai !', a ? (a > 1 ? `${a} dans le piège` : 'Un dans le piège') : 'Personne dans le piège : le Maître perd 2', 1.5);
+        if (vraie()) hud.titre(x.i === x.b ? 'Menteur !' : 'C’était vrai !', a ? (a > 1 ? `${a} dans le piège` : 'Un dans le piège') : 'Personne dans le piège, le Maître perd des points', 1.5);
       } else if (kind === 'fin') joie = 1; else return false;
       return true;
     },
