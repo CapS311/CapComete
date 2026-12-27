@@ -2,6 +2,9 @@
 
 Réunit les nouveaux graphismes (plateau **Brumebourg**) et les dix mini-jeux en plus. Elle tourne sur http://localhost:3500, à côté des autres versions, qui restent telles quelles.
 
+## Casier
+Pour chaque skin : sa démarche, son emote de victoire et les huit emotes de sa roue. Listes et contrôle : `shared/style.js` ; démarches écrites : `public/js/brume/demarches.js` ; roue : `public/js/interface/roue.js` et `emotes.js` ; test : `node test/style.js`. Pour ranger un autre modèle sous un skin, ajouter `variante: '<id du skin>'` à sa ligne dans `shared/personnages.js`.
+
 ## Mini-jeux refaits un par un
 - **Bousculade** (fini) : double-clique sur `tester-bousculade.cmd`, ou ouvre http://localhost:3500/?essai=bousculade quand le jeu est lancé. Options : `&total=2` à `8` joueurs, `&niveau=0` à `2` pour les bots, `&ecran=2` pour deux joueurs sur le même clavier.
 - Règles et bots : `game/bousculade.js` ; tailles des anneaux : `shared/arenes.js` ; décor : `blender/bousculade.py` ; animations et effets : `public/js/arenes/bousculade.js`.

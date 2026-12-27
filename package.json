@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/rules.js && node test/personnages.js && node test/lot1.js && node test/entrainement.js && node test/simulate.js && node test/tirage.js && node test/voyage.js && node test/tuto.js && node test/pie.js && node test/playtest.js && node test/atelier.js && node test/pause.js"
+    "test": "node test/rules.js && node test/personnages.js && node test/lot1.js && node test/entrainement.js && node test/simulate.js && node test/tirage.js && node test/voyage.js && node test/tuto.js && node test/pie.js && node test/playtest.js && node test/atelier.js && node test/pause.js && node test/style.js"
   },
   "dependencies": {
     "@fontsource/lilita-one": "^5.3.1",
