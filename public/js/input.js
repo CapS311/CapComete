@@ -34,8 +34,8 @@ addEventListener('blur', () => down.clear());
 export const DEVICES = [['auto', 'Tout (1 joueur)'], ['k1', 'ZQSD + Espace'], ['k2', 'Flèches + Entrée'], ...Array.from({ length: 8 }, (_, i) => [`g${i}`, `Manette ${i + 1}`])];
 const MAC = /Mac/.test(navigator.platform); // pas de Ctrl droit sur un MacBook : Option droite
 
-// Bouton « Prêt », distinct de l'action pour pouvoir s'entraîner en même temps.
-const start = (i) => !!navigator.getGamepads?.()[i]?.buttons[9]?.pressed;
+// Bouton « Prêt » (RB, R1 ou R ; Options ouvre le menu), distinct de l'action pour pouvoir s'entraîner en même temps.
+const start = (i) => !!navigator.getGamepads?.()[i]?.buttons[5]?.pressed;
 export const readReady = (d) => (d === 'k1' ? held('KeyE') : d === 'k2' ? held('Backspace') : d !== 'auto' ? start(+d[1]) : held('KeyE') || held('Backspace') || [0, 1, 2, 3].some(start));
 
 // Mini-jeux à touches affichées : directions qui viennent d'être appuyées, dans l'ordre (0 haut, 1 droite, 2 bas, 3 gauche). Sur manette : croix, stick ou les quatre boutons.

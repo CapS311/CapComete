@@ -11,6 +11,7 @@ import { creerMenus } from './interface/menus.js';
 import { creerEmotes } from './interface/emotes.js';
 import { creerAvis } from './interface/avis.js';
 import { creerPlaytest } from './interface/playtest.js';
+import { creerPause } from './interface/pause.js';
 import { creerAtelier } from './interface/atelier.js';
 import { naviguer } from './interface/navigation.js';
 import { PERSOS, persoJoueur } from '/shared/personnages.js';
@@ -68,7 +69,7 @@ let file = null;
 function recevoir(m) {
   if (file) return file.push(m);
   if (m.t !== 'mini' || m.annonce || prete(m.id)) return handle(m);
-  file = [m]; charger(m.id).then(() => { const l = file; file = null; l.forEach(recevoir); });
+  file = [m]; charger(m.id).then(() => { const l = file ?? []; file = null; l.forEach(recevoir); });
 }
 let boot = null;
 const relance = () => { if (!$('relance')) document.body.append(h('div', { id: 'relance', role: 'alert' }, 'Le jeu a été mis à jour : ferme la fenêtre noire, puis relance-le.')); };
@@ -82,7 +83,7 @@ const handle = (m) => ({
     if (m.charge) { if (!charge) ouvrirCharge(m); charge.p = m.charge; } else if (charge) { charge.fini = true; if (m.phase === 'lobby') { fermerCharge(); chargement.cacher(); } }
     if (m.phase === 'lobby' && veutCouleur && mine.size) { veutCouleur = false; const o = m.players.find((p) => p.color === maCouleur); if (!o || o.bot) say('color', { pid: Math.min(...mine), color: maCouleur }); } // sa couleur habituelle, si elle est libre
     document.body.classList.toggle('en-tuto', !!m.tuto); document.body.classList.toggle('en-voyage', !!m.voyage); if (m.tuto) world.overview = false; assignDevices(); world.setState(m, mine); preparerVoix(m.players);
-    if (was !== m.phase) { if (m.phase === 'lobby') { mini = ask = end = null; regie.arreter(); } if (m.phase === 'board' ? !m.essai : m.phase !== 'intro' && m.phase !== 'mini') ecran.ouvrir(0.6); if (m.phase === 'board') { mini = null; seenResults = null; } document.activeElement?.blur(); }
+    if (was !== m.phase) { if (m.phase === 'lobby') fige = false; menuPause.suivre(); if (m.phase === 'lobby') { mini = ask = end = null; regie.arreter(); } if (m.phase === 'board' ? !m.essai : m.phase !== 'intro' && m.phase !== 'mini') ecran.ouvrir(0.6); if (m.phase === 'board') { mini = null; seenResults = null; } document.activeElement?.blur(); }
     if (m.phase !== 'board') { world.sort.quitter(); world.gains.vide(); } setMood(world.sort.actif ? 'action' : { lobby: 'calme', end: 'calme', board: 'plateau' }[m.phase] || world.arena?.musique || 'action', m.settings?.map); screen = m.phase; render();
   },
   ask() { ask = m; if (m.kind === 'path') world.fleches.ranger(m); cur = Math.max(0, m.options.findIndex((o) => !o.off)); askAt = performance.now(); if (m.des) world.des.attendre(m.pid, m.des); if (mine.has(m.pid)) sfx('ok'); render(); },
@@ -99,8 +100,9 @@ const handle = (m) => ({
     if (m.count && !m.entree) m.lead ? setTimeout(() => { if (mini?.count && screen === 'mini') countdown(m.count); }, m.lead * 1000) : countdown(m.count); render();
   },
   charge() { if (charge) charge.p = m.p; },
+  parti() { sortir(); }, pause() { fige = m.fige; menuPause.recu(m.on); },
   pie() { pie.jauge(m); },
-  compte() { countdown(m.n); provoque(m.n * 1000 + 700); },
+  compte() { countdown(m.n); if (!m.reprise) provoque(m.n * 1000 + 700); },
   passe() { if (m.fin) regie.passe(); else passes = m; },
   fin() { regie.fin(infosFin(m), m.court); },
   retry() { if (world.arena && screen === 'intro' && mini) { mini.snap = lastSnap = m.snap; forget(); world.startMini(mini, true); } },
@@ -244,15 +246,17 @@ function assignDevices() {
 }
 const slot = (now) => Math.floor((now - askAt) / 120) % ask.options.length; // part de la roue sous le repère
 function choose(i) { const o = ask?.options[i]; if (!o || o.off || !mine.has(ask.pid)) return; sfx('ok'); say('answer', { id: ask.id, v: o.v }); }
+const REPOS = { x: 0, z: 0, a: false, saut: false, b: false }, repos = {};
 function poll(now) {
   if (tapped.size && !/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) principal = 'clavier';
   for (const g of lirePads(now)) { // manettes hors du jeu lui-même : menus, carte et règles
+    if (menuPause.manette(g)) continue;
     if (emotes.manette(g)) continue;
     const menu = screen === 'home' || screen === 'lobby' || screen === 'end' || bilan() || ((banc.libre || atelier.ouvert) && !world.overview), d = `g${g.i}`; if (g.x && menu) menus.tourner(g.x * 0.05);
-    if (g.b.includes(9) && screen === 'lobby' && !Object.values(devs).includes(d) && (mine.size > 1 || (principal && principal !== d))) { // une autre manette demande à jouer sur cet écran
+    if (g.b.includes(5) && screen === 'lobby' && !Object.values(devs).includes(d) && (mine.size > 1 || (principal && principal !== d))) { // une autre manette demande à jouer sur cet écran
       if (st.players.length < 8) { const un = Math.min(...mine); if (devs[un] === 'auto') devs[un] = principal === 'clavier' ? 'k1' : principal; attendus.push(d); say('addLocal', {}); sfx('ok'); } continue;
     }
-    if (g.b.some((k) => k !== 9) || g.dir) principal = mine.size > 1 ? principal : d;
+    if (g.b.some((k) => k !== 5) || g.dir) principal = mine.size > 1 ? principal : d;
     if (g.b.includes(8)) help.toggle(st, { onglet: ['intro', 'mini'].includes(screen) ? 'mini' : 'base' });
     else if (helpOpen()) { if (g.b.includes(1)) help.toggle(st); else if (g.dir || g.b.includes(0)) naviguer([help], { dir: g.dir, appuie: g.b.includes(0) }); }
     else if (menu) { if (g.b.includes(1)) menus.retour(); else if (g.b.includes(3)) menus.casier(); else if (g.dir || g.b.includes(0)) { if (naviguer([$('ui'), $('playtest'), $('atelier'), $('corner')], { dir: g.dir, appuie: g.b.includes(0) })) sfx('move'); } }
@@ -261,7 +265,8 @@ function poll(now) {
   }
   const dz = Math.min(50, now - (poll.avant ?? now)); poll.avant = now; if (screen === 'board' && !helpOpen() && !emotes.ouvert) { const y = gachettes(); if (y) world.molette(y * dz * 1.1); } // R2 : plus près ; L2 : plus loin
   for (const pid of mine) {
-    const r = read(devs[pid] || 'auto'), p = prev[pid] || { x: 0, z: 0, a: false }, hit = r.a && !p.a;
+    const vrai = read(devs[pid] || 'auto'), pret = readReady(devs[pid] || 'auto'), fleches = taps(devs[pid] || 'auto'); if (menuPause.ouvert) repos[pid] = true; else if (repos[pid] && !vrai.a && !vrai.b && !pret) repos[pid] = false; // menu ouvert : commandes au repos, jusqu'à ce que le bouton qui l'a fermé soit relâché
+    const r = repos[pid] ? REPOS : vrai, p = prev[pid] || { x: 0, z: 0, a: false }, hit = r.a && !p.a;
     const dx = Math.abs(r.x) > 0.5 && Math.abs(p.x) <= 0.5 ? Math.sign(r.x) : 0;
     if (screen === 'board' && ask?.pid === pid && now - askAt > 250 && !helpOpen() && !emotes.ouvert && !plateau.ajout) {
       if (ask.kind === 'path') { const dz = Math.abs(r.z) > 0.5 && Math.abs(p.z) <= 0.5 ? Math.sign(r.z) : 0, i = dx || dz ? world.fleches.vers(dx, dz, cur) : cur; if (i !== cur) { cur = i; sfx('move'); plateau.marquer(); } }
@@ -270,9 +275,9 @@ function poll(now) {
       if (hit) { if (ask.kind === 'path' && world.overview) voirCarte(); else if (ask.kind === 'sort') frapper(); else choose(cur); } // carte ouverte : on revient d'abord aux flèches
     }
     if (hit && regie.active && !helpOpen() && !pie.tape(pid)) passer();
-    const go = readReady(devs[pid] || 'auto'); if (screen === 'intro' && go && !was[pid] && !(regie.nom === 'annonce') && !helpOpen() && !st.ready?.includes(pid)) { sfx('ok'); say('ready', { pid }); } was[pid] = go;
+    const go = !repos[pid] && pret; if (screen === 'intro' && go && !was[pid] && !(regie.nom === 'annonce') && !helpOpen() && !st.ready?.includes(pid)) { sfx('ok'); say('ready', { pid }); } was[pid] = go;
     if (world.arena?.commande && !helpOpen() && (screen === 'mini' || (screen === 'intro' && mini?.practice))) { const dz = Math.abs(r.z) > 0.5 && Math.abs(p.z) <= 0.5 ? Math.sign(r.z) : 0; if (dx || dz || hit) world.arena.commande(pid, dx, dz, hit); }
-    if (MINIS[mini?.id]?.qte && (screen === 'mini' || (screen === 'intro' && mini.practice))) { for (const d of taps(devs[pid] || 'auto')) if (!helpOpen() && world.arena?.touche?.(pid, d)) say('touche', { pid, d }); }
+    if (MINIS[mini?.id]?.qte && (screen === 'mini' || (screen === 'intro' && mini.practice))) { for (const d of fleches) if (!repos[pid] && !helpOpen() && world.arena?.touche?.(pid, d)) say('touche', { pid, d }); }
     else if (screen === 'mini' || (screen === 'intro' && mini?.practice)) {
       const q = (v) => Math.round(v * 8) / 8, s = sent[pid] || { at: 0 }, x = q(r.x), z = q(r.z), deux = !!MINIS[mini?.id]?.coup, a = deux ? r.saut : r.a, b = deux && r.b, e = MINIS[mini?.id]?.equilibre && r.e ? r.e.map(q) : undefined, penche = e?.join(); // deux boutons : sauter et frapper ; e : stick droit des jeux d'équilibre
       if (a && !s.a) { world.appui(pid); if (/saut/i.test(MINIS[mini?.id]?.action)) voix(player(pid), 'saut', { chance: 0.3 }); } if (a !== s.a || b !== s.b || ((x !== s.x || z !== s.z || penche !== s.penche) && now - s.at > 40)) { say('in', { pid, x, z, a, b, e }); sent[pid] = { x, z, a, b, penche, at: now }; }
@@ -283,7 +288,6 @@ function poll(now) {
   plateau.tic(); aidePasser(); endPoll();
 }
 const finTuto = () => { if (st?.tuto && st.host === me) say('finTuto'); }; ecran.quand(finTuto, () => st?.host === me); // l'hôte seul arrête le tuto
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && regie.nom === 'tuto' && !helpOpen()) finTuto(); });
 const voirCarte = () => { if (screen === 'board' && !atelier.ouvert && !st?.tuto && !st?.voyage && !world.sort.actif) { world.overview = !world.overview; render(); } };
 addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) voirCarte(); });
 // Molette : approcher ou éloigner la caméra du plateau, à tout moment. Une liste qui défile garde la molette pour elle.
@@ -373,10 +377,20 @@ function drawClock(s) {
 }
 function finale() { world.panel = 'fin'; return end ? jeu.finale(end) : h('div'); }
 
-const help = buildHelp(h), helpOpen = () => !help.hidden; document.body.append(help);
-const majCoin = menus.coin({ carte: voirCarte, regles: () => help.toggle(st, { onglet: ['intro', 'mini'].includes(screen) ? 'mini' : 'base' }), muet: isMuted });
+const help = buildHelp(h), helpOpen = () => !help.hidden || menuPause.ouvert; document.body.append(help); // règles ou menu ouverts : le jeu ne reçoit plus rien
+// ---------- Menu (Échap, Options) ----------
+let fige = false; // partie en pause : l'image s'arrête aussi
+const menuPause = creerPause(G, { aide: { ouverte: () => !help.hidden, fermer: () => { if (!help.hidden) help.toggle(st); }, ouvrir: (onglet) => help.toggle(st, { onglet }) }, tuto: () => !!st?.tuto && regie.nom === 'tuto' && st.host === me, finTuto, essai: !!essai, quandChange: () => majCoin(),
+  partir() { save('salon', null); if (essai) return void (location.href = '/'); if (ws?.readyState === 1) say('partir'); else sortir(); } });
+// Salon quitté : on revient à l'accueil sans rien garder de la partie.
+function sortir() {
+  if (!st) return; event({ e: 'coupe' }); fermerCharge(); chargement.cacher(); file = null; fige = false; st = me = lastSnap = seenResults = mini = ask = end = null; mine = new Set(); error = ''; screen = 'home';
+  document.body.classList.remove('en-tuto', 'en-voyage', 'annonce'); history.replaceState(null, '', location.pathname); ecran.ouvrir(0.6); setMood('calme'); render();
+}
+const majCoin = menus.coin({ carte: voirCarte, regles: () => help.toggle(st, { onglet: ['intro', 'mini'].includes(screen) ? 'mini' : 'base' }), muet: isMuted, menu: () => menuPause.ouvrir() });
 if (/[?&]vue\b/.test(location.search)) window.monde = world; // réglages de caméra pendant les essais
 compteur(world); render(); await chargement.etape('On allume les lumières…', 0.96); connect(); prechauffer();
+let redessine = false; addEventListener('resize', () => { redessine = true; }); // la fenêtre change de taille pendant une pause : une image est refaite
 let images = 0, last = performance.now();
-function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; poll(now); world.frame(dt); menus.tic(); atelier.tic(); if (images < 3 && ++images === 3) chargement.ouvert(() => ecran.ouvrir(0.6, true)); } // la suite est demandée d'abord : une erreur dans une image ne fige pas le jeu
+function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; poll(now); if (!fige || redessine) { world.frame(fige ? 1e-4 : dt); redessine = false; } menus.tic(); atelier.tic(); if (images < 3 && ++images === 3) chargement.ouvert(() => ecran.ouvrir(0.6, true)); } // la suite est demandée d'abord : une erreur dans une image ne fige pas le jeu
 requestAnimationFrame(loop);

@@ -35,7 +35,7 @@ export function tester(r, { id, issue, node }) {
 // quoi : « arreter » rend la main sur la liste, « quitter » ramène au salon.
 export function couper(r, quoi) {
   const b = r.banc; if (!b || !['arreter', 'quitter'].includes(quoi)) return; if (b.choisir) { if (quoi === 'quitter') lance(b, null); return; }
-  b.stop = quoi; for (const f of [...b.reveils]) f(); r.pending?.done(null); r.goNow?.();
+  r.degeler(); b.stop = quoi; for (const f of [...b.reveils]) f(); r.pending?.done(null); r.goNow?.();
 }
 export function jourNuit(r) { if (!r.banc) return; r.turn = r.turn === 3 ? 1 : 3; r.sync(); }
 

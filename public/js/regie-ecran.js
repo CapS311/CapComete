@@ -36,7 +36,7 @@ export function creerEcran(h, face, image) {
   return {
     quand(f, si) { arreter = f; peutArreter = si; },
     tuto({ signe, titre, texte, cases }, n, total) {
-      montre('tuto', h('div.tuto', {}, peutArreter() ? h('button.btn.alt.small.stop-tuto', { onclick: (e) => { e.currentTarget.blur(); arreter?.(); } }, TOUCHES.retour('auto'), 'Arrêter le tuto') : null,
+      montre('tuto', h('div.tuto', {}, peutArreter() ? h('button.btn.alt.small.stop-tuto', { onclick: (e) => { e.currentTarget.blur(); arreter?.(); } }, TOUCHES.stop('auto'), 'Arrêter le tuto') : null,
         cases ? h('div.cases-tuto', {}, cases.map(([k, l], i) => h('div', { style: `animation-delay:${(0.7 + i * 0.9).toFixed(2)}s` }, pastille(k), h('span', {}, h('b', {}, SPACES[k].name), l)))) : null,
         h('div.bande', {}, pastille(signe, !SPACES[signe]), h('div', {}, h('strong', {}, titre), h('p', {}, gras(texte))), h('div.fil', { 'aria-label': `Étape ${n + 1} sur ${total}` }, Array.from({ length: total }, (_, i) => h(`i${i < n ? '.vu' : i === n ? '.la' : ''}`))))));
     },

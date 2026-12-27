@@ -3,16 +3,16 @@
 import { mkdirSync, readFileSync, writeFile } from 'node:fs';
 import path from 'node:path';
 
-let fichier = null, M = { record: null, sacs: {}, liane: 0 }, attente = null;
+let fichier = null, M = { record: null, sacs: {}, saut: 0 }, attente = null;
 const liste = (s) => Array.isArray(s) && s.every((v) => Number.isInteger(v) && v >= 0);
 export function ouvrir(f) {
-  fichier = f; try { mkdirSync(path.dirname(f), { recursive: true }); const d = JSON.parse(readFileSync(f, 'utf8')), r = d.record; M = { record: r && Number.isFinite(r.burgers) ? { burgers: r.burgers, nom: String(r.nom ?? '').slice(0, 24) } : null, sacs: Object.fromEntries(Object.entries(d.sacs ?? {}).filter(([, s]) => liste(s))), liane: Number.isFinite(d.liane) ? d.liane : 0 }; } catch { /* premier lancement */ }
+  fichier = f; try { mkdirSync(path.dirname(f), { recursive: true }); const d = JSON.parse(readFileSync(f, 'utf8')), r = d.record; M = { record: r && Number.isFinite(r.burgers) ? { burgers: r.burgers, nom: String(r.nom ?? '').slice(0, 24) } : null, sacs: Object.fromEntries(Object.entries(d.sacs ?? {}).filter(([, s]) => liste(s))), saut: Number.isFinite(d.saut) ? d.saut : 0 }; } catch { /* premier lancement */ }
 }
 function garder() { if (!fichier || attente) return; attente = setTimeout(() => { attente = null; writeFile(fichier, JSON.stringify(M), () => {}); }, 300); attente.unref?.(); }
 export const record = () => M.record;
 export function nouveauRecord(burgers, nom) { if (M.record && burgers <= M.record.burgers) return; M.record = { burgers, nom }; garder(); }
-export const recordLiane = () => M.liane ?? 0; // en mètres
-export function nouveauRecordLiane(metres) { if (metres <= recordLiane()) return; M.liane = metres; garder(); }
+export const recordLiane = () => M.saut ?? 0; // en mètres
+export function nouveauRecordLiane(metres) { if (metres <= recordLiane()) return; M.saut = metres; garder(); }
 // Tire une animation parmi n : toutes passent une fois avant qu'une seule revienne.
 export function tirer(cle, n) {
   let s = (M.sacs[cle] ?? []).filter((v) => v < n); const der = M.sacs[`${cle}:vu`]?.[0];
