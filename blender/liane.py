@@ -22,10 +22,10 @@ def racines(A, r, n=6, c=ECORCE, L=1.6): [tb(A, [(math.cos(a) * r * .5, .9, math
 def mousse(A, L): [b(A, r, p, ('#6fbf45', '#86cf52')[i % 2], (1.2, .4, 1), 12) for i, (*p, r) in enumerate(L)]
 M = {}
 # ---------- Le sol : sous-bois vert et sentier clair où l'on retombe ----------
-A = M['sol'] = Atelier(801); X0, X1, Z0, Z1 = -78, 118, -56, 24
+A = M['sol'] = Atelier(801); X0, X1, Z0, Z1 = -110, 335, -56, 24
 def solc(u, v):
     x, z = X0 + (X1 - X0) * u, Z1 - (Z1 - Z0) * v; t = .5 + .5 * bruit(x * .32, z * .5) + .25 * bruit(x * 1.1, z * 1.3); g = mix(lin('#5f9a38'), lin('#8cc24a'), ss(.2, .9, t)); e = abs(z - 4.5 - .35 * math.sin(x * .21)); s = 1 - ss(1.5, 2.5, e + .3 * bruit(x * .9, z * .9)); return mix(g, lin('#dcc98a') * (.93 + .12 * t), s * .9)
-A.grid('uni', lambda u, v: (lambda x, z: (x, -.02 + .16 * bruit(x * .16, z * .2) * ss(3, 6, abs(z - 4.5)) + .35 * ss(6, 16, 4.5 - z), z))(X0 + (X1 - X0) * u, Z1 - (Z1 - Z0) * v), 300, 120, col=solc, jit=0)
+A.grid('uni', lambda u, v: (lambda x, z: (x, -.02 + .16 * bruit(x * .16, z * .2) * ss(3, 6, abs(z - 4.5)) + .35 * ss(6, 16, 4.5 - z), z))(X0 + (X1 - X0) * u, Z1 - (Z1 - Z0) * v), 510, 90, col=solc, jit=0)
 # ---------- Le grand arbre et sa plateforme ----------
 A = M['grand'] = Atelier(802); TR = '#80583f'
 tb(A, [(0, -.3, 0), (.06, 2.4, 0), (-.04, 5.4, 0), (0, 8.4, -.2)], [1.25, .92, .86, .8], TR, 26, 7); racines(A, 1.15, 7, TR)
@@ -80,6 +80,25 @@ A = M['feuille'] = Atelier(839); feuille(A, (0, 0, -.25), (0, .15, 1), .5, .15, 
 A = M['bulle'] = Atelier(840); b(A, .5, (0, 0, 0), '#ffffff', n=12)
 A = M['nuage'] = Atelier(841); [b(A, r, p, '#ffffff', (1.15, .7, 1), 20) for p, r in (((0, 0, 0), 2.2), ((-2.4, -.3, .2), 1.6), ((2.5, -.25, 0), 1.7), ((-.9, .8, -.2), 1.5), ((1.2, .9, -.1), 1.4))]
 
+# ---------- Là-haut : ce qu'on croise pendant les très grands sauts ----------
+A = M['ballon'] = Atelier(850)
+def toile(u, v): k = int(u * 16) % 4; return lin(('#ff6b5a', '#ffd23f', '#ff6b5a', '#fff3dc')[k]) * (.88 + .2 * abs(math.sin(u * 16 * PI)))
+A.grid('uni', lambda u, v: (lambda a, r, y: (math.sin(a) * r, y, math.cos(a) * r))(u * TAU, (3.2 * math.sin(PI * min(1, v * .56)) if v < .9 else .95 - (v - .9) * 2.5) * (1 + .035 * abs(math.sin(u * 16 * PI))) if v > .001 else .001, 7.6 - 7.0 * v ** 1.25), 96, 40, col=toile, jit=0, flip=True)
+bx(A, 1.3, .95, 1.3, (0, -1.7, 0), '#c98a4f', e=.2); tore(A, .74, .1, (0, -1.2, 0), '#8f5a34', 1, 28); [tb(A, [(x * .6, -1.2, z * .6), (x * .74, .75, z * .74)], .04, '#8f5a34', 7, 2) for x in (-1, 1) for z in (-1, 1)]; b(A, .24, (0, -.35, 0), '#ffb52e', (1, 1.5, 1), 12)
+A = M['soucoupe'] = Atelier(851); lt(A, [(.0005, -.5), (1.0, -.45), (2.3, -.12), (2.7, .08), (2.3, .3), (1.2, .55), (.0005, .6)], '#b9a7f2', n=56); lt(A, [(1.15, .5), (1.05, 1.0), (.7, 1.45), (.0005, 1.65)], '#9fe8ff', n=36); [b(A, .2, (math.sin(a) * 2.1, .28, math.cos(a) * 2.1), ('#ffe04a', '#ff7fb0', '#7dff8a')[i % 3], n=12) for i, a in enumerate(np.arange(12) / 12 * TAU)]; lt(A, [(.0005, -.9), (.5, -.85), (.75, -.45)], '#7d6bd0', n=28)
+b(A, .42, (0, 1.0, .82), '#7be06a', (1, 1.05, .55), 18); [b(A, .13, (sx * .17, 1.1, 1.05), '#2b2140', (1, 1.3, .5), 10) for sx in (-1, 1)]
+A = M['planete'] = Atelier(852); A.grid('uni', lambda u, v: (lambda a, t: (math.sin(t) * math.sin(a) * 5, math.cos(t) * 5, math.sin(t) * math.cos(a) * 5))(u * TAU, .001 + v * (PI - .002)), 64, 40, col=lambda u, v: mix(lin('#ff9f6a'), lin('#ffd9a0'), .5 + .5 * math.sin(v * 24 + .6 * math.sin(u * TAU * 2))), flip=True, jit=0)
+with A.at((0, 0, 0), 0, (1, .12, 1), .5, .35): tore(A, 7.6, .9, (0, 0, 0), '#c9a7ff', 1, 72); tore(A, 9.3, .4, (0, 0, 0), '#ffd6f2', 1, 72)
+
+# Fleurs des haies, au bout des longs sauts : posées sur le devant de chaque houppe.
+for k, centres in enumerate((((-2.3, .8, 0), (0, 1.2, -.3), (2.3, .75, .1)), ((-2.0, 1.1, -.2), (.4, .8, .3), (2.4, 1.05, -.3)), ((-2.4, .7, .2), (-.3, .95, 0), (2.1, 1.3, -.4)))):
+    A = M[f'fleurs{k}'] = Atelier(860 + k); g = np.random.default_rng(860 + k)
+    for x, y, z in centres:
+        r = 1.45 + .25 * y
+        for i in range(15):
+            a, h = g.uniform(-1.25, 1.25), g.uniform(-.15, .95); c = math.sqrt(max(.05, 1 - h * h)); d = (math.sin(a) * c, h, math.cos(a) * c); p = (x + d[0] * r * 1.24, y + d[1] * r * .95, z + d[2] * r * 1.1); t0, teinte = g.uniform(.16, .23), ('#ff6fa5', '#ffd23f', '#ff8a3c', '#fff3f8', '#ff5a5a')[i % 5]
+            [b(A, t0 * .62, (p[0] + math.cos(q / 5 * TAU + i) * t0 * .72, p[1] + math.sin(q / 5 * TAU + i) * t0 * .72, p[2]), teinte, (1, 1, .5), 7) for q in range(5)]; b(A, t0 * .45, (p[0], p[1], p[2] + .07), '#fff0a0' if i % 5 != 1 else '#ff9a2e', n=6)
+
 ESSAI = 'essai' in sys.argv; MAT = materials(); objs = []; Sc = cycles(48); N = 12 if ESSAI else 80
 for i, (n, A) in enumerate(M.items()):
     for o in A.build(n, MAT): o.location = (i * 320, 0, 0); objs.append(o); o.visible_shadow = not o.name.endswith('lumiere')
@@ -89,7 +108,7 @@ W = bpy.data.worlds.new('ciel'); Sc.world = W; W.use_nodes = True; bg = W.node_t
 nt = W.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); mr = nt.nodes.new('ShaderNodeMapRange'); cr = nt.nodes.new('ShaderNodeValToRGB'); mr.inputs['From Min'].default_value = -1; e = cr.color_ramp.elements
 e[0].position = .3; e[0].color = (*lin('#d8e8a8'), 1); e[1].position = .75; e[1].color = (*lin('#d8f0e0'), 1); nt.links.new(tc.outputs['Generated'], sep.inputs[0]); nt.links.new(sep.outputs['Z'], mr.inputs['Value']); nt.links.new(mr.outputs[0], cr.inputs[0]); nt.links.new(cr.outputs[0], bg.inputs[0])
 so = sun((10, 26, 18), '#fff3cf', 2.8); so.hide_render = True; cuire(objs, 'jourA', ('DIRECT', 'INDIRECT'), N); log('cuisson 1'); so.hide_render = False; bg.inputs[1].default_value = 0; cuire(objs, 'jourB', ('INDIRECT',), N); log('cuisson 2')
-EGAL = ('bulle', 'brin', 'anneau', 'fanion', 'aile', 'papillon', 'feuille', 'ara') # ils tournent : lumière égale partout
+EGAL = ('bulle', 'brin', 'anneau', 'fanion', 'aile', 'papillon', 'feuille', 'ara', 'soucoupe') # ils tournent : lumière égale partout
 for o in objs:
     if 'lumiere' in o.name: continue
     me = o.data; me.color_attributes.new('jour', 'FLOAT_COLOR', 'POINT'); c = combler(me, lire(me, 'jourA') + lire(me, 'jourB'))
