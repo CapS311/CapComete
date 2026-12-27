@@ -8,6 +8,10 @@ for (let n = 2; n <= 8; n++) assert(departs(n).every(([x, z]) => Math.abs(x) < K
 { // dans un nuage on pue, l'éventail le renvoie sur l'autre
   const w = make(3), [a, b, c] = w.players; w.papy.attend = 99; w.papy.vers = [0, 0]; Object.assign(a, { x: -4, z: 2 }); Object.assign(b, { x: 0.5, z: 2 }); Object.assign(c, { x: 4, z: -2 }); const g = nuage(w, -3.4, 2); passe(w, 0.5); assert(a.pue > 0.05 && !b.pue); a.ang = Math.PI / 2; w.input(1, 0, 0, true); w.step(DT); w.input(1, 0, 0, false); passe(w, 0.6); assert(g.x > -1.2, g.x); passe(w, 0.6); assert(b.pue > 0, 'l’autre le prend'); const p = a.pue; passe(w, 1); assert(a.pue < p, 'on respire');
 }
+{ // le saut passe au-dessus d'un nuage et de la vague ; au sol, on la prend
+  const w = make(3), [a, b] = w.players; w.papy.attend = 99; w.vague = 99; Object.assign(a, { x: -4, z: 2 }); nuage(w, -4, 2); w.input(1, 0, 0, false, true); passe(w, 0.12); const p = a.pue; assert(a.y > K.ENJAMBE); passe(w, 0.4); assert(a.pue <= p, 'en l’air, on respire'); w.nuages = [];
+  a.pue = b.pue = 0; passe(w, 1); Object.assign(a, { x: 3, z: 0 }); Object.assign(b, { x: -3, z: 0 }); w.papy.x = w.papy.z = 0; w.vagues.push({ n: 5, x: 0, z: 0, r: 1.2, pris: [] }); w.input(1, 0, 0, false, false); w.input(1, 0, 0, false, true); passe(w, 0.6); assert.equal(a.pue, 0); assert(b.pue > K.VAGUE[5] * 0.8);
+}
 { // au DING, le plus puant est viré pour de bon, une seule fois ; à huit, deux à la fois
   const w = make(3), [a, b, c] = w.players; b.pue = 2; w.reste = 0.01; w.step(DT); assert.deepEqual(w.vires, [2]); const x = a.x; w.input(1, 1, 0, false); passe(w, K.VIRE + 0.1); assert.equal(a.x, x); assert(!b.alive && a.alive && c.alive); passe(w, K.DING); assert.equal(w.etage, 1); a.pue = 3; w.reste = 0.01; w.step(DT); passe(w, K.DING + 0.1); assert(w.fin >= 0); const r = w.results(); assert.deepEqual(r.map((q) => q.pid), [3, 1, 2]);
   const v = make(8); v.reste = 0.01; v.step(DT); assert.equal(v.vires.length, 2);

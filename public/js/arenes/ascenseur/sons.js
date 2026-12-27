@@ -17,6 +17,7 @@ function pete(k, dans = 0, vol = 0.6) {
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(a).connect(f).connect(g).connect(s.master); for (const x of [o, h]) { x.start(t); x.stop(t + d + 0.05); }
 }
 const SONS = {
+  gonfle: () => { note(150, { type: 'sawtooth', vol: 0.13, dur: 0.85, to: 420 }); }, saute: () => { note(300, { type: 'triangle', vol: 0.2, dur: 0.18, to: 640 }); }, beurk: () => { note(240, { type: 'square', vol: 0.09, dur: 0.3, to: 90 }); bruit(600, { vol: 0.2, dur: 0.2 }); },
   prout: (k) => pete(k, 0, 0.3 + k * 0.25), vent: () => { bruit(500, { vol: 0.26, dur: 0.2, to: 1500, q: 0.6 }); }, loin: () => { bruit(500, { vol: 0.07, dur: 0.18, to: 1300, q: 0.6 }); },
   ding: () => { note(1319, { vol: 0.32, dur: 1.1 }); note(1047, { vol: 0.28, dur: 1.3, dans: 0.28 }); bruit(300, { vol: 0.14, dur: 0.6, to: 500, dans: 0.15 }); }, renifle: () => { for (let i = 0; i < 3; i++) bruit(1800, { vol: 0.16, dur: 0.12, to: 3200, q: 2, dans: i * 0.17 }); },
   botte: () => { note(170, { vol: 0.6, dur: 0.18, to: 55 }); note(260, { type: 'triangle', vol: 0.25, dur: 0.6, to: 1100, dans: 0.05 }); bruit(900, { vol: 0.3, dur: 0.08 }); }, plouf: () => { bruit(700, { vol: 0.35, dur: 0.4, to: 200 }); note(130, { vol: 0.3, dur: 0.2, to: 70 }); },
