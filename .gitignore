@@ -6,3 +6,4 @@ captures/
 *.part*de*
 *.encours
 __pycache__/
+public/musique/perso/

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { SCENES } from '/shared/animations.js';
+import { preparerScene, musiqueScene, finirScene } from './audio.js';
 import { loadPack, packMaterials, packMeshes } from './brume/paquet.js';
 
 const { PI, sin, cos, min, max, abs, exp } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, doux = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -99,6 +100,7 @@ export function jouerVoyage(R, { acte = 1, deja = 0 }, { voix = () => {} } = {})
 
   if (w.arena?.id === 'salon') w.arena.vue = 'scene';
   const sien = (p, dt) => (!gens.some((g) => g.pid === p.pid) ? false : !mer ? auSalon(p, R.s.t, dt) : nav ? aBord(p, R.s.t, dt) : false);
+  preparerScene('arrivee');
   if (acte === 1) { // le rideau se ferme sur le salon vide ; l'écran de chargement prend la suite
     R.lancer('voyage', { duree: MER, reperes: [[0, () => R.sfx('souffle')], [1.2, () => R.sfx('scintille')], [MER - 0.55, () => { R.ecran.fermer(0.5); R.sfx('rideau'); }]] });
     R.s.place = sien; R.s.t0 -= deja * 1000; return;
@@ -108,9 +110,9 @@ export function jouerVoyage(R, { acte = 1, deja = 0 }, { voix = () => {} } = {})
     [MER + 2.15, () => R.sfx('corne')], [MER + 2.9, () => R.sfx('fanfare')],
     [COTE, () => { R.sfx('plouf'); w.shake = 0.3; gerbe(quai.x - dx * 4.6, quai.z - dz * 4.6, 26, 1.1); }],
     [SAUT + 1.95, () => { R.sfx('win'); R.confettis(V(n.x, n.y + 3.2, n.z), 80, 1.3); }],
-  ], pas: (t, dt) => { if (nav) naviguer(t, dt); }, fin: () => {
+  ], pas: (t, dt) => { if (nav) naviguer(t, dt); }, fin: () => { finirScene();
     if (w.state?.phase !== 'lobby') { if (!mer) { mer = true; if (w.arena?.id === 'salon') w.setArena(null); w.setState(w.state, w.mine); } if (w.state?.phase === 'board') for (const p of w.people.values()) { const o = p.h.root; p.moves = []; o.visible = true; o.scale.setScalar(1); o.rotation.set(0, arrives.has(p.pid) ? o.rotation.y : 0, 0); if (!arrives.has(p.pid)) o.position.copy(w.rest(p)); } }
     if (nav) { nav.removeFromParent(); eau2.m.geometry.dispose(); eau2.m.material.dispose(); nav = null; }
   } });
-  R.s.place = sien; R.s.t0 -= (DEBUT + deja) * 1000;
+  R.s.place = sien; R.s.t0 -= (DEBUT + deja) * 1000; musiqueScene('arrivee', deja);
 }

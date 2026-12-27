@@ -9,6 +9,12 @@ export const MUSIQUES = {
   temple: [{ f: 'rainy-forest.mp3', vol: 1.6 }, { f: 'cue.mp3', vol: 1.6 }],
 };
 
+// Musique d'une scène, à la place de celle du lieu. de : secondes sautées au début du fichier (un blanc) ; fondu : durée du fondu à la fin de la scène.
+// Le dossier /musique/perso reste sur l'ordinateur qui héberge la partie, jamais sur GitHub (.gitignore). Fichier absent : la musique du lieu continue.
+export const MUSIQUES_SCENES = {
+  arrivee: { f: 'perso/arrivee-bateau.mp3', vol: 1, de: 0.6, fondu: 2.2 }, // le bateau arrive à Brumebourg (voyage.js)
+};
+
 // Ce que le joueur peut choisir dans le panneau du son : tout un style, ou un seul morceau.
 export const STYLES = [
   { id: 'lofi', nom: 'Lofi', morceaux: [

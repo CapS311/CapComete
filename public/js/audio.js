@@ -1,6 +1,6 @@
 // Bruitages : paquets de /sons (table dans banque.js), sinon version calculée ici. Musique : fichiers de /musique (table dans musiques.js), enchaînés en fondu.
 import { TABLE, AMBIANCES } from './banque.js';
-import { MUSIQUES, STYLES } from './musiques.js';
+import { MUSIQUES, MUSIQUES_SCENES, STYLES } from './musiques.js';
 let ctx, master, music, sortie, volMusique, noiseBuf, muted = localStorage.getItem('muet') === '1', mood = 'calme', step = 0, next = 0, motif = [];
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 
@@ -66,14 +66,31 @@ const FONDU = 2.5; let piste = null; const ordre = {};
 const liste = () => {
   if (choix !== 'auto') { const s = STYLES.find((x) => choix === `style:${x.id}`); return [choix, s ? s.morceaux : [STYLES.flatMap((x) => x.morceaux).find((m) => m.f === choix)]]; }
   const cle = mood === 'plateau' && MUSIQUES[`plateau-${ici}`] ? `plateau-${ici}` : MUSIQUES[mood] ? mood : 'action'; return [cle, MUSIQUES[cle] ?? []]; };
-function eteindre(p) { const t = ctx.currentTime, v = p.g.gain.value; p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(v, t); p.g.gain.linearRampToValueAtTime(0, t + FONDU); setTimeout(() => { p.a.pause(); p.a.removeAttribute('src'); p.a.load(); p.s.disconnect(); p.g.disconnect(); }, FONDU * 1000 + 300); }
+function eteindre(p, FONDU_FIN = FONDU) { const t = ctx.currentTime, v = p.g.gain.value; p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(v, t); p.g.gain.linearRampToValueAtTime(0, t + FONDU_FIN); setTimeout(() => { p.a.pause(); p.a.removeAttribute('src'); p.a.load(); p.s.disconnect(); p.g.disconnect(); }, FONDU_FIN * 1000 + 300); }
 function suivre() {
-  if (ctx?.state !== 'running') return; ambiance(); const [cle, l] = liste(); if (!l.length) { if (piste) { eteindre(piste); piste = null; } return; }
+  if (ctx?.state !== 'running') return; ambiance(); if (scene) return; const [cle, l] = liste(); if (!l.length) { if (piste) { eteindre(piste); piste = null; } return; }
   if (piste?.cle === cle && !(piste.a.duration - piste.a.currentTime < FONDU) && !piste.a.ended && !piste.casse) return;
   if (piste?.casse && performance.now() - piste.ne < 5000) return; // fichier introuvable : on n'insiste pas en boucle
   const i = ordre[cle] = ((ordre[cle] ?? Math.floor(Math.random() * l.length) - 1) + 1) % l.length, m = l[i];
   const a = new Audio(`/musique/${m.f}`), s = ctx.createMediaElementSource(a), g = ctx.createGain(), p = { cle, f: m.f, a, s, g, ne: performance.now(), casse: false };
   g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(m.vol ?? 1.6, ctx.currentTime + (piste ? FONDU : 0.8)); s.connect(g).connect(music); a.addEventListener('error', () => { p.casse = true; }); a.play().catch(() => { p.casse = true; }); if (piste) eteindre(piste); piste = p;
+}
+// ——— Musique d'une scène (MUSIQUES_SCENES) : elle remplace celle du lieu, puis lui rend la place après son fondu ———
+let scene = null, tour = 0; const extraits = {};
+const extrait = (n) => extraits[n] ??= fetch(`/musique/${MUSIQUES_SCENES[n].f}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)).catch(() => { delete extraits[n]; return null; }); // fichier absent : rien ne change
+export function preparerScene(n) { if (ctx) extrait(n); }
+// deja : secondes de scène déjà passées, pour un écran qui la rejoint en route.
+export async function musiqueScene(n, deja = 0) {
+  finirScene(0.3); if (ctx?.state !== 'running') return; const moi = ++tour, t0 = performance.now(), b = await extrait(n); if (moi !== tour || !b) return;
+  const m = MUSIQUES_SCENES[n], de = m.de + deja + (performance.now() - t0) / 1000, reste = b.duration - de; if (reste < m.fondu) return;
+  const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime; s.buffer = b; s.connect(g).connect(music); s.start(t, de);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(m.vol, t + 0.08); g.gain.setValueAtTime(m.vol, t + reste - m.fondu); g.gain.linearRampToValueAtTime(0, t + reste); // jamais de coupure nette, même si la scène dure plus que le morceau
+  const moment = scene = { s, g, fin: t + reste, fondu: m.fondu }; s.onended = () => { s.disconnect(); g.disconnect(); if (scene === moment) { scene = null; suivre(); } };
+  if (piste) { eteindre(piste, 0.8); piste = null; }
+}
+export function finirScene(fondu) {
+  tour++; const e = scene; if (!e || e.finie) return; e.finie = true; const t = ctx.currentTime, d = Math.max(0.05, Math.min(fondu ?? e.fondu, e.fin - t)), v = e.g.gain.value;
+  e.g.gain.cancelScheduledValues(t); e.g.gain.setValueAtTime(v, t); e.g.gain.linearRampToValueAtTime(0, t + d); e.s.stop(t + d + 0.05);
 }
 function ambiance() {
   const t = performance.now(); if (mood !== 'plateau' || muted || document.hidden || t < appel) return; appel = t + 7000 + Math.random() * 9000;
