@@ -16,3 +16,10 @@ assert.equal(persoValide('../secret'), null); assert.equal(persoValide(undefined
 for (const id of ['c3', 'squeezie2', null, undefined]) assert.equal(persoJoueur(id), PERSOS[0].id); assert.equal(persoJoueur(PERSOS[1].id), PERSOS[1].id); // skin retiré ou jamais choisi
 const r = new Room('TEST'); r.join('a'); r.addPlayer('a', 'Moi').perso = PERSOS[0].id; while (r.addPlayer(null, '', true)); const portes = r.state().players.map((p) => p.perso); assert.equal(portes[0], PERSOS[0].id); assert.equal(new Set(portes).size, Math.min(PERSOS.length, portes.length)); assert.ok(portes.every((id) => PERSOS.some((p) => p.id === id))); // les bots portent tous les skins avant d'en doubler un
 console.log(`Personnages des amis : ${PERSOS.length} prêt(s), OK`);
+// Animations capturées : chaque emote est déclarée, et le fichier de données correspond à la liste.
+{
+  const fs = await import('node:fs'), { CAPTURES } = await import('../shared/captures.js'), { EMOTES } = await import('../shared/emotes.js'), dossier = new URL('../public/brume3d/', import.meta.url);
+  const j = JSON.parse(fs.readFileSync(new URL('animations.json', dossier))), n = Object.values(j.table).reduce((t, a) => t + a.n, 0);
+  if (Object.keys(CAPTURES).some((id) => !j.table[id]) || fs.statSync(new URL('animations.bin', dossier)).size !== n * j.valeurs * 2) throw new Error('animations.bin ne correspond pas à captures.js : relancer outils/animations.mjs');
+  if (Object.entries(CAPTURES).some(([id, c]) => c.nom && !EMOTES.some((e) => e.id === id))) throw new Error('emote manquante'); console.log(`animations capturées : ${Object.keys(CAPTURES).length}`);
+}

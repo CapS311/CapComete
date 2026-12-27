@@ -1,2 +1,3 @@
-// Emotes que chaque joueur peut lancer, dans l'ordre des touches 1, 2, 3. Les mouvements sont dans public/js/brume/emotes.js.
-export const EMOTES = [{ id: 'saluer', nom: 'Saluer' }, { id: 'moquer', nom: 'Se moquer' }, { id: 'bouder', nom: 'Bouder' }];
+// Emotes que chaque joueur peut lancer, dans l'ordre des touches 1 à 9 puis 0. Les trois premières sont écrites dans public/js/brume/emotes.js ; les suivantes sont les animations capturées de captures.js.
+import { CAPTURES } from './captures.js';
+export const EMOTES = [{ id: 'saluer', nom: 'Saluer' }, { id: 'moquer', nom: 'Se moquer' }, { id: 'bouder', nom: 'Bouder' }, ...Object.entries(CAPTURES).filter(([, c]) => c.nom).map(([id, { nom }]) => ({ id, nom }))];

@@ -3,14 +3,17 @@
 import * as THREE from 'three';
 import { OS, squelette, traits } from './os.js';
 import { jouer } from './emotes.js';
+import { capture, captureALaPhase, foulee } from './capture.js';
 
 const { PI, sin, cos, abs, min, max, exp, sqrt, acos, hypot } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1, 0, 0), BAS = V(0, -1, 0), ID = Q();
 const borne = (x, a = 0, b = 1) => max(a, min(b, x)), mix = (a, b, k) => a + (b - a) * k, doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); }, tour = (d) => { d %= TAU; return d > PI ? d - TAU : d < -PI ? d + TAU : d; };
+// Même angle à un tour près, au plus près du précédent : la manche ne fait pas un demi-tour d'une image à l'autre.
+const proche = (a, avant) => { const p = avant + tour(a - avant); return abs(p) > 4.4 ? tour(a) : p; };
 const v = V(), w = V(), q = Q(), q2 = Q(), e = new THREE.Euler(), eCap = new THREE.Euler(0, 0, 0, 'YXZ'), m4 = new THREE.Matrix4(), hasard = (a, b) => a + Math.random() * (b - a);
 
 // Ressort amorti : suit sa cible avec du retard et un petit rebond.
 const ressort = (k = 120, c = 11) => ({ x: 0, v: 0, va(but, dt) { const n = max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { this.v += (k * (but - this.x) - c * this.v) * h; this.x += this.v * h; } return this.x; } });
-const JOINTS = ['body', 'buste', 'bassin', 'head', 'aL', 'aR', 'lL', 'lR', 'pL', 'pR', 'mL', 'mR'], NOMBRES = ['cL', 'cR', 'gL', 'gR', 'by', 'bx', 'bz', 'sL', 'sR'];
+const JOINTS = ['body', 'buste', 'bassin', 'head', 'aL', 'aR', 'lL', 'lR', 'pL', 'pR', 'mL', 'mR'], NOMBRES = ['cL', 'cR', 'gL', 'gR', 'by', 'bx', 'bz', 'sL', 'sR', 'vL', 'vR'];
 const GESTES = ['etire', 'nuque', 'hanches', 'epaules', 'pied', 'salut'];
 
 // root, membres : le personnage ; mes : mesures (hanche, bras, jambe, taille).
@@ -18,9 +21,9 @@ export function animer(root, membres, mes, ami, numero) {
   const { body, torse, head, aL, aR, lL, lR } = membres, buste = new THREE.Group(), bassin = new THREE.Group(); buste.name = 'buste'; bassin.name = 'bassin'; body.add(buste, bassin);
   const nid = (g, ...l) => { for (const o of l) THREE.Group.prototype.add.call(g, o); }; nid(buste, aL, aR, head); nid(bassin, lL, lR);
   const S = squelette(membres, mes), J = mes.jambe, B = mes.bras, L1 = -J.pli, L2 = J.pli - J.bout, H = lL.position.y, CHEV = H + J.bout, ecart = abs(lR.position.x), leste = J.long / 0.52, hautTete = head.position.y, hautBras = aL.position.y;
-  const o = { pL: Q(), pR: Q(), mL: Q(), mR: Q(), cL: 0, cR: 0, gL: 0, gR: 0, axL: 0, axR: 0, sL: 0, sR: 0 }, cible = { L: V(), R: V() }, avant = { p: V(), vit: V(), ry: 0, neuf: true }, sortie = {}, ecarts = {}; for (const k of JOINTS) { sortie[k] = Q(); ecarts[k] = Q(); } for (const k of NOMBRES) { sortie[k] = 0; ecarts[k] = 0; }
+  const o = { pL: Q(), pR: Q(), mL: Q(), mR: Q(), cL: 0, cR: 0, gL: 0, gR: 0, axL: 0, axR: 0, sL: 0, sR: 0, vL: 0, vR: 0 }, cible = { L: V(), R: V() }, avant = { p: V(), vit: V(), ry: 0, neuf: true }, sortie = {}, ecarts = {}; for (const k of JOINTS) { sortie[k] = Q(); ecarts[k] = Q(); } for (const k of NOMBRES) { sortie[k] = 0; ecarts[k] = 0; }
   const penche = ressort(90, 13), cote = ressort(90, 13), choc = ressort(260, 17), meche = [ressort(150, 8), ressort(150, 8), ressort(220, 10)], main = [ressort(170, 13), ressort(170, 13)];
-  let T = Math.random() * 20, phase = Math.random(), v0 = 0, marche = 0, sens = 0, etat = '', depuis = 0, repos = 0, geste = null, tG = 0, attend = hasard(4, 9), clin = hasard(1.5, 4), vue = [0, 0], vise = [0, 0], change = hasard(0.6, 2), rebond = 0, ay = 0, vy = 0, bond = 0, pAL = 0, pAR = 0, pLL = 0, pLR = 0, sourire = 1, oeil = 1, hautSaut = 0, suivi = 1, rx = 0, ry = 0;
+  let T = Math.random() * 20, phase = Math.random(), v0 = 0, marche = 0, sens = 0, etat = '', depuis = 0, repos = 0, geste = null, tG = 0, attend = hasard(4, 9), clin = hasard(1.5, 4), vue = [0, 0], vise = [0, 0], change = hasard(0.6, 2), rebond = 0, ay = 0, vy = 0, bond = 0, pAL = 0, pAR = 0, pLL = 0, pLR = 0, sourire = 1, oeil = 1, hautSaut = 0, suivi = 1, rx = 0, ry = 0, saisi = false, capt = 0; const peaux = [0, 0];
 
   // Personnages classiques : grosse tête et cheveux, les bras levés s'écartent pour ne pas les traverser.
   const bras = (l, x, y, z, coude) => { const g = l < 0 ? aL : aR; if (!ami && z > 1.95) z = 1.95 + (z - 1.95) * 0.5; g.rotation.set(x, y * -l, z * l); if (l < 0) o.cL = coude; else o.cR = coude; };
@@ -46,13 +49,29 @@ export function animer(root, membres, mes, ami, numero) {
     if (jambe) { w.addScaledVector(v, -v.dot(w)).normalize().multiplyScalar(s); v.negate(); g.quaternion.setFromRotationMatrix(m4.makeBasis(new THREE.Vector3().crossVectors(v, w), v, w)); if (l < 0) o.gL = angle; else o.gR = angle; return; }
     g.rotation.set(Math.atan2(-v.z, -v.y), 0, Math.asin(v.x)); w.applyQuaternion(q.copy(g.quaternion).invert()); const a = Math.atan2(w.x * l, w.z), n = abs(sin(a)), tw = Math.sign(a) * n / (n + cos(a)); if (l < 0) { o.cL = angle; o.axL = tw; } else { o.cR = angle; o.axR = tw; }
   };
-  const raz = () => { body.position.set(0, 0, 0); body.rotation.set(0, 0, 0, 'XYZ'); body.scale.setScalar(1); buste.rotation.set(0, 0, 0); bassin.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0); for (const g of [aL, aR, lL, lR]) { g.rotation.set(0, 0, 0); g.scale.setScalar(1); } o.cL = o.cR = o.gL = o.gR = 0; for (const k of ['pL', 'pR', 'mL', 'mR']) o[k].identity(); o.axL = o.axR = COUDE; };
+  const raz = () => { body.position.set(0, 0, 0); body.rotation.set(0, 0, 0, 'XYZ'); body.scale.setScalar(1); buste.rotation.set(0, 0, 0); bassin.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0); for (const g of [aL, aR, lL, lR]) { g.rotation.set(0, 0, 0); g.scale.setScalar(1); } o.cL = o.cR = o.gL = o.gR = 0; for (const k of ['pL', 'pR', 'mL', 'mR']) o[k].identity(); o.axL = o.axR = COUDE; o.vL = o.vR = 0; saisi = false; };
+
+  // ---------- Animations capturées (capture.js) : toutes les parties du corps à la fois ----------
+  // m : une image. Le bassin est placé, puis remonté ou baissé pour que le pied le plus bas touche le sol comme pendant la capture, malgré des jambes d'une autre longueur.
+  function capte(m) {
+    if (!m) return false; const [corps, dos, tete, bG, mG, bD, mD, jG, pG, jD, pD] = m.q, [x, y, z, cG, tG2, vG, cD, tD, vD, gG, gD, sol] = m.n; saisi = true;
+    body.quaternion.copy(corps); buste.quaternion.copy(dos); head.quaternion.copy(tete); aL.quaternion.copy(bG); aR.quaternion.copy(bD); lL.quaternion.copy(jG); lR.quaternion.copy(jD); o.mL.copy(mG); o.mR.copy(mD); o.pL.copy(pG); o.pR.copy(pD);
+    o.cL = cG; o.cR = cD; o.sL = tG2; o.sR = tD; o.vL = vG; o.vR = vD; o.gL = gG; o.gR = gD; let bas = 9;
+    for (const [g, plie] of [[lL, gG], [lR, gD]]) { v.set(0, -L2, 0).applyAxisAngle(X, plie); v.y -= L1; v.applyQuaternion(g.quaternion).add(g.position); v.y -= H; bas = min(bas, v.applyQuaternion(body.quaternion).y); }
+    body.position.set(x * H, sol * H + CHEV - bas, z * H).sub(w.set(0, H, 0).applyQuaternion(body.quaternion));
+    let fond = 0; const touche = (r) => { fond = min(fond, v.applyQuaternion(body.quaternion).y + body.position.y - r); }, dansLeDos = () => { v.y -= mes.taille; v.applyQuaternion(buste.quaternion); v.y += mes.taille; }; // au sol ou tête en bas : rien ne s'enfonce, ni tête, ni épaules, ni mains, ni bassin
+    v.set(0, ami ? 0.2 : 0.16, 0).applyQuaternion(head.quaternion).add(head.position); dansLeDos(); touche(ami ? 0.24 : 0.42); v.set(0, H, 0); touche(0.14);
+    for (const [g, plie, sens] of [[aL, cG, tG2], [aR, cD, tD]]) { v.copy(g.position); dansLeDos(); touche(0.1); v.set(0, B.bout - B.pli - 0.06, 0).applyAxisAngle(X, -plie); v.y += B.pli; v.applyAxisAngle(w.set(0, 1, 0), sens).applyQuaternion(g.quaternion).add(g.position); dansLeDos(); touche(0.05); }
+    body.position.y -= fond; return true;
+  }
 
   // ---------- Sur place : souffle, poids d'une jambe sur l'autre, regard, petits gestes ----------
+  const regarde = (dt) => { if ((change -= dt) < 0) { change = hasard(0.8, 3); vise = Math.random() < 0.4 ? [0, 0] : [hasard(-0.5, 0.5), hasard(-0.12, 0.14)]; } };
   function calme(dt) {
+    if (mes.demarche && capte(capture('repos', T))) { regarde(dt); head.quaternion.multiply(q.setFromEuler(e.set(vue[1] * 0.8, vue[0] * 0.8, vue[0] * 0.08))); return; }
     const s = sin(T * 0.7), r = sin(T * 1.9), a = 0.028 * leste; body.position.set(s * a, r * 0.0015, 0); bassin.rotation.set(0, s * 0.05, s * 0.045); buste.rotation.set(0.015 + r * 0.012, -s * 0.07, -s * 0.06); body.rotation.z = -s * 0.012;
     bras(-1, 0.05 + s * 0.05 - r * 0.02, 0, 0.17 + r * 0.03, 0.32 + s * 0.06); bras(1, 0.05 - s * 0.05 - r * 0.02, 0, 0.17 + r * 0.03, 0.32 - s * 0.06);
-    if ((change -= dt) < 0) { change = hasard(0.8, 3); vise = Math.random() < 0.4 ? [0, 0] : [hasard(-0.5, 0.5), hasard(-0.12, 0.14)]; } head.rotation.set(vue[1] * 0.8 - r * 0.012, vue[0] * 0.8, -s * 0.03 + vue[0] * 0.08);
+    regarde(dt); head.rotation.set(vue[1] * 0.8 - r * 0.012, vue[0] * 0.8, -s * 0.03 + vue[0] * 0.08);
     let hg = 0, hd = 0, zg = 0, zd = 0, pd = 0;
     repos += dt; if (!geste && repos > 3 && (attend -= dt) < 0) { geste = GESTES[Math.floor(Math.random() * GESTES.length)]; tG = 0; }
     if (geste) {
@@ -71,7 +90,9 @@ export function animer(root, membres, mes, ami, numero) {
 
   // ---------- Marche et course ----------
   function allure(dt, vit, avantX, avantZ) {
-    const c = doux(1.6 * leste, 3.4 * leste, vit), appui = mix(0.62, 0.34, c), A0 = mix(0.24, 0.3, c) * leste, f = borne(vit * appui / (2 * A0), mix(1.15, 2.1, c), 3.3), A = min(A0 * 1.12, vit * appui / (2 * f)), k = marche; phase = (phase + dt * f) % 1;
+    const c = doux(1.6 * leste, 3.4 * leste, vit);
+    if (mes.demarche && avantZ > 0.6 && abs(avantX) < 0.4) { const long = foulee(c) * H, ph = (phase + dt * min(2.7, vit / max(0.1, long))) % 1; if (long && capte(captureALaPhase(ph, c))) { phase = ph; vise = [0, 0]; return; } }
+    const appui = mix(0.62, 0.34, c), A0 = mix(0.24, 0.3, c) * leste, f = borne(vit * appui / (2 * A0), mix(1.15, 2.1, c), 3.3), A = min(A0 * 1.12, vit * appui / (2 * f)), k = marche; phase = (phase + dt * f) % 1;
     // Hauteur du bassin : au plus haut jambe tendue en marchant, en l'air entre deux appuis en courant.
     const d2 = cos((phase - appui / 2) * TAU * 2), monte = mix(0.017 * d2, -0.03 * d2 + 0.012, c) * leste, pousse = sin((phase - appui / 2) * TAU);
     body.position.set(-cos((phase - appui / 2) * TAU) * mix(0.03, 0.012, c) * leste * k, (monte - mix(0.018, 0.018, c) * leste) * k, 0); body.rotation.set(mix(0.05, 0.2, c) * k * avantZ, 0, -mix(0.05, 0.14, c) * k * avantX);
@@ -134,10 +155,10 @@ export function animer(root, membres, mes, ami, numero) {
 
   // Passage d'un mouvement à l'autre : on part de la position affichée, et l'écart fond en un dixième de seconde.
   function fondre(dt, rupture) {
-    const vals = { body: body.quaternion, buste: buste.quaternion, bassin: bassin.quaternion, head: head.quaternion, aL: aL.quaternion, aR: aR.quaternion, lL: lL.quaternion, lR: lR.quaternion, pL: o.pL, pR: o.pR, mL: o.mL, mR: o.mR }, nb = { cL: o.cL, cR: o.cR, gL: o.gL, gR: o.gR, by: body.position.y, bx: body.position.x, bz: body.position.z, sL: o.sL, sR: o.sR }, fond = exp(-dt * 13);
+    const vals = { body: body.quaternion, buste: buste.quaternion, bassin: bassin.quaternion, head: head.quaternion, aL: aL.quaternion, aR: aR.quaternion, lL: lL.quaternion, lR: lR.quaternion, pL: o.pL, pR: o.pR, mL: o.mL, mR: o.mR }, nb = { cL: o.cL, cR: o.cR, gL: o.gL, gR: o.gR, by: body.position.y, bx: body.position.x, bz: body.position.z, sL: o.sL, sR: o.sR, vL: o.vL, vR: o.vR }, fond = exp(-dt * 13);
     for (const k of JOINTS) { const c = ecarts[k], t = vals[k]; if (avant.neuf) c.identity(); else if (rupture || (etat === 'pose' && sortie[k].angleTo(q.copy(c).multiply(t)) > 0.55 + dt * 14)) c.copy(sortie[k]).multiply(q.copy(t).invert()); c.slerp(ID, 1 - fond); t.premultiply(c); sortie[k].copy(t); }
-    for (const k of NOMBRES) { if (avant.neuf) ecarts[k] = 0; else if (rupture) ecarts[k] = k[0] === 's' ? tour(sortie[k] - nb[k]) : sortie[k] - nb[k]; ecarts[k] *= fond; nb[k] += ecarts[k]; sortie[k] = nb[k]; }
-    o.cL = nb.cL; o.cR = nb.cR; o.gL = nb.gL; o.gR = nb.gR; o.sL = nb.sL; o.sR = nb.sR; body.position.set(nb.bx, nb.by, nb.bz);
+    for (const k of NOMBRES) { if (avant.neuf) ecarts[k] = 0; else if (rupture) ecarts[k] = k[0] === 's' || k[0] === 'v' ? tour(sortie[k] - nb[k]) : sortie[k] - nb[k]; ecarts[k] *= fond; nb[k] += ecarts[k]; sortie[k] = nb[k]; }
+    o.cL = nb.cL; o.cR = nb.cR; o.gL = nb.gL; o.gR = nb.gR; o.sL = nb.sL; o.sR = nb.sR; o.vL = nb.vL; o.vR = nb.vR; body.position.set(nb.bx, nb.by, nb.bz);
   }
 
   function visage(dt) {
@@ -160,7 +181,7 @@ export function animer(root, membres, mes, ami, numero) {
       const rupture = special !== etat; if (rupture) { if (['saut', 'air', 'bond'].includes(etat) && !['saut', 'air', 'bond', 'pose'].includes(special)) choc.v -= etat === 'air' ? 3.4 : 1.9; etat = special; depuis = 0; if (etat !== 'calme') { geste = null; repos = 0; } } depuis += dt;
       if (saute2 !== null && saute2 < hautSaut) bond++; hautSaut = saute2 ?? 1;
       if (etat === 'pose') { calme(0); buste.rotation.set(0, 0, 0); bassin.rotation.set(0, 0, 0); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); for (const g of [lL, lR]) { g.rotation.set(0, 0, 0); g.scale.setScalar(1); } aL.rotation.set(0, 0, -0.2); aR.rotation.set(0, 0, 0.2); pose(membres, dt); assouplir(dt); }
-      else if (etat.startsWith('emote-')) { const m = jouer(emote.nom, emote.t, { body, buste, bassin, head, lL, lR, bras, pied, o, ecart, leste, H, w, membre, devant: mes.devant ?? 0.2, long: -mes.bras.pli, epaule: abs(aR.position.x) }); if (m) { sourire = m.sourire; oeil = m.oeil; neutre = !!m.neutre; if (neutre) vise = [0, 0]; } else calme(dt); }
+      else if (etat.startsWith('emote-')) { const m = jouer(emote.nom, emote.t, { body, buste, bassin, head, lL, lR, bras, pied, o, ecart, leste, H, w, membre, capte, devant: mes.devant ?? 0.2, long: -mes.bras.pli, epaule: abs(aR.position.x) }); if (m) { sourire = m.sourire; oeil = m.oeil; neutre = !!m.neutre; if (neutre) vise = [0, 0]; } else calme(dt); }
       else if (etat === 'sonne') sonne(); else if (etat === 'fete') fete(); else if (etat === 'saut') saute(saut); else if (etat === 'bond') bondit(saute2); else if (etat === 'air') vole(dt); else if (etat === 'bravo') bravo();
       else if (etat === 'ecrase') { const k = sin(min(1, squash / 0.35) * PI) * 0.24; body.scale.set(1 + k, 1 - k, 1 + k); body.rotation.x = -0.3; for (const l of [-1, 1]) { bras(l, -0.3, 0, 1.75, 0.6); pied(l, l * ecart * 1.4, 0, 0); } o.axL = o.axR = 0.8; head.rotation.x = -0.25; sourire = -0.8; }
       else { if (etat === 'calme') calme(dt); else allure(dt, v0, sens, rx);
@@ -172,14 +193,14 @@ export function animer(root, membres, mes, ami, numero) {
       // Élan : penché à l'accélération, retenu au freinage, incliné dans les virages, tassé à l'atterrissage.
       if (etat !== 'pose') {
         const acc = borne((v0 - va) / pas, -30, 30) * borne(rx, 0); body.rotation.x += penche.va(borne(acc * 0.011, -0.2, 0.2), dt); body.rotation.z += cote.va(borne(-ry * min(v0, 6) * 0.008, -0.24, 0.24), dt); head.rotation.y += borne(ry * 0.045, -0.4, 0.4); head.rotation.z -= cote.x * 0.6;
-        const c = borne(choc.va(0, dt), -0.06, 0.03); if (abs(c) > 0.002 && !['saut', 'air', 'bond', 'fete'].includes(etat)) { body.position.y += c * leste; buste.rotation.x -= c * 1.6; head.rotation.x += c * 0.9; aL.rotation.z += c * 3; aR.rotation.z -= c * 3; const l1 = etat === 'calme'; if (l1) { pied(-1, -ecart * 1.12, 0, -0.01); pied(1, ecart * 1.12, 0, 0.02); } }
+        const c = borne(choc.va(0, dt), -0.06, 0.03); if (abs(c) > 0.002 && !['saut', 'air', 'bond', 'fete'].includes(etat)) { if (!saisi) body.position.y += c * leste; buste.rotation.x -= c * 1.6; head.rotation.x += c * 0.9; aL.rotation.z += c * 3; aR.rotation.z -= c * 3; const l1 = etat === 'calme'; if (l1 && !saisi) { pied(-1, -ecart * 1.12, 0, -0.01); pied(1, ecart * 1.12, 0, 0.02); } }
       } else { choc.va(0, dt); penche.va(0, dt); cote.va(0, dt); }
-      if (etat !== 'pose') { o.sL = sens2(o.axL); o.sR = sens2(o.axR); } suivi += ((etat === 'pose' ? 0 : 1) - suivi) * (1 - exp(-dt * 13)); fondre(dt, rupture); if (ami) ami.epaules?.(); else for (const g of [aL, aR]) g.position.y = hautBras + 0.05 * (1 + v.set(0, -1, 0).applyQuaternion(g.quaternion).y); // l'épaule monte avec le bras
+      if (etat !== 'pose' && !saisi) { o.sL = sens2(o.axL); o.sR = sens2(o.axR); } capt += ((saisi ? 1 : 0) - capt) * (1 - exp(-dt * 13)); suivi += ((etat === 'pose' ? 0 : 1) - suivi) * (1 - exp(-dt * 13)); fondre(dt, rupture); if (ami) ami.epaules?.(); else for (const g of [aL, aR]) g.position.y = hautBras + 0.05 * (1 + v.set(0, -1, 0).applyQuaternion(g.quaternion).y); // l'épaule monte avec le bras
       // Os : plis, mains molles, souffle, cheveux qui traînent.
       const souffle = sin(T * (1.9 + marche * 2.5)) * (0.012 + marche * 0.006); buste.position.set(0, mes.taille, 0).sub(w.set(0, mes.taille, 0).applyQuaternion(buste.quaternion)); bassin.position.set(0, H, 0).sub(w.set(0, H, 0).applyQuaternion(bassin.quaternion));
       S.autour(OS.BASSIN, 0, H, 0, bassin.quaternion); S.autour(OS.BUSTE, 0, mes.taille, 0, buste.quaternion, 1 + souffle, 1, 1 + souffle * 2.2); S.autour(OS.TAILLE, 0, mes.taille, 0, q.copy(bassin.quaternion).slerp(buste.quaternion, 0.5));
-      const poignet = (l, g, c, i) => { const r = etat === 'pose' ? 0 : main[i].va(borne(-(g.rotation.x - (l < 0 ? pAL : pAR)) / pas * 0.03, -0.25, 0.25), dt); if (etat !== 'pose') { if (l < 0) pAL = g.rotation.x; else pAR = g.rotation.x; } return (l < 0 ? o.mL : o.mR).setFromEuler(e.set(-0.05 - c * 0.03 + r, 0, 0)); };
-      const libre = etat !== 'pose'; for (const [l, g, c, s, i] of [[-1, aL, o.cL, o.sL, 0], [1, aR, o.cR, o.sR, 1]]) { const m = poignet(l, g, c, i), sens = l * (libre ? humain(l, g, s) : s), k = ouvre(l, g); S.plie(i, borne(c, 0.03, 2.2), 1, m, sens + k, sens * suivi + k * 0.4); } S.plie(2, o.gL, -1, o.pL); S.plie(3, o.gR, -1, o.pR);
+      const poignet = (l, g, c, i) => { if (saisi) return l < 0 ? o.mL : o.mR; const r = etat === 'pose' ? 0 : main[i].va(borne(-(g.rotation.x - (l < 0 ? pAL : pAR)) / pas * 0.03, -0.25, 0.25), dt); if (etat !== 'pose') { if (l < 0) pAL = g.rotation.x; else pAR = g.rotation.x; } return (l < 0 ? o.mL : o.mR).setFromEuler(e.set(-0.05 - c * 0.03 + r, 0, 0)); };
+      const libre = etat !== 'pose'; for (const [l, g, c, s, vr, i] of [[-1, aL, o.cL, o.sL, o.vL, 0], [1, aR, o.cR, o.sR, o.vR, 1]]) { const m = poignet(l, g, c, i), sens = saisi ? s : l * (libre ? humain(l, g, s) : s), k = ouvre(l, g); S.plie(i, borne(c, 0.03, saisi ? 2.5 : 2.2), 1, m, sens + k, peaux[i] = proche(sens * suivi + k * mix(0.4, 1, capt) + vr, peaux[i])); } S.plie(2, o.gL, -1, o.pL); S.plie(3, o.gR, -1, o.pR);
       if (!avant.neuf) { const m0 = meche[0].va(borne((av - avant.vit.z) / pas * 0.006 + av * 0.028 + body.rotation.x * 0.3 - head.rotation.x * 0.4, -0.45, 0.45), dt), m1 = meche[1].va(borne(-(lat - avant.vit.x) / pas * 0.004 + ry * 0.04 - head.rotation.z * 0.5, -0.4, 0.4), dt), m2 = meche[2].va(borne(-(ay * 0.0025) + (body.position.y - rebond) / pas * -0.05, -0.12, 0.12), dt); S.autour(OS.CHEVEUX, 0, 0.12, -0.05, q.setFromEuler(e.set(m0, 0, m1)), 1, 1 + m2, 1); }
       rebond = body.position.y; avant.vit.set(lat, 0, av); visage(dt); S.suit(); avant.neuf = false;
     } };

@@ -4,6 +4,7 @@
 //  h : déplacement du corps [x, y, z]   r : corps penché   k : bassin   u : buste   t : tête   (rotations x, y, z)
 //  L, R : bras [vers l'avant, torsion, vers le côté, coude, pli de côté]   l, d : pied gauche, droit [écart, avant, levé, pointe]
 //  e : étirement   s : sourire   o : yeux ouverts   tour : rotation ajoutée   saut : hauteur du bond, duree en temps
+import { capture, dureeCapture } from './capture.js';
 const { PI, sin, cos, abs, max, min, exp } = Math;
 const REPOS = { h: [0, 0, 0], r: [0, 0, 0], k: [0, 0, 0], u: [0, 0, 0], t: [0, 0, 0], L: [0, 0, 0.25, 0.4, 0], R: [0, 0, 0.25, 0.4, 0], l: [1.4, 0, 0, 0], d: [1.4, 0, 0, 0], e: [0], s: [1.2], o: [1] };
 // Retard de chaque partie, en temps : le mouvement part du bassin et finit par la tête et les mains.
@@ -27,7 +28,7 @@ export const EMOTES = {
     ...[2, 3, 3.5, 4, 4.5, 5, 6, 7].map((b, i) => a(b, { h: [0, i === 7 ? -0.08 : -0.03, 0], u: [i === 6 ? -0.12 : i === 7 ? 0.24 : 0.04, 0, 0], t: i < 6 ? [-0.22, 0.55, 0.1] : i === 6 ? [-0.3, 0.5, 0.1] : [0.35, 0.1, 0], L: [-0.85, 0, 0.06, 1.7, -1], R: [-0.6, 0, 0.06, 1.7, -1], l: [1.3, 0, 0, 0], d: [1.5, 0.06, 0, i > 0 && i < 6 && i % 2 ? -0.5 : 0], tour: i === 0 ? -0.75 : 0, s: [-1], o: [i < 6 ? 0.3 : 0.6] })), a(8, { tour: 0.75 })] },
 };
 
-export const duree = (nom) => (EMOTES[nom] ? EMOTES[nom].temps * 60 / EMOTES[nom].bpm : 0); // en secondes
+export const duree = (nom) => (dureeCapture(nom) ? dureeCapture(nom) : EMOTES[nom] ? EMOTES[nom].temps * 60 / EMOTES[nom].bpm : 0); // en secondes
 // Valeur de chaque réglage à l'instant t (secondes). Fini : null pour une petite scène terminée.
 export function lire(nom, t) {
   const E = EMOTES[nom], b = t * E.bpm / 60, n = E.poses.length, out = {}; if (E.une && b > E.temps) return null;
@@ -63,6 +64,7 @@ const POSES = {
 function accueil(nom, t, c) { const { body } = c; body.scale.setScalar(1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0, 'XYZ'); (POSES[nom.accueil] ?? POSES.debout)(c, t); return { sourire: 0, oeil: 1, neutre: true }; }
 export function jouer(nom, t, c) {
   if (nom.accueil) return accueil(nom, t, c);
+  if (dureeCapture(nom)) return t < dureeCapture(nom) && c.capte(capture(nom, t)) ? { sourire: 1.2, oeil: 1 } : false;
   const p = lire(nom, t); if (!p) return false; const E = EMOTES[nom], { body, buste, bassin, head, bras, pied, o, ecart, leste, H } = c, b = p.b, creux = E.rebond * (0.5 + 0.5 * cos(b * 2 * PI)) * min(1, b), e = p.e[0];
   const g = 1 / Math.sqrt(1 + e); body.scale.set(g, 1 + e, g); body.rotation.set(p.r[0], p.tour, p.r[2], 'YXZ'); body.position.set(p.h[0] * leste * cos(p.tour), (p.h[1] - creux * (1 - p.air)) * leste * 0.25 + p.saut, -p.h[0] * leste * sin(p.tour) + p.h[2]);
   bassin.rotation.set(...p.k); buste.rotation.set(p.u[0], p.u[1], p.u[2]); head.rotation.set(p.t[0] + creux * 1.6, p.t[1], p.t[2]);

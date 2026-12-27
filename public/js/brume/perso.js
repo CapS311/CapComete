@@ -5,12 +5,13 @@ import { COLORS } from '/shared/content.js';
 import { PERSOS } from '/shared/personnages.js';
 import { loadPack } from './paquet.js';
 import { OS } from './os.js';
+import { loadCaptures } from './capture.js';
 
 const SERRE = 0.35, packs = new Map(), vide = new THREE.BufferGeometry(); vide.setAttribute('position', new THREE.Float32BufferAttribute([], 3)); vide.boundingSphere = new THREE.Sphere();
 const PRISES = { tete: [[0, 0.158, 0.03], [0.56, 0.54, 0.54]], corps: [[0, 0.29, 0.03], [0.62, 0.863, 0.72]], bras: [[0, 0, 0], [0.9, 1.12, 0.9]], jambe: [[0, 0, 0], [0.85, 1.34, 0.9]] };
 const LIBRES = { ...PRISES, corps: [[0, 0.29, 0.03], [0.68, 0.863, 0.8]], jambe: [[0, -0.2, 0], [0.92, 0.95, 0.92]] }; // accessoires ajoutés par-dessus, comme les patins
 export async function loadPersos() {
-  await Promise.all(PERSOS.map(async ({ id }) => {
+  await Promise.all([loadCaptures(), ...PERSOS.map(async ({ id }) => {
     try {
       const [pack, map] = await Promise.all([loadPack(`perso_${id}`), new THREE.TextureLoader().loadAsync(`/brume3d/perso_${id}.webp`)]); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
       if (PERSOS.find((p) => p.id === id).matieres) { const m = await new THREE.TextureLoader().loadAsync(`/brume3d/perso_${id}_m.webp`).catch(() => null); if (m) { m.anisotropy = 4; map.userData.matieres = m; } }
@@ -21,7 +22,7 @@ export async function loadPersos() {
       const fiche0 = PERSOS.find((p) => p.id === id); map.userData.epaule = fiche0.mesures?.epaule ?? null; const lots = pack.map((p) => [...p.name.split('.'), p.geo]), borne = (x, a, b) => Math.min(b, Math.max(a, x));
       packs.set(id, { plis: { bras: borne(demi(lots, ['brasG', 'brasD'], fiche0.mesures?.bras.pli ?? -0.29), 0.06, 0.1), jambe: borne(demi(lots, ['jambeG', 'jambeD'], fiche0.mesures?.jambe.pli ?? -0.31), 0.07, 0.115) }, map, pivots: pack.table.pivots, chute: pack.table.chute, geos: pack.map((p) => [...p.name.split('.'), p.geo]) });
     } catch (e) { console.warn(`Personnage ${id} indisponible, version classique utilisée.`, e); }
-  }));
+  })]);
 }
 // Épaisseur du membre à la hauteur du pli : un pli deux fois plus long que l'épaisseur se courbe sans s'écraser.
 const demi = (geos, cles, y) => { const d = []; for (const [k, , g] of geos) if (cles.includes(k)) { const P = g.attributes.position; let a = 9, b = -9; for (let i = 0; i < P.count; i++) if (Math.abs(P.getY(i) - y) < 0.035) { a = Math.min(a, P.getZ(i)); b = Math.max(b, P.getZ(i)); } if (b > a) d.push((b - a) / 2); } return d.length ? Math.max(...d) : 0.07; };
@@ -122,5 +123,5 @@ export function membresPerso(id, color, body) {
   const mimique = fiche.visage && face ? creerMimique(face, () => clos) : null;
   return { mimique, parle: mimique?.parle, torse, head, aL, aR, lL, lR, ecart: Math.abs(pivots.brasG[0]), maillot: fiche.maillot, ventre: fiche.ventre ?? [0.62, 0.93], casque: [1.2, 0.1], cligne, neutre: droite && ((oui, k) => { droite.k.value += ((oui ? 1 : 0) - droite.k.value) * k; }),
     epaules() { for (const [g] of bras) g.position.y = pivots.brasG[1] + 0.015 + 0.04 * (1 - v0.set(0, 1, 0).applyQuaternion(g.quaternion).y); }, // l'épaule monte avec le bras
-    mesures: { bras: { pli: -0.29, bout: -0.5, ...fiche.mesures?.bras, large: plis.bras }, jambe: { pli: -0.31, bout: -0.6, long: 0.7, ...fiche.mesures?.jambe, large: plis.jambe }, taille: TAILLE, devant: devant(geos, pivots.corps) }, teint(c, k) { U.c.value.set(c); U.k.value = k; peau.color.copy(peau0).lerp(U.c.value, k); } };
+    mesures: { bras: { pli: -0.29, bout: -0.5, ...fiche.mesures?.bras, large: plis.bras }, jambe: { pli: -0.31, bout: -0.6, long: 0.7, ...fiche.mesures?.jambe, large: plis.jambe }, taille: TAILLE, demarche: !!fiche.demarche, devant: devant(geos, pivots.corps) }, teint(c, k) { U.c.value.set(c); U.k.value = k; peau.color.copy(peau0).lerp(U.c.value, k); } };
 }
