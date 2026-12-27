@@ -6,9 +6,9 @@ const HASARD = ['hasard', 'Au hasard'], FIN = [['normal', 'En début de partie']
 const cases = (id, issues = []) => ({ id, genre: 'case', nom: SPACES[id].name, color: SPACES[id].color, glyph: SPACES[id].glyph, issues }), lieu = (id, issues = []) => ({ id, genre: 'lieu', nom: PLACES[id].name, color: PLACES[id].color, glyph: PLACES[id].glyph, issues });
 export const TESTS = [
   cases('B', FIN), cases('R', FIN),
-  cases('E', [['pont', 'Feu follet (étang)'], ['bois', 'Coup de vent (bois)'], ['quai', 'Pêche (quai)'], ['main', 'Cloche (village)']]),
+  cases('E', [['pont', 'Feu follet (étang)'], ['bois', 'Arbre fesses (bois)'], ['quai', 'Pêche (quai)'], ['main', 'Cloche (village)']]),
   cases('C', [HASARD, ['coins', 'Des pièces'], ['item', 'Un objet'], ['key', 'La clé'], ['bag', 'Le sac à objets'], ['half', 'Étoile à moitié prix']]),
-  cases('I', [['roue', 'La roue'], ['pince', 'La pince'], ['caddie', 'Le caddie']]),
+  cases('I', [['roue', 'La roue'], ['pince', 'La pince'], ['caddie', 'Le caddie'], ['tonneaux', 'Les tonneaux']]),
   cases('V'),
   cases('X', [HASARD, ['pieces', '15 pièces'], ['gros', '30 pièces'], ['comete', 'Une étoile'], ['echangePieces', 'Échange de pièces'], ['echangeCometes', 'Échange d’étoiles']]),
   cases('K', [['arret', 'Je m’arrête dessus'], ['passage', 'Je passe devant'], ['vide', 'Coffre vide']]),

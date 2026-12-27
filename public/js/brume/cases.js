@@ -30,22 +30,23 @@ const SYMBOLES = {
   // Banque : la pièce du jeu, avec son étoile, qui fait un tour sur elle-même.
   K: { formes: () => [[pave(rond(0.68), '#f7a01a', 0, { n: 26 }), pave(rond(0.5), '#ffd64d', 1, { n: 26 }), pave(etoile(0.36), '#f7a01a', 2), pave(forme((s) => { s.absarc(0, 0, 0.42, 2.0, 2.75, false); s.absarc(0, 0, 0.35, 2.75, 2.0, true); }), '#fff3b8', 2, { b: 0.012 })]], bouge: (t) => { const u = doux(0.45, 0.95, frac(t / 3)); return [[0, 0, 0, 1 + 0.04 * sin(u * PI), max(0.05, abs(cos(u * PI * 2)))]]; } },
   // DTC (case du Baron) : un doigt d'honneur. Poing fermé qui se tasse, puis le majeur se déplie d'un coup, nargue, et se replie. Main fabriquée par outils/main-dtc.mjs.
-  G: { formes: () => main, matieres: matieresMain, leve: (t) => { const u = frac(t / 4.2) * 4.2, v = u - 0.55; return v < 0 ? 0 : u < 3.5 ? 1 - exp(-v * 9) * cos(v * 15) : 1 - doux(3.5, 3.82, u); },
+  G: { formes: () => main ?? [], matieres: matieresMain, leve: (t) => { const u = frac(t / 4.2) * 4.2, v = u - 0.55; return v < 0 ? 0 : u < 3.5 ? 1 - exp(-v * 9) * cos(v * 15) : 1 - doux(3.5, 3.82, u); },
     bouge: (t) => { const u = frac(t / 4.2) * 4.2, tasse = doux(0.12, 0.5, u) * (1 - doux(0.55, 0.64, u)), v = max(0, u - 0.55), coup = v ? exp(-v * 5) * sin(min(v * 15, PI * 3)) : 0, nargue = doux(1.3, 1.6, u) * (1 - doux(3.1, 3.4, u)), w = sin((u - 1.3) * 8.5) * 0.085 * nargue + sin(u * 70) * 0.012 * tasse, l = [0, -0.02 - tasse * 0.05 + coup * 0.07, w, 1 - tasse * 0.05 + coup * 0.05]; return [l, l, l]; } },
 };
 
 // Main de la case DTC : ombre, poing, majeur. Couleurs en racine carrée, pour rester fines dans les ombres.
 let main = null;
-export const loadCases = async () => {
-  if (main) return; const b = await (await fetch('/brume3d/main-dtc.bin')).arrayBuffer(), L = []; let at = 0;
+export const lireMain = async () => { // [poing, majeur]
+  const b = await (await fetch('/brume3d/main-dtc.bin')).arrayBuffer(), L = []; let at = 0;
   while (at < b.byteLength) {
     const [n, m] = new Uint32Array(b, at, 2), p = at + 8 + n * 12, f = p + m * 2, g = new THREE.BufferGeometry(), c = new Uint8Array(b, f + n * 3, n * 3);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, at + 8, n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, f, n * 3), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(c, (v) => (v / 255) ** 2), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, p, m), 1)); L.push([g]); at = Math.ceil((f + n * 6) / 4) * 4;
   }
-  main = [[new THREE.PlaneGeometry(1.9, 2.1).rotateX(-PI / 2).translate(0, 0.1885, 0)], ...L];
+  return L.map(([g]) => g);
 };
+export const loadCases = async () => { main ??= [[new THREE.PlaneGeometry(1.9, 2.1).rotateX(-PI / 2).translate(0, 0.1885, 0)], ...(await lireMain()).map((g) => [g])]; };
 // Le majeur se plie pour de vrai : à l'articulation du poing, puis à ses deux phalanges, en s'enfonçant du côté de la paume. leve : 0 plié, 1 tendu.
-const PLIER = `
+export const PLIER = `
   float s = -position.z - .1, r = (position.y - .193) / .6 - .07, k = 1. - leve, y = .1, z = .07, th = 0.;
   if (s > -.08) { y = .02; float d = (s + .08) / 14.; for (int i = 0; i < 14; i++) { float q = -.08 + (float(i) + .5) * d; th = k * (0.8 * smoothstep(-.08, .1, q) + 1.8 * smoothstep(.24, .38, q) + 1. * smoothstep(.49, .6, q)); y += cos(th) * d; z -= sin(th) * d; } th = k * (0.8 * smoothstep(-.08, .1, s) + 1.8 * smoothstep(.24, .38, s) + 1. * smoothstep(.49, .6, s)); } else y = s + .1;
 `;
@@ -64,7 +65,7 @@ function matieresMain(uJ) {
 }
 
 export function creerCases(nodes, root) {
-  const uT = { value: 0 }, uK = { value: 0.2 }, uJ = { value: 0.15 }, uJour = { value: 1 }, N = nodes.length, m4 = new THREE.Matrix4(), mj = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+  const uT = { value: 0 }, uK = { value: 0.2 }, uJ = { value: 0.15 }, uJour = { value: 1 }, N = nodes.length, m4 = new THREE.Matrix4(), mj = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), DROIT = new THREE.Quaternion();
   // ---------- Coupelles et dômes de verre : deux maillages pour toute la map, sans image de réfraction (gratuit pour la carte graphique) ----------
   const tour = (l) => new THREE.LatheGeometry(l.map((p) => new THREE.Vector2(...p)), 40), onde = new THREE.InstancedBufferAttribute(new Float32Array(N).fill(1), 1); onde.setUsage(THREE.DynamicDrawUsage);
   const geo = tour([[1.19, 0.08], [1.185, 0.2], [1.15, 0.235], [1.1, 0.228], [1.02, 0.202], [0.84, 0.186], [0.001, 0.183]]); geo.setAttribute('onde', onde);
@@ -81,11 +82,11 @@ export function creerCases(nodes, root) {
   };
   const sol = new THREE.InstancedMesh(geo, mat, N); sol.receiveShadow = true; sol.frustumCulled = false; sol.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(sol);
   const matV = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uT, uJour },
-    vertexShader: `varying vec3 vN, vP, vL; varying vec3 vT; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vP = w.xyz; vL = position; vN = normal; vT = instanceColor; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uT, uJour; varying vec3 vN, vP, vL; varying vec3 vT;
+    vertexShader: `varying vec3 vN, vP, vL, vV; varying vec3 vT; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vP = w.xyz; vL = position; vN = normal; vec3 d = cameraPosition - w.xyz; vV = vec3(dot(d, normalize(instanceMatrix[0].xyz)), dot(d, normalize(instanceMatrix[1].xyz)), dot(d, normalize(instanceMatrix[2].xyz))); /* la caméra vue depuis la case, qui peut être tournée ou penchée */ vT = instanceColor; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uT, uJour; varying vec3 vN, vP, vL, vV; varying vec3 vT;
       float boite(vec2 p, vec2 c, vec2 t, float f){ vec2 d = abs(p - c) - t; return smoothstep(f, -f, max(d.x, d.y)); }
       void main(){
-        vec3 V = normalize(cameraPosition - vP), N = normalize(vN * vec3(1.7, 1., 1.7)); float r = length(vL.xz), f = pow(1. - max(dot(N, V), 0.), 3.);
+        vec3 V = normalize(vV), N = normalize(vN * vec3(1.7, 1., 1.7)); float r = length(vL.xz), f = pow(1. - max(dot(N, V), 0.), 3.);
         float bord = smoothstep(.93, 1.09, r) * smoothstep(1.2, 1.12, r);                                   // tranche du verre
         vec2 q = vL.xz; float a = atan(q.x, -q.y);
         float arc = smoothstep(.07, .02, abs(r - .9)) * smoothstep(.95, .6, abs(a + .62));                   // grand reflet courbe, en haut à gauche
@@ -99,13 +100,14 @@ export function creerCases(nodes, root) {
         #include <colorspace_fragment>
       }` });
   const verre = new THREE.InstancedMesh(tour([[1.16, 0.225], [1.11, 0.268], [1.0, 0.302], [0.78, 0.334], [0.42, 0.355], [0.001, 0.363]]), matV, N); verre.instanceMatrix = sol.instanceMatrix; verre.frustumCulled = false; verre.renderOrder = 1; root.add(verre);
-  const teinte = Object.fromEntries(Object.entries(SPACES).map(([k, v]) => [k, new THREE.Color(v.color)])), pose = (n, h = 1) => sol.setMatrixAt(n.id, m4.compose(P.set(n.x, n.y + 0.03, n.z), Q.identity(), S.set(1 + (1 - h) * 0.12, h, 1 + (1 - h) * 0.12)));
+  const teinte = Object.fromEntries(Object.entries(SPACES).map(([k, v]) => [k, new THREE.Color(v.color)])), orient = new Map(), oriente = (n) => { if (!n.pente && !n.azimut) return null; let o = orient.get(n.id); if (!o) { const [x, z] = n.pente ?? [0, 0]; o = new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(x, Math.sqrt(max(0, 1 - x * x - z * z)), z)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, n.azimut ?? 0)); orient.set(n.id, o); } return o; }, // case penchée avec la route et tournée vers la caméra (Shibuya)
+    pose = (n, h = 1) => sol.setMatrixAt(n.id, m4.compose(P.set(n.x, n.y + 0.03, n.z), Q.copy(oriente(n) ?? DROIT), S.set(1 + (1 - h) * 0.12, h, 1 + (1 - h) * 0.12)));
   const etats = nodes.map((n) => { pose(n); sol.setColorAt(n.id, teinte[n.type]); return { n, dessus: false, age: 9, h: 1, eteinte: false }; });
   // ---------- Symboles ----------
   verre.instanceColor = sol.instanceColor;
   const matJ = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38 }); matJ.onBeforeCompile = (s) => { s.uniforms.uJ = uJ; s.fragmentShader = `uniform float uJ;\n${s.fragmentShader}`.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uJ;'); };
-  const symboles = Object.entries(SYMBOLES).map(([type, j]) => { const list = etats.filter((e) => e.n.type === type); const M = list.length ? j.matieres?.(uJ) : null, leve = j.leve && list.length ? new THREE.InstancedBufferAttribute(new Float32Array(list.length), 1).setUsage(THREE.DynamicDrawUsage) : null; return { list, bouge: j.bouge, plie: j.leve, leve, im: list.length ? j.formes().map((f, i) => { const g = f[0].index ? f[0] : merge(f); if (leve) g.setAttribute('leve', leve); const im = new THREE.InstancedMesh(g, M?.[i] ?? matJ, list.length); im.receiveShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(im); return im; }) : [] }; }).filter((j) => j.list.length);
-  const placer = (t) => { for (const { list, bouge, im, plie, leve } of symboles) { if (leve) { list.forEach((e, k) => leve.setX(k, plie(t + e.n.id * 1.37))); leve.needsUpdate = true; } list.forEach((e, k) => { const n = e.n, l = 1 + (1 - e.h) * 0.12; bouge(t + n.id * 1.37).forEach(([x, y, a, s, w = 1], i) => { s = e.eteinte ? 0 : s; im[i].setMatrixAt(k, mj.compose(P.set(n.x + x * l, n.y + 0.03, n.z - y * l), Q.setFromAxisAngle(UP, a), S.set(max(1e-4, s * w * l), s ? e.h : 1e-4, max(1e-4, s * l)))); }); }); for (const m of im) m.instanceMatrix.needsUpdate = true; } };
+  const symboles = Object.entries(SYMBOLES).map(([type, j]) => { const list = etats.filter((e) => e.n.type === type); const M = list.length ? j.matieres?.(uJ) : null, leve = j.leve && list.length ? new THREE.InstancedBufferAttribute(new Float32Array(list.length), 1).setUsage(THREE.DynamicDrawUsage) : null; return { list, bouge: j.bouge, plie: j.leve, leve, im: list.length ? j.formes().map((f, i) => { const g = f[0].index ? f[0] : merge(f); if (leve) g.setAttribute('leve', leve); const im = new THREE.InstancedMesh(g, M?.[i] ?? matJ, list.length); im.receiveShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(im); return im; }) : [] }; }).filter((j) => j.im.length);
+  const placer = (t) => { for (const { list, bouge, im, plie, leve } of symboles) { if (leve) { list.forEach((e, k) => leve.setX(k, plie(t + e.n.id * 1.37))); leve.needsUpdate = true; } list.forEach((e, k) => { const n = e.n, l = 1 + (1 - e.h) * 0.12, o = oriente(n); bouge(t + n.id * 1.37).forEach(([x, y, a, s, w = 1], i) => { s = e.eteinte ? 0 : s; im[i].setMatrixAt(k, mj.compose(o ? P.set(x * l, 0, -y * l).applyQuaternion(o).add(S.set(n.x, n.y + 0.03, n.z)) : P.set(n.x + x * l, n.y + 0.03, n.z - y * l), o ? Q.setFromAxisAngle(UP, a).premultiply(o) : Q.setFromAxisAngle(UP, a), S.set(max(1e-4, s * w * l), s ? e.h : 1e-4, max(1e-4, s * l)))); }); }); for (const m of im) m.instanceMatrix.needsUpdate = true; } };
   placer(0);
   // La case VS devient bleue une fois jouée : world.js bascule « visible ».
   const vs = new Map(etats.filter((e) => e.n.type === 'V').map((e) => [e.n.id, [{ get visible() { return !e.eteinte; }, set visible(v) { if (e.eteinte === !v) return; e.eteinte = !v; sol.setColorAt(e.n.id, teinte[v ? 'V' : 'B']); sol.instanceColor.needsUpdate = true; } }, { visible: false }]]));

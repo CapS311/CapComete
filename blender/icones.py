@@ -65,7 +65,17 @@ def gant(A):
     for i in range(3): T(A, [(.02 + i * .23, .62, .45), (.04 + i * .23, .3, .6)], .035, '#c9433f')
 def tourbillon(A):
     spirale(A, '#22c7b9', '#8df0e2'); anneau(A, .3, .08, CORAIL, (0, 0, .5)); B(A, .12, (0, 0, .55), CORAIL)
-def jumelle(A): comete(A, .68, (-.75, .1, -.3)); comete(A, .68, (-.1, -.72, .35))
+def jumelle(A): # Étoile x2 : un ticket de loterie avec deux étoiles imprimées
+    L, H = 1.4, 1.02; arc = lambda x, y, a, b, r: [(x + math.cos(t) * r, y + math.sin(t) * r) for t in np.linspace(a, b, 9)]
+    with A.at((0, 0, 0), .12, .8, 0, .16):
+        def ticket(m, z, d, c): # coins ronds, une encoche au milieu de chaque petit côté
+            l, h, r = L - m, H - m, .22 + m * .4; w = math.acos((m + .02) / r); bord = arc(l - .18, h - .18, 0, PI / 2, .18) + arc(-l + .18, h - .18, PI / 2, PI, .18) + arc(-L - .02, 0, w, -w, r) + arc(-l + .18, -h + .18, PI, 1.5 * PI, .18) + arc(l - .18, -h + .18, -PI / 2, 0, .18) + arc(L + .02, 0, PI + w, PI - w, r)
+            with A.at((0, 0, z)): galette(A, bord, d, c)
+        ticket(0, 0, .2, CORAIL); ticket(.12, .07, .12, '#7b5cf0')
+        for x, y in ((-.56, .06), (.46, -.3)): # à plat, chacune avec sa traînée
+            for a, c, q in ((-.42, CORAIL, .92), (.42, CIEL, .92), (0, CREME, 1.08)):
+                u = 1.05 + a; T(A, [(x + math.cos(u) * k, y + math.sin(u) * k, .1) for k in (.1, .56, q)], [.14, .14, .04], c)
+            with A.at((x, y, .26), 0, 1, 0, .12): galette(A, etoile(.54, .56), .12, JAUNE)
 def piece(A):
     with A.at((0, 0, 0), -.3): A.cyl('uni', 1.0, 1.0, .3, n=56, r=(PI / 2, 0, 0), b=.12, tint=JAUNE, jit=0); anneau(A, .82, .09, '#ffdc73', (0, 0, .15)); galette(A, [(x, y) for x, y in etoile(.42)], .5, '#ff9f2e')
 ICONES = dict(cle=cle, ressort=ressort, boudeur=boudeur, double=double, triple=triple, malin=malin, vortex=lambda A: spirale(A, '#a76bff', '#e2c8ff'), souffle=souffle, catapulte=catapulte, grappin=grappin, mystere=mystere, appeau=appeau, gant=gant, tourbillon=tourbillon, jumelle=jumelle, comete=lambda A: comete(A, .95, (-.5, -.5, 0)), piece=piece, tonnerre=eclair, de=lambda A: cube(A, 5, CREME, 1.5, CORAIL))

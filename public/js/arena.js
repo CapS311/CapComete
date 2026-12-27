@@ -33,6 +33,7 @@ import { buildTransat, transatReady } from './arenes/transat.js';
 import { buildNez, nezReady } from './arenes/nez.js';
 import { buildLivraison, livraisonReady } from './arenes/livraison.js';
 import { buildCaddie, caddieReady } from './arenes/caddie.js';
+import { buildTonneaux, tonneauxReady } from './arenes/tonneaux.js';
 import { buildBeton, betonReady } from './arenes/beton.js';
 import { buildMenteur, menteurReady } from './arenes/menteur.js';
 import { buildPeluches, peluchesReady } from './arenes/peluches.js';
@@ -218,6 +219,7 @@ export function buildArena(id, renderer) {
   if (id === 'menteur' && menteurReady()) return buildMenteur(renderer);
   if (id === 'peluches' && peluchesReady()) return buildPeluches(renderer);
   if (id === 'caddie' && caddieReady()) return buildCaddie(renderer);
+  if (id === 'tonneaux' && tonneauxReady()) return buildTonneaux(renderer);
   if (id === 'panne' && panneReady()) return buildPanne(renderer);
   if (id === 'chat' && chatReady()) return buildChat(renderer);
   if (id === 'course' && courseReady()) return buildCourse(renderer);

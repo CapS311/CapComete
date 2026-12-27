@@ -17,7 +17,7 @@ export const ITEMS = {
   appeau: { name: 'Appeau à pie', icon: '♪', price: null, desc: 'Appelle la Pie : elle vole jusqu’à 20 pièces (gratuit) ou une étoile (50 pièces). La victime martèle son bouton pour se défendre.' },
   gant: { name: 'Gant de défi', icon: '✊', price: null, desc: 'Défie l’adversaire de ton choix en duel.' },
   tourbillon: { name: 'Vortex visé', icon: '⊛', price: null, desc: 'Échange ta place avec l’adversaire de ton choix.' },
-  jumelle: { name: 'Étoile jumelle', icon: '⁂', price: null, passive: true, desc: 'Devant l’étoile, permet d’en prendre deux au lieu d’une.' },
+  jumelle: { name: 'Étoile x2', icon: '🎟', price: null, passive: true, desc: 'Ticket gagnant : devant l’étoile, permet d’en prendre deux au lieu d’une.' },
 };
 
 export const CHANCE_ITEMS = ['ressort', 'double', 'triple', 'malin', 'boudeur', 'vortex', 'souffle', 'gant'];
@@ -30,6 +30,7 @@ export const SHOPS = {
   igloo: { name: 'Échoppe de l’igloo', stock: [['cle', 'boudeur', 'double', 'vortex', 'triple', 'malin'], ['cle', 'catapulte', 'double', 'vortex', 'triple', 'malin']] },
   secrete: { name: 'Échoppe secrète', prix: { souffle: 6 }, stock: [['ressort', 'souffle', 'grappin'], ['ressort', 'souffle', 'grappin', 'mystere']] },
   brume: { name: 'Échoppe de la brume', stock: [['cle', 'ressort', 'boudeur', 'double', 'souffle'], ['cle', 'double', 'triple', 'vortex', 'souffle', 'malin']] },
+  konbini: { name: 'Konbini de nuit', stock: [['cle', 'ressort', 'boudeur', 'double', 'vortex', 'malin'], ['cle', 'double', 'triple', 'vortex', 'malin', 'catapulte']] },
   fete: { name: 'Échoppe des lampions', stock: [['cle', 'ressort', 'boudeur', 'double', 'souffle'], ['cle', 'double', 'triple', 'vortex', 'souffle', 'malin']] },
 };
 
@@ -41,7 +42,7 @@ export const SPACES = {
   R: { color: '#ff8e9b', glyph: '', name: 'Rouge', desc: '−3 pièces, −6 dans les 5 derniers tours.' },
   E: { color: '#7ddfb9', glyph: '!', name: 'Événement', desc: 'Déclenche l’événement du plateau.' },
   C: { color: '#c4e67c', glyph: '☘', name: 'Chance', desc: 'Roulette favorable : pièces, objet, clé ou étoile à moitié prix. Un sac d’objets pour la moitié basse du classement.' },
-  I: { color: '#ffc07a', glyph: '?', name: 'Objet', desc: 'Un petit jeu en solo pour gagner un objet : la roue, la pince ou le caddie. Petit Tonnerre : rien. Sans effet au dernier tour.' },
+  I: { color: '#ffc07a', glyph: '?', name: 'Objet', desc: 'Un petit jeu en solo pour gagner un objet : la roue, la pince ou les tonneaux. Petit Tonnerre ou doigt d’honneur : rien. Sans effet au dernier tour.' },
   V: { color: '#ffa3d1', glyph: 'VS', name: 'VS', desc: '+3 pièces, puis tout le monde mise et joue : 70, 20 et 10 % de la cagnotte. La case devient ensuite bleue.' },
   X: { color: '#c9a0f5', glyph: '⇄', name: 'Coup du sort', desc: 'Trois blocs : deux désignent des joueurs, celui du milieu l’échange de pièces ou d’étoiles.' },
   K: { color: '#ffe07f', glyph: '¤', name: 'Banque', desc: 'La dépasser coûte 3 pièces (5 à la fin). S’y arrêter : tout le dépôt est à toi.' },
@@ -62,7 +63,7 @@ export const PLACES = {
 
 // Touches montrées au joueur, au clavier comme à la manette : action (premier bouton), coup (deuxième bouton), qte (directions affichées), ou touches : [[genre, texte], …] pour tout écrire soi-même (genres : interface/commun.js). Jamais de nom de touche dans desc.
 // Ce qu'on peut jouer sur une case Objet : la roue, ou un mini-jeu en solo de format « objet ».
-export const JEUX_OBJET = ['roue', 'pince']; // 'caddie' retiré le temps de trouver pourquoi il fige le Mac
+export const JEUX_OBJET = ['roue', 'pince', 'tonneaux']; // 'caddie' retiré le temps de trouver pourquoi il fige le Mac
 // format : tous (chacun pour soi), seul (un contre tous), equipes, duel ou objet (case Objet, en solo). coins : mini-jeu à pièces.
 export const MINIS = {
   bousculade: { name: 'Dégage, c’est ma place !', format: 'tous', desc: 'Charge les autres pour les pousser dans le vide. Quitte vite les anneaux qui rougissent : ils vont s’écrouler. Le dernier debout gagne.', action: 'Charger' },
@@ -108,6 +109,7 @@ export const MINIS = {
   ballon: { name: 'Ballon géant', format: 'equipes', desc: 'Deux équipes. Pousse le ballon dans le but adverse. Trois buts donnent la victoire ; à égalité, but en or.', action: 'Charger' },
   haies: { name: 'Haies au galop', format: 'duel', desc: 'Trois longueurs de piste. Tu cours tout seul : saute chaque haie au bon moment pour accélérer.', action: 'Sauter' },
   caddie: { name: 'Caddie qui rit', format: 'objet', desc: 'Dévale le parking et finis dans le rayon de l’objet que tu veux. La roue tordue tire toujours du même côté : un coup de pied la redresse un instant. Évite les mamies, les plots et les flaques. Petit Tonnerre : rien.', action: 'Coup de pied dans la roue' },
+  tonneaux: { name: 'Le fût du hasard', format: 'objet', desc: 'Un poulpe cache cinq objets et un doigt d’honneur sous six tonneaux, puis mélange tout. Suis ton objet, place-toi devant son tonneau et choisis.', action: 'Choisir ce tonneau' },
   pince: { name: 'Pince à trésors', format: 'objet', desc: 'Lâche la pince au-dessus du coffre que tu veux. À côté ou sur Petit Tonnerre : rien.', action: 'Lâcher' },
   course: { name: 'Cours, y a du gâteau !', format: 'tous', desc: 'Martèle pour courir jusqu’au gâteau ! Haut et bas : changer de couloir. Évite le caramel, attrape les bonbons pétillants, et reste juste derrière un rival pour aller plus vite. À la fin, plonge sur le tapis rose : trop tôt, tu finis à plat ventre. Le premier gagne.', action: 'Courir (marteler)', coup: 'Plonger' },
 };

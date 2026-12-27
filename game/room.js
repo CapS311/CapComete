@@ -6,7 +6,7 @@ import { ITEMS, MINIS, SHOPS, CHANCE_ITEMS, SPACE_ITEMS, JEUX_OBJET, BARON_MINIS
 import * as K from '../shared/rules.js';
 import { Mini, MINI_IDS } from './minigames.js';
 import { nouveauRecord } from './memoire.js';
-import { SCENES, sceneMaison, dureeDes } from '../shared/animations.js';
+import { SCENES, RECUL, sceneMaison, dureeDes } from '../shared/animations.js';
 import { TUTO } from '../shared/tuto.js';
 import * as SORT from '../shared/sort.js';
 import { PIE, finVol, butin } from '../shared/pie.js';
@@ -168,14 +168,14 @@ export class Room {
     if (Math.random() < 0.25) return pick(ok).v;
     const N = this.board.nodes, L = this.lieux, d = (v) => this.loinDe(v), go = p.coins >= this.price(p) || (p.coins >= this.price(p) - 8 && Math.min(...ok.map((o) => d(o.v))) >= 6);
     const cases = { B: 3, C: 9, I: 6, V: 4, K: 3 + this.bank / 8, E: 3, X: 1, R: -3, G: -9 }, lieu = { S: 1, O: 9, F: 3, W: -14, T: p.lap >= 20 ? 10 : 0, M: L.sac, P: p.coins >= K.WELL_PRICE ? 2 : 0, H: p.coins >= L.prix ? 25 : 0, N: 0 };
-    const score = (a) => { let v = 0; for (let i = 0; i < 8; i++) { v += cases[this.typeOf(a)] * 0.13 * (N[a].door ? 1.3 : 1) + (lieu[N[a].place] || 0) * (1 - i * 0.08); a = this.exits(a)[0] ?? a; } return v; };
+    const score = (a) => { let v = 0; for (let i = 0; i < 8; i++) { v += (N[a].type === 'E' && N[a].path === 'bois' ? -5 : cases[this.typeOf(a)]) * 0.13 * (N[a].door ? 1.3 : 1) + (lieu[N[a].place] || 0) * (1 - i * 0.08); a = this.exits(a)[0] ?? a; } return v; };
     const vise = go && !(p.coins >= L.prix + 20 && ok.some((o) => N[o.v].path === 'colline'));
     return [...ok].sort((a, b) => (vise ? d(a.v) - d(b.v) : 0) || score(b.v) - score(a.v))[0].v;
   }
   botDie(p) {
     const worth = { B: 3, C: 6, I: 5, V: 4, K: 2 + this.bank / 5, E: 1, X: 0, R: -4, G: -12 };
     let at = p.node, best = 10, top = -99, bonus = 0;
-    for (let n = 1; n <= 10; n++) { at = this.exits(at)[0]; if (this.estComete(at) && p.coins >= this.price(p)) bonus = 100; const v = bonus + worth[this.typeOf(at)] + n * 0.2; if (v > top) { top = v; best = n; } }
+    for (let n = 1; n <= 10; n++) { at = this.exits(at)[0]; if (this.estComete(at) && p.coins >= this.price(p)) bonus = 100; const v = bonus + (this.typeOf(at) === 'E' && this.board.nodes[at].path === 'bois' ? -5 : worth[this.typeOf(at)]) + n * 0.2; if (v > top) { top = v; best = n; } }
     return best;
   }
   byId(pid) { return this.players.find((p) => p.pid === pid); }
@@ -475,12 +475,20 @@ export class Room {
       if (p.node === to && this.typeOf(to) === 'K' && steps > 0) await this.bankFee(p);
     }
   }
+  // Marche arrière, case par case, sans rien déclencher en route ni à l'arrivée. Au croisement du bois, on repart vers la place du départ, qui arrête la glissade.
+  casePrecedente(i) { const N = this.board.nodes, l = N.filter((n) => n.next.includes(i)); return (l.find((n) => n.type === 'D') ?? l.find((n) => n.path === N[i].path) ?? l[0])?.id ?? i; }
+  async recule(p, cases) {
+    const N = this.board.nodes, nodes = []; for (let at = p.node; nodes.length < cases && N[at].type !== 'D';) nodes.push(at = this.casePrecedente(at));
+    p.node = nodes.at(-1) ?? p.node; p.lap = Math.max(0, p.lap - nodes.length); const depart = N[p.node].type === 'D';
+    this.ev('recul', { pid: p.pid, nodes }); this.ev('banner', { title: depart ? 'Retour au départ !' : `${few(nodes.length, 'case')} en arrière !`, sub: `${p.name} s’est fait péter dessus par un arbre.` });
+    await this.sleep(((nodes.length + (depart ? N[p.node].via.length : 0)) * RECUL.PAS + RECUL.POSE) * 1000);
+  }
   cometAt(n) { const d = this.loinDe(n) + 1; return d < 99 ? `Étoile à ${few(d, 'case')}` : ''; }
 
   // Ce qu'on trouve sur un chemin, rappelé au croisement.
   indice(n) {
     const L = this.lieux, id = this.board.nodes[n].path; if (!L || this.board.start[id] !== n) return '';
-    const t = { moulin: `sac de ${L.sac} pièces au moulin`, colline: `étoile à ${L.prix} pièces au télescope`, sud: `puits à ${K.WELL_PRICE} pièces, ${L.jets + 1} chance${L.jets ? 's' : ''} sur ${K.WELL_ODDS}`, quai: `barque vers le bois, ${K.BOAT_PRICE} pièces`, cimetiere: 'la Pie, puis une case DTC', bois: 'objets et coups de vent', potager: 'raccourci vers l’est', ruelle: 'échoppe secrète', pont: 'traverse l’étang' }[id];
+    const t = { moulin: `sac de ${L.sac} pièces au moulin`, colline: `étoile à ${L.prix} pièces au télescope`, sud: `puits à ${K.WELL_PRICE} pièces, ${L.jets + 1} chance${L.jets ? 's' : ''} sur ${K.WELL_ODDS}`, quai: `barque vers le bois, ${K.BOAT_PRICE} pièces`, cimetiere: 'la Pie, puis une case DTC', bois: 'objets, et un arbre fesses qui fait reculer', potager: 'raccourci vers l’est', ruelle: 'échoppe secrète', pont: 'traverse l’étang' }[id];
     return t ? `. ${t[0].toUpperCase()}${t.slice(1)}` : '';
   }
   visit(p, place) {
@@ -528,7 +536,7 @@ export class Room {
     const price = this.price(p), two = price + K.COMET_PRICE;
     if (p.coins < price) { this.ev('banner', { title: 'L’étoile !', sub: `Il manque ${few(price - p.coins, 'pièce')} à ${p.name}.` }); return this.sleep(1700); }
     const v = await this.ask(p, 'comet', `Acheter l’étoile pour ${price} pièces ?`, [{ v: 'yes', label: 'Oui, je la prends !' },
-      ...(p.items.includes('jumelle') ? [{ v: 'two', label: 'Deux étoiles !', icon: ITEMS.jumelle.icon, desc: `${two} pièces avec l’étoile jumelle`, off: p.coins < two }] : []), { v: 'no', label: 'Non merci' }]);
+      ...(p.items.includes('jumelle') ? [{ v: 'two', label: 'Deux étoiles !', icon: ITEMS.jumelle.icon, desc: `${two} pièces avec l’Étoile x2`, off: p.coins < two }] : []), { v: 'no', label: 'Non merci' }]);
     if (v === 'no') return;
     if (v === 'two') this.spend(p, 'jumelle');
     this.add(p, v === 'two' ? -two : -price); p.comets += v === 'two' ? 2 : 1; p.half = false; this.sync();
@@ -768,7 +776,10 @@ export class Room {
       await joue('feufollet', 'Feu follet !', `${p.name} est emporté par la brume…`); return this.warp(p, pick(pres.length ? pres : N.filter((n) => n.type === 'B' && !this.estComete(n.id))).id, 'launch');
     }
     if (zone === 'quai') { await joue('peche', 'Ça mord !', `${p.name} remonte la ligne…`); const n = between(K.QUAY_COINS); return this.coins(p, n, `Pêche miraculeuse : ${few(n, 'pièce')}`); }
-    if (zone === 'bois' || zone === 'moulin') { await joue('rafale', 'Coup de vent !', `${p.name} est poussé de 5 cases.`); return this.move(p, 5, false); }
+    if (zone === 'bois') { // l'arbre fesses
+      this.ev('lieu', { lieu: 'prout', pid: p.pid, cri: true }); this.ev('banner', { title: 'Ça gargouille…', sub: 'L’arbre fesses ne peut plus se retenir.' }); await this.scene('prout'); return this.recule(p, 5);
+    }
+    if (zone === 'moulin') { await joue('rafale', 'Coup de vent !', `${p.name} est poussé de 5 cases.`); return this.move(p, 5, false); }
     await joue('cloche', 'La cloche sonne !', 'L’étoile change de place…'); return this.envole(p, 'L’étoile s’envole !');
   }
 

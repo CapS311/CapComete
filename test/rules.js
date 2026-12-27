@@ -221,6 +221,12 @@ await test('comètes bonus', () => {
   assert.equal(n('toutes', 20).length, 2); assert.equal(n('toutes', 30).length, 3); assert.equal(n('aucune', 30).length, 0); assert.deepEqual(n('classique', 10).map((b) => b.key), ['mini', 'rich', 'event']);
   for (let k = 0; k < 60; k++) for (const b of n('toutes', 30)) assert.equal(b.winners[0].pid, b.key === 'slow' ? 1 : 4); assert.equal(K.BONUS.length, 9);
 });
+await test('arbre fesses', async () => { // recule de 5 cases, la place du départ arrête la glissade, rien ne se déclenche
+  const r = setup({ map: 'brumebourg' }), [p] = r.players, S = r.board.start, E = S.bois + 4, pieces = p.coins; assert.equal(r.board.nodes[E].type, 'E'); p.node = E; p.lap = 3; await r.land(p);
+  assert.equal(p.node, r.board.depart); assert.equal(p.lap, 0); assert.equal(p.coins, pieces); assert.deepEqual(r.asked, []); assert.deepEqual(r.evs.find((e) => e.e === 'recul').nodes, [E - 1, E - 2, E - 3, r.board.depart]);
+  for (const n of r.board.nodes) { p.node = n.id; p.lap = 30; await r.recule(p, 5); const f = r.evs.at(-2).nodes; let q = n.id; for (const i of f) { assert(r.board.nodes[i].next.includes(q), 'cases voisines'); q = i; } assert(f.length === 5 || r.board.nodes[p.node].type === 'D'); assert.equal(new Set([n.id, ...f]).size, f.length + 1, 'pas de boucle'); }
+  p.node = r.board.depart; await r.move(p, 4); assert.equal(p.node, E, 'on peut y retomber au tour suivant');
+});
 await test('Voyante', async () => { for (let k = 0; k < 40; k++) { const r = setup({ turn: 16 }); await r.lastCall(5); const got = r.players.filter((p) => p.items.length || p.coins > 10); assert.equal(got.length, 1); assert([10, 20, 30].includes(got[0].coins)); } });
 await test('richesse comptée même si volée', () => { const r = setup(), [p] = r.players; r.add(p, 20); r.add(p, -25); r.add(p, 5); assert.equal(p.st.rich, 25); });
 console.log(`${done} règles vérifiées`);

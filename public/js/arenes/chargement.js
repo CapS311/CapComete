@@ -30,6 +30,7 @@ import { loadBeton } from './beton.js';
 import { loadMenteur } from './menteur.js';
 import { loadPeluches } from './peluches.js';
 import { loadCaddie } from './caddie.js';
+import { loadTonneaux } from './tonneaux.js';
 import { loadPanne } from './panne.js';
 import { loadLucioles } from './lucioles.js';
 import { loadCache } from './cache.js';
@@ -68,6 +69,7 @@ const DECORS = {
   menteur: [loadMenteur, ['menteur']],
   peluches: [loadPeluches, ['peluches']],
   caddie: [loadCaddie, ['caddie']],
+  tonneaux: [loadTonneaux, ['tonneaux']],
   panne: [loadPanne, ['panne']],
   lucioles: [loadLucioles, ['lucioles']],
   cache: [loadCache, ['cache']],

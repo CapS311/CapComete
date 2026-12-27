@@ -1,5 +1,5 @@
-"""Le Bois aux lucioles : le vieux chêne qui souffle, trois cabanes perchées reliées par des passerelles, le cercle de champignons, l'ours qui ronfle dans le tronc creux, la source.
-Tout sert : le vent du bois sort de la bouche du chêne, les cabanes guettent le chemin, les lampions le jalonnent."""
+"""Le Bois aux lucioles : l'arbre fesses qui pète, trois cabanes perchées reliées par des passerelles, le cercle de champignons, l'ours qui ronfle dans le tronc creux, la source.
+Tout sert : le prout géant part de l'arbre fesses, les cabanes guettent le chemin, les lampions le jalonnent."""
 from socle import *
 import socle
 from moulin import tube, poutre, bonhomme, tronc
@@ -7,7 +7,7 @@ from quai import anneau
 from etang import etoile, lampion, guirlande, LUEURS
 O = (0, 0, 0); CHENE = (-26.3, -43.4); CABANES = [(-34.6, -40.2, 4.5, .35), (-16.6, -43.2, 4.7, -.05), (-8.2, -40.4, 4.1, -.35)]; OURS = (-41.4, -9.4); CERCLE = (-42.4, -26.2); SOURCE = (-39.2, -35.6); CLAIRIERE = (-3.6, -35.0)
 EC, EC2, MOUSSE, F1, F2, F3 = '#a3663f', '#8a5236', '#7fd662', '#3fae58', '#58c45e', '#8bdc68'
-VUES = dict(bois=((-20, 16, -17), (-22, 4.5, -40), 42), chene=((-25, 7.5, -29), (-26, 4.2, -43), 42), perchee=((-13, 9, -30), (-13, 4.5, -42), 42), ours=((-35, 6, -1), (-41, 1.2, -10), 42), cercle=((-37, 7.5, -17), (-42, 1, -27), 42), source=((-35, 7, -27), (-39, 1.0, -36.5), 42))
+VUES = dict(fesses=((-26.3, 5.6, -30), (-26.3, 3.6, -43), 42), profil=((-19, 5, -34), (-26.3, 3.2, -43), 42), bois=((-20, 16, -17), (-22, 4.5, -40), 42), chene=((-25, 7.5, -29), (-26, 4.2, -43), 42), perchee=((-13, 9, -30), (-13, 4.5, -42), 42), ours=((-35, 6, -1), (-41, 1.2, -10), 42), cercle=((-37, 7.5, -17), (-42, 1, -27), 42), source=((-35, 7, -27), (-39, 1.0, -36.5), 42))
 PLACE = [(*CHENE, 4.6), (-26.3, -39.6, 3.8), (-31.6, -38.4, 1.8), (-21.6, -40.8, 1.8), (-34.6, -37.6, 2.2), (-16.6, -40.8, 2.4), (-8.4, -38.4, 2.2), (-37.6, -33.0, 2.2), (-42.6, -29.8, 2.0)] + [(x, z, 3.0) for x, z, *_ in CABANES] + [(-30.6, -41.8, 1.6), (-21.4, -43.4, 1.6), (-12.4, -41.8, 1.6), (*OURS, 3.6), (*CERCLE, 3.4), (*SOURCE, 3.0), (-42.2, -37.6, 2.0), (*CLAIRIERE, 2.6)]
 def relief(): socle.RELIEF += [(-26, -44, 1.2, 4), (-37.5, -39, 1.0, 2)]; socle.ADOUCI += [(*CHENE, 3.4, .5), (*OURS, 2.6, .25), (*CERCLE, 2.6, .25), (*SOURCE, 1.7, -.15), (-41.4, -37.0, .9, -.4), (-43.6, -38.6, .9, -.8), (*CLAIRIERE, 2.0, .1)]
 def apres(W):
@@ -23,23 +23,30 @@ def feuillage(A, B, n=22): # grosses boules, chacune semée de touffes rondes pl
     for i, (x, y, z, r) in enumerate(B):
         A.ball('uni', r, (x, y, z), (1.08, .86, 1), n, tint=(F1, F2, F1)[i % 3], jit=.03)
         for k in range(9): a = k * 2.4 + i; t = .25 + 1.05 * k / 9; q = (math.sin(t) * math.cos(a), math.cos(t), math.sin(t) * math.sin(a)); A.ball('uni', r * .3, (x + q[0] * r * .92, y + q[1] * r * .74, z + q[2] * r * .85), (1.1, .8, 1.1), 11, tint=(F2, F3)[k % 2], jit=.03)
+FESSE = (.84, 2.72, 1.1) # centre de chaque fesse, de part et d'autre de la raie
 def chene(A):
-    """le vieux chêne : visage taillé dans l'écorce, bouche ronde qui souffle le vent ; il regarde vers +z"""
-    racines(A, 9, 1.9, 4.2); A.lathe('uni', [(2.35, -.3), (2.05, .5), (1.8, 1.6), (1.72, 3.0), (1.8, 4.3), (2.1, 5.4), (1.5, 6.2), (.0005, 6.4)], 30, tint=EC, sub=3, wob=.05, jit=.02)
-    for i in range(15): # sillons d'écorce
+    """l'arbre fesses : taille fine, larges hanches, la raie au milieu et deux grosses racines en guise de jambes ; il montre son derrière vers +z"""
+    [A.tube('uni', [(math.sin(a) * 1.1, 1.0, math.cos(a) * 1.1), (math.sin(a) * 2.2, .3, math.cos(a) * 2.2), (math.sin(a + .15) * 3.4, .05, math.cos(a + .15) * 3.4), (math.sin(a + .3) * 4.2, -.25, math.cos(a + .3) * 4.2)], [.8, .68, .42, .06], 11, 4, EC, jit=.03) for a in np.linspace(1.35, TAU - 1.65, 6)]
+    [A.tube('uni', [(s * .9, 2.7, .7), (s * .92, 1.7, 1.0), (s * .98, .75, 1.25), (s * 1.25, .22, 2.0), (s * 1.7, -.02, 3.1), (s * 1.95, -.25, 3.9)], [1.0, .93, .82, .62, .38, .06], 20, 6, EC, jit=0) for s in (-1, 1)] # les jambes
+    A.lathe('uni', [(2.2, -.3), (1.75, .5), (1.75, 1.5), (2.0, 2.7), (1.5, 4.3), (1.8, 5.4), (1.5, 6.2), (.0005, 6.4)], 40, tint=EC, sub=4, wob=.03, s=(1, 1, .8), jit=0)
+    for i in range(15): # sillons d'écorce, sauf dans le dos
         a = (i + .5) / 15 * TAU
-        if math.cos(a) > .62: continue
-        A.tube('uni', [(math.sin(a + .05 * math.sin(j * 2 + i)) * r, y, math.cos(a + .05 * math.sin(j * 2 + i)) * r) for j, (y, r) in enumerate(((.5, 2.06), (1.7, 1.82), (3.0, 1.75), (4.3, 1.83), (5.2, 2.05)))], [.05, .11, .1, .11, .05], 7, 3, EC2, jit=0)
-    for s in (-1, 1): # orbites, joues, sourcils de mousse
-        A.ball('uni', .5, (s * .68, 3.75, 1.5), (1.05, 1, .6), 18, tint=EC2, jit=0); A.ball('uni', .4, (s * .92, 2.75, 1.45), (1.1, .85, .7), 14, tint='#b9784c', jit=0); A.tube('uni', [(s * .25, 4.35, 1.95), (s * .7, 4.55, 1.9), (s * 1.2, 4.3, 1.6)], [.12, .2, .1], 10, 4, MOUSSE, jit=0)
-    A.tube('uni', [(0, 3.75, 1.7), (.05, 3.35, 2.1), (0, 3.0, 2.15)], [.2, .28, .26], 12, 4, '#b9784c', jit=0); A.ball('uni', .32, (0, 2.98, 2.15), n=14, tint='#c4835a', jit=0) # le nez
-    for a, y, L, h in ((2.0, 5.2, 3.6, 1.7), (-2.0, 5.3, 3.5, 1.9), (.5, 5.6, 2.6, 2.2), (-.6, 5.7, 2.6, 2.1), (3.1, 5.4, 3.0, 2.0)): A.tube('uni', [(math.sin(a) * .9, y - .6, math.cos(a) * .9), (math.sin(a) * L * .55, y + .5, math.cos(a) * L * .55), (math.sin(a) * L, y + h, math.cos(a) * L)], [.75, .5, .28], 12, 4, EC, jit=.02)
+        if math.cos(a) > .3: continue
+        A.tube('uni', [(math.sin(a + .05 * math.sin(j * 2 + i)) * r, y, math.cos(a + .05 * math.sin(j * 2 + i)) * r * .8) for j, (y, r) in enumerate(((.5, 1.77), (1.5, 1.77), (2.7, 2.02), (4.3, 1.52), (5.2, 1.76)))], [.05, .11, .1, .11, .05], 7, 3, EC2, jit=0)
+    _, y, z = FESSE; A.tube('uni', [(0, y + 1.72, z + .02), (0, y + 1.35, z + .16), (0, y + .8, z + .6), (0, y, z + .83), (0, y - .6, z + .8), (0, y - 1.1, z + .42), (0, y - 1.7, z + .15)], [.015, .07, .1, .11, .12, .16, .16], 10, 5, '#54242a', jit=0) # la raie, qui remonte un peu dans le dos
+    for a, y, L, h in ((2.0, 5.2, 3.6, 1.7), (-2.0, 5.3, 3.5, 1.9), (.5, 5.6, 2.6, 2.2), (-.6, 5.7, 2.6, 2.1), (3.1, 5.4, 3.0, 2.0)): A.tube('uni', [(math.sin(a) * .9, y - .6, math.cos(a) * (.3 if abs(a) < 1 else .9)), (math.sin(a) * L * .55, y + .5, math.cos(a) * L * .55), (math.sin(a) * L, y + h, math.cos(a) * L)], [.75, .5, .28], 12, 4, EC, jit=.02)
     feuillage(A, [(0, 9.2, -.4, 2.6), (2.9, 7.9, 0, 2.0), (-2.9, 8.1, 0, 2.05), (1.6, 7.6, 1.8, 1.45), (-1.6, 7.7, 1.8, 1.45), (0, 7.8, -2.4, 2.0), (3.6, 6.6, .6, 1.2), (-3.7, 6.8, .5, 1.2), (1.4, 10.2, .4, 1.5), (-1.5, 10.1, .5, 1.5)])
     for i in range(8): a = i * 2.4; lampion(A, (math.sin(a) * 2.9, 5.9 - .3 * (i % 3), 1.0 + math.cos(a) * 1.7), LUEURS[i % len(LUEURS)], .75, 24 if i in (0, 3) else 0)
     [A.tube('uni', [(x, 6.9, 1.2 + z), (x + .1, 5.9, 1.3 + z), (x, 4.9 - k, 1.2 + z)], .04, 6, 3, '#58c45e', jit=0) for x, z, k in ((2.3, .6, 0), (-2.4, .5, .4), (3.0, .2, .6), (-3.1, .1, 0))]; [A.ball('uni', .5, (math.sin(a) * 2.6, .12, math.cos(a) * 2.6), (1.4, .4, 1), 12, tint=MOUSSE, jit=0) for a in (.9, 2.4, 4.0, 5.5)]
-def oeil_chene(A): A.ball('uni', .36, O, (1, 1, .7), 18, tint='#fffdf4', jit=0); A.ball('uni', .19, (0, 0, .19), (1, 1, .5), 14, tint='#4f8a3a', jit=0); A.ball('uni', .11, (0, 0, .26), (1, 1, .5), 10, tint='#241c3c', jit=0); A.ball('uni', .04, (.06, .08, .31), n=7, tint='#ffffff', jit=0)
-def paupiere(A): A.lathe('uni', [(.40, 0), (.36, .19), (.23, .34), (.0005, .4)], 18, O, '#b9784c', s=(1, 1, .82), jit=0) # demi-coque : se rabat sur l'oeil
-def bouche(A): anneau(A, .42, .15, O, '#c4835a', (PI / 2, 0, 0), 24); A.cyl('uni', .4, .4, .06, (0, 0, -.06), 22, (PI / 2, 0, 0), b=.02, tint='#4a2436', jit=0)
+def fesse(s):
+    """une fesse, modelée autour de son centre : bien ronde, plus lourde en bas, serrée contre l'autre ; couleur du tronc au bord, plus claire et rosée au milieu, sombre dans la raie"""
+    def f(A):
+        n, m = 40, 28; bord, clair, rose, ombre = lin(EC), lin('#c98257'), lin('#ee9478'), lin('#6a3028')
+        def d(u, v): a, b = PI + u * TAU, (-PI / 2 + v * PI) * .997; return math.sin(a) * math.cos(b), math.sin(b), math.cos(a) * math.cos(b)
+        def p(u, v): x, y, z = d(u, v); g = 1 + .1 * max(0, -y) - .16 * max(0, y); return (x * g * (1.3 if x * s > 0 else 1.1), y * (1.42 if y > 0 else 1.22), z * g * 1.34)
+        def c(u, v): x, y, z = d(u, v); return mix(mix(mix(bord, clair, ss(.05, .8, z)), rose, ss(.8, .995, x * s * .3 + z * .94 - y * .14) * .75), ombre, ss(.55, .95, -x * s))
+        A.grid('uni', p, n, m, col=c, jit=0)
+    return f
 def arbre_cabane(H):
     """arbre porteur : tronc droit, fourche sous le plancher, houppier au-dessus et derrière"""
     def f(A):
@@ -110,8 +117,8 @@ def pancarte_bois(A): poutre(A, (0, -.1, 0), (0, 1.9, 0), .2, EC); A.box('uni', 
 
 def construire(W):
     P = lambda x, z, ry, s, fn, y=None: W.pose(x, z, ry, s, fn, 0, y=y)
-    for n, f in dict(oeil_chene=oeil_chene, paupiere=paupiere, bouche_chene=bouche, planche_pont=planche_pont, ours=ours, bulle=bulle, siege=siege, ecureuil=ecureuil, lutin_v=lutin('#4fb861', '#ff6f5e'), lutin_b=lutin('#6f8cff', '#ffc02e'), feuille_morte=feuille_morte).items(): W.mobile(n, f)
-    cx, cz = CHENE; yc = haut(cx, cz); P(cx, cz, 0, 1, chene); W.ancres['chene'] = [(cx, yc, cz)]; [W.mobiles['oeil_chene'].append((cx + s * .68, yc + 3.75, cz + 1.68, 0, 1)) for s in (-1, 1)]; [W.mobiles['paupiere'].append((cx + s * .68, yc + 3.75, cz + 1.68, 0, 1)) for s in (-1, 1)]; W.mobiles['bouche_chene'].append((cx, yc + 2.15, cz + 1.86, 0, 1)); terre(W, cx, cz + 3.3, 2.6, 1.3, '#dcb98a')
+    for n, f in dict(fesse_g=fesse(-1), fesse_d=fesse(1), planche_pont=planche_pont, ours=ours, bulle=bulle, siege=siege, ecureuil=ecureuil, lutin_v=lutin('#4fb861', '#ff6f5e'), lutin_b=lutin('#6f8cff', '#ffc02e'), feuille_morte=feuille_morte).items(): W.mobile(n, f)
+    cx, cz = CHENE; yc = haut(cx, cz); P(cx, cz, 0, 1, chene); W.ancres['chene'] = [(cx, yc, cz)]; [W.mobiles[n].append((cx + k * FESSE[0], yc + FESSE[1], cz + FESSE[2], 0, 1)) for n, k in (('fesse_g', -1), ('fesse_d', 1))]; terre(W, cx, cz + 3.3, 2.6, 1.3, '#dcb98a')
     # Cabanes, relais, passerelles
     K = []
     for k, (x, z, h, ry) in enumerate(CABANES): y = haut(x, z); P(x, z, 0, 1, arbre_cabane(h)); P(x, z, ry, 1, cabane(('#ffd08a', '#cfe6ff', '#ffc4d0')[k], (ROUGE, '#4fb8a8', PRUNE)[k], k), y + h); K.append((x, y + h, z, ry))

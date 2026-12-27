@@ -9,14 +9,14 @@ const cle = () => solid([part(new THREE.TorusGeometry(0.17, 0.065, 10, 24), '#7a
 
 export class Fleches {
   constructor(monde) { this.monde = monde; this.root = new THREE.Group(); this.root.visible = false; this.liste = []; this.id = null; monde.scene.add(this.root); }
-  // Range les chemins de gauche à droite de l'écran (la caméra regarde toujours le nord), pour que « droite » aille à droite.
-  ranger(ask) { const N = this.monde.board.nodes, a = N[this.monde.people.get(ask.pid)?.node ?? 0], cote = (o) => { const b = N[o.node]; return (b.x - a.x) / (Math.hypot(b.x - a.x, b.z - a.z) || 1); }; ask.options.sort((p, q) => cote(p) - cote(q)); }
+  // Range les chemins de gauche à droite de l'écran (la caméra regarde le nord, ou tourne avec la case : azimut), pour que « droite » aille à droite.
+  ranger(ask) { const N = this.monde.board.nodes, a = N[this.monde.people.get(ask.pid)?.node ?? 0], A = a.azimut ?? 0, cote = (o) => { const b = N[o.node]; return ((b.x - a.x) * Math.cos(A) - (b.z - a.z) * Math.sin(A)) / (Math.hypot(b.x - a.x, b.z - a.z) || 1); }; ask.options.sort((p, q) => cote(p) - cote(q)); }
   // Une porte fermée sans clé n'a pas de flèche ; avec une clé, la flèche porte une clé, car elle sera dépensée.
   montrer(ask, mien, fin) {
     if (this.id === ask.id) return; this.cacher(); this.id = ask.id; this.mien = mien; this.fin = fin; this.t = 0;
-    const N = this.monde.board.nodes, a = N[this.monde.people.get(ask.pid)?.node ?? 0], g = (this.geos ??= { corps: volume(0.14, 0.1), bord: volume(0.02, 0.24), dessus: new THREE.ShapeGeometry(forme()).rotateX(-Math.PI / 2) });
+    const N = this.monde.board.nodes, a = N[this.monde.people.get(ask.pid)?.node ?? 0], A = this.azimut = a.azimut ?? 0, g = (this.geos ??= { corps: volume(0.14, 0.1), bord: volume(0.02, 0.24), dessus: new THREE.ShapeGeometry(forme()).rotateX(-Math.PI / 2) });
     ask.options.forEach((o, i) => { // nord : une flèche qui part derrière le joueur est avancée et levée, sinon il la cache
-      if (o.off) return; const b = N[o.node], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1, nord = Math.max(0, -dz / d - 0.55), k = (Math.max(1.75, d * 0.5) + nord * 2.6) / d, f = new THREE.Group();
+      if (o.off) return; const b = N[o.node], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1, nord = Math.max(0, -(dx * Math.sin(A) + dz * Math.cos(A)) / d - 0.55), k = (Math.max(1.75, d * 0.5) + nord * 2.6) / d, f = new THREE.Group();
       const corps = new THREE.Mesh(g.corps, toon({ color: OR, emissive: OR, emissiveIntensity: 0.5, roughness: 0.45 })), bord = new THREE.Mesh(g.bord, new THREE.MeshBasicMaterial({ color: '#fff' })), cachee = new THREE.Mesh(g.dessus, new THREE.MeshBasicMaterial({ color: VIF, transparent: true, opacity: 0.6, depthWrite: false, depthFunc: THREE.GreaterDepth }));
       corps.position.y = 0.09; corps.castShadow = true; cachee.position.y = 0.36; cachee.renderOrder = 6; f.add(corps, bord, cachee); if (o.door) { const c = cle(); c.position.set(0, 0.36, 0.1); f.add(c); } // cachee : la partie derrière un personnage ou un décor reste devinable
       f.rotation.order = 'YXZ'; f.rotation.set(Math.atan2(b.y - a.y, d), Math.atan2(-dx, -dz), 0); f.userData = { i, x: a.x + dx * k, y: a.y + (b.y - a.y) * k + 0.3 + nord * 1.6, z: a.z + dz * k, ux: dx / d, uz: dz / d, corps, vif: 0 };
@@ -38,7 +38,7 @@ export class Fleches {
   // Stick ou touches : gauche et droite passent d'une flèche à l'autre ; haut et bas prennent celle qui part le plus par là.
   vers(x, z, cur) {
     if (x) { const k = this.liste.findIndex((f) => f.userData.i === cur) + x; return this.liste[k]?.userData.i ?? cur; }
-    let mieux = cur, s = 0.25; for (const { userData: u } of this.liste) if (u.uz * z > s) { s = u.uz * z; mieux = u.i; } return mieux;
+    let mieux = cur, s = 0.25; for (const { userData: u } of this.liste) { const v = (u.ux * Math.sin(this.azimut) + u.uz * Math.cos(this.azimut)) * z; if (v > s) { s = v; mieux = u.i; } } return mieux;
   }
   avance(dt) {
     if (this.id === null) return; this.root.visible = !this.monde.overview && !this.monde.arena; this.t += dt; const presse = this.mien && this.fin && this.fin - performance.now() < 6000, entree = Math.min(1, this.t / 0.28), pousse = 1 - (1 - entree) ** 3 * Math.cos(entree * 5);

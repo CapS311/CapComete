@@ -17,12 +17,15 @@ export const SCENES = {
   moulin: 2.6, // le sac du moulin est vidé
   barque: 8.4, // la traversée
   cloche: 4.2, // la cloche du village sonne
-  rafale: 3.4, // coup de vent dans le bois
+  rafale: 3.4, // coup de vent au moulin
+  prout: 4.8, // l'arbre fesses du bois se lâche
   feufollet: 3.8, // le feu follet emporte un joueur
   peche: 4.6, // pêche au bout du quai
 };
 // Dés, en secondes : chute d'un dé jusqu'à l'arrêt, écart entre deux dés, temps pour lire les chiffres, mise en ligne de l'addition, temps pour voir le total.
 export const DES = { pose: 1.3, ecart: 0.8, lire: 0.5, aligner: 0.4, total: 1.25 };
 export const dureeDes = (n, plus = 0) => DES.pose + DES.ecart * (n - 1) + (n > 1 || plus ? DES.lire * 2 + DES.aligner + 0.18 : 0) + DES.total;
+// L'arbre fesses renvoie un joueur en arrière : secondes par point du trajet, puis le temps de se relever.
+export const RECUL = { PAS: 0.36, POSE: 1.1 };
 // Mini-jeux qui ont déjà leur propre scène d'arrivée et de fin.
 export const sceneMaison = (id, def) => !!def?.prelude || id === 'bain';

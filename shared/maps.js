@@ -3,6 +3,11 @@
 // places : lieux qui agissent au passage, par numéro de case du chemin (légende PLACES).
 // "tide" : chemin submergé deux tours sur quatre. "door" : chemin fermé, à ouvrir avec une clé.
 // "main" est la boucle principale ; les autres chemins partent de main[from] et rejoignent main[to], ou [chemin, case] pour un autre chemin déjà décrit plus haut.
+// "cases" remplace "pts" quand les cases sont placées une par une dans le décor : numéros dans POINTS (shared/shibuya.js).
+// "to: null" : le chemin s'arrête à un croisement ; les suivants partent de sa dernière case. Un chemin peut rejoindre un chemin décrit plus bas.
+import { POINTS, AZIMUTS } from './shibuya.js';
+
+const suite = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 export const MAPS = [
   {
     id: 'emeraude', name: 'Lagon Émeraude', desc: 'La marée noie le sentier du lagon deux tours sur quatre. Gare aux geysers.',
@@ -55,7 +60,7 @@ export const MAPS = [
     // « stars » : cases où l’étoile peut tomber. « event: zones » : l'événement dépend du chemin (room.js, mapEvent).
     // from et to : [chemin, case]. L'équilibre a été mesuré par simulation : si une case change, le remesurer.
     id: 'brumebourg', scene: 'brume', name: 'Brumebourg', desc: 'Dix quartiers autour d’un étang : le moulin remplit son sac, le puits exauce des vœux, et l’astronome vend ses étoiles.',
-    event: 'zones', eventDesc: 'Étang : un feu follet t’emporte. Bois : le vent te pousse de 5 cases. Quai : pêche de 4 à 12 pièces. Près du village et du phare : la cloche fait changer l’étoile de place.', shop: 'brume', lapMin: 25,
+    event: 'zones', eventDesc: 'Étang : un feu follet t’emporte. Bois : l’arbre fesses te pète dessus, tu recules de 5 cases. Quai : pêche de 4 à 12 pièces. Près du village et du phare : la cloche fait changer l’étoile de place.', shop: 'brume', lapMin: 25,
     theme: { sky: ['#1b1f52', '#8a6fb8'], sea: '#1d2a52', sand: '#7d6f86', ground: '#38505a', high: '#2b3a55', plant: 'pine', sun: '#ffe2b0' },
     hills: [],
     // Place du départ, hors du tracé : tout le monde y apparaît, puis passe sous l'arche (via) et rejoint le chemin. On n'y revient jamais en marchant.
@@ -75,6 +80,23 @@ export const MAPS = [
       { id: 'moulin', label: 'Moulin', from: ['main', 32], to: ['main', 36], n: 10, types: 'BCBIVBRXBB', places: { 2: 'M' }, stars: [5], levels: { 0: 0.9, 1: 0.9, 2: 0.9, 3: 0.9, 4: 0.9, 5: 0.9, 6: 0.45 }, pts: [[39, -7], [47, -4], [51, 4], [48, 13], [39, 17]] },
       { id: 'colline', label: 'Colline aux étoiles', from: ['main', 30], to: ['moulin', 1], n: 5, types: 'CRBIB', places: { 2: 'H' }, levels: { 0: 3.5, 1: 4.7, 2: 5.6, 3: 4.4, 4: 2.6 }, pts: [[35, -17], [43, -21], [50, -15]] },
       { id: 'quai', label: 'Quai des brumes', from: ['main', 39], to: ['main', 3], n: 9, types: 'IBCBERBVB', places: { 6: 'N' }, stars: [3], pts: [[22, 16], [25, 25], [18, 33], [8, 36], [-2, 34], [-8, 28]] },
+    ],
+  },
+  {
+    id: 'shibuya', scene: 'shibuya', name: 'Shibuya', desc: 'Le grand carrefour de Tokyo, de nuit. Un plateau géant plein de détours, à choisir de préférence pour 20 tours ou plus.',
+    event: 'geyser', eventTitle: 'Dernier métro !', eventSub: 'est emporté par la foule…', eventDesc: 'La foule du dernier métro t’emporte sur une case bleue au hasard.', shop: 'konbini',
+    theme: { sky: ['#0b0b2e', '#b8708c'], sea: '#2a1a3e', sand: '#8a7a92', ground: '#5a4a68', high: '#3a2a55', plant: 'lantern', sun: '#ffc19c' },
+    hills: [],
+    paths: [
+      { id: 'main', label: 'Grande avenue', cases: [53, 54, ...suite(0, 52)], types: 'BBIBRBCBEB BCBRVBGBBI BCKBRBEBXB RBCBIBVBRB EBKBCBBRBE BGBCB', places: { 0: 'T', 8: 'S', 18: 'W', 29: 'O', 37: 'S' } },
+      { id: 'carrefour', label: 'Grand carrefour', from: 2, to: null, cases: suite(55, 58), types: 'BCBE' },
+      { id: 'marche', label: 'Rue du marché', from: ['carrefour', 3], to: 31, cases: suite(59, 65), types: 'BIBRBBC' },
+      { id: 'neons', label: 'Rue des néons', from: ['carrefour', 3], to: 25, cases: suite(66, 71), types: 'BXBRBC' },
+      { id: 'colline', label: 'Montée de la colline', from: ['carrefour', 3], to: 12, cases: suite(72, 77), types: 'BCBVBI' },
+      { id: 'ouest', label: 'Boulevard ouest', from: 43, to: ['carrefour', 3], cases: suite(78, 86), types: 'BCBEBRBIG' },
+      { id: 'sud', label: 'Boulevard sud', from: 46, to: ['carrefour', 1], cases: suite(87, 95), types: 'BBIBRBCBX', places: { 4: 'S' } },
+      { id: 'terrasse', label: 'Escaliers de la terrasse', from: ['marche', 4], to: 40, cases: suite(96, 100), types: 'BCBEB' },
+      { id: 'ruelle', label: 'Ruelle fermée', from: ['neons', 2], to: 21, door: true, cases: suite(101, 106), types: 'CIBXCI' },
     ],
   },
 ];
@@ -103,20 +125,24 @@ function sample(pts, closed, n) {
 
 export function buildMap(id) {
   const map = MAPS.find((m) => m.id === id) || MAPS[0];
-  const nodes = [], start = {}, at = (r) => (Array.isArray(r) ? start[r[0]] + r[1] : r);
+  const nodes = [], start = {}, liens = [], at = (r) => (Array.isArray(r) ? start[r[0]] + r[1] : r);
   for (const raw of map.paths) {
-    const path = { ...raw, types: raw.types.replace(/ /g, '') };
+    const path = { ...raw, types: raw.types.replace(/ /g, ''), n: raw.n ?? raw.cases.length };
     if (path.types.length !== path.n) throw new Error(`${map.id}/${path.id}: ${path.types.length} types pour ${path.n} cases`);
     const main = path.from === undefined, from = at(path.from), to = at(path.to);
     const base = nodes.length;
     start[path.id] = base;
-    const pts = main ? path.pts : [[nodes[from].x, nodes[from].z], ...path.pts, [nodes[to].x, nodes[to].z]];
+    const pts = path.cases ? null : main ? path.pts : [[nodes[from].x, nodes[from].z], ...path.pts, [nodes[to].x, nodes[to].z]];
+    const lieux = path.cases ? path.cases.map((k) => ({ x: POINTS[k][0], z: POINTS[k][2], y: POINTS[k][1], pente: POINTS[k].slice(3), azimut: AZIMUTS[k], point: k })) : sample(pts, main, path.n).map(([x, z], i) => ({ x, z, y: path.levels?.[i] ?? 0 }));
     let label = path.label;
-    sample(pts, main, path.n).forEach(([x, z], i) => {
-      const last = i === path.n - 1; label = path.labels?.[i] ?? label;
-      nodes.push({ id: base + i, x, z, type: path.types[i], path: path.id, label, door: !!path.door, place: path.places?.[i] ?? null, star: !!path.stars?.includes(i), y: path.levels?.[i] ?? 0, next: [last ? (main ? base : to) : base + i + 1] });
+    lieux.forEach((lieu, i) => {
+      label = path.labels?.[i] ?? label;
+      nodes.push({ id: base + i, ...lieu, type: path.types[i], path: path.id, label, door: !!path.door, place: path.places?.[i] ?? null, star: !!path.stars?.includes(i), next: i === path.n - 1 ? [] : [base + i + 1] });
     });
-    if (!main) nodes[from].next.push(base);
+    liens.push([path, base, main]);
+  }
+  for (const [path, base, main] of liens) {
+    if (main) nodes[base + path.n - 1].next.unshift(base); else { nodes[at(path.from)].next.push(base); if (path.to !== null) nodes[base + path.n - 1].next.unshift(at(path.to)); }
   }
   // La place du départ est la dernière case (type D) : les numéros des autres ne changent pas. depart : où commence la partie.
   const a = map.accueil, depart = a ? nodes.length : 0; if (a) nodes.push({ id: depart, x: a.x, z: a.z, type: 'D', path: 'depart', label: 'Place du départ', door: false, place: null, star: false, y: a.y, r: a.r, via: a.via, next: [at(a.vers)] });

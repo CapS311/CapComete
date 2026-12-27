@@ -4,6 +4,7 @@ import { Fleches } from './fleches.js';
 import { Gains } from './gains.js';
 import { Atelier } from './atelier.js';
 import * as THREE from 'three';
+import { RECUL } from '/shared/animations.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { COLORS, TEAM_COLORS } from '/shared/content.js';
 import { makeHuman as simple } from './people.js';
@@ -74,8 +75,8 @@ export class World {
   }
   setMap(id) {
     if (this.board?.map.id === id) return;
-    if (this.board) dispose(this.board.root);
-    this.board = buildBoard(id, this.renderer); if (this.board.ctx) this.board.ctx.monde = this; this.scene.add(this.board.root);
+    if (this.board) { this.board.quitter?.(); dispose(this.board.root); }
+    this.board = buildBoard(id, this.renderer); if (this.board.ctx) this.board.ctx.monde = this; this.board.gens = () => this.people.values(); this.scene.add(this.board.root);
     const { sky, sea, sun } = this.board.theme;
     if (this.stage?.on) this.stage.leave();
     this.scene.background?.dispose?.();
@@ -134,7 +135,7 @@ export class World {
     for (const [id, [v, blue]] of this.board.vs) { const used = s.phase !== 'lobby' && s.usedVs.includes(id); v.visible = !used; blue.visible = used; }
   }
   // Deux tours de nuit, deux tours de jour.
-  mood(now) { const s = this.state; this.stage?.setNight(!s.tuto && !s.voyage && (s.phase === 'lobby' || Math.floor((Math.max(1, s.turn) - 1) / 2) % 2 === 0), now); } // le tuto se regarde de jour
+  mood(now) { const s = this.state; this.stage?.setNight(!!this.board.toujoursNuit || !s.tuto && !s.voyage && (s.phase === 'lobby' || Math.floor((Math.max(1, s.turn) - 1) / 2) % 2 === 0), now); } // le tuto se regarde de jour
   rest(p) {
     const n = this.board.nodes[p.node] || this.board.nodes[0];
     if (n.type === 'D') { if (this.state?.active === p.pid && this.mode === 'board') return V(n.x, n.y + 0.06, n.z); const a = ((p.color % 8) / 8) * 6.2832 + 0.3927; return V(n.x + Math.cos(a) * n.r, n.y + 0.14, n.z + Math.sin(a) * n.r); } // place du départ : chacun sur la dalle de sa couleur
@@ -152,10 +153,15 @@ export class World {
     p.moves.push({ to: V(n.x, n.y + this.lift(0), n.z), dur: 0.36, hop: 0.85 });
     if (p.moves.length > 3) p.moves.shift();
   }
+  // Prout géant : le joueur est renvoyé en arrière case par case, face à l'arbre, dans un nuage vert. Vers la place du départ, il repasse sous l'arche.
+  renvoie(pid, nodes) {
+    const p = this.people.get(pid); if (!p || !nodes.length) return; const N = this.board.nodes, pts = nodes.flatMap((i) => { const n = N[i], ici = V(n.x, n.y + this.lift(0), n.z); return n.type === 'D' ? [...n.via.map(([x, z, y]) => V(x, y + 0.08, z)).reverse(), V(n.x, n.y + 0.06, n.z)] : [ici]; });
+    p.node = nodes.at(-1); p.moves = pts.map((to, i) => { const fin = i === pts.length - 1, m = { to: fin ? to : to.setY(to.y + 1.15), dur: RECUL.PAS * (fin ? 1.4 : 1), hop: fin ? 0.9 : 0, gaz: true, boom: fin }; m.cap = () => Math.atan2(m.from.x - m.to.x, m.from.z - m.to.z) + Math.sin(this.time * 17) * 0.35; return m; });
+  }
   // Playtest : tout le monde est posé sur sa case d'un coup, et la caméra suit sans traverser la map.
   poser() {
     for (const p of this.people.values()) { const q = this.state.players.find((o) => o.pid === p.pid); p.node = q?.node ?? p.node; p.moves = []; } for (const p of this.people.values()) p.h.root.position.copy(this.rest(p));
-    const a = this.people.get(this.state.active); this.focus = null; if (a) { this.look.copy(a.h.root.position).add(V(0, 0.8, 0)); this.eye.copy(this.look).add(V(0, 9.6, 13.4)); }
+    const a = this.people.get(this.state.active); this.focus = null; if (a) { this.look.copy(a.h.root.position).add(V(0, 0.8, 0)); this.tour = undefined; this.eye.copy(this.look).add(this.recul(a)); }
   }
   // Case du plateau sous la souris ou le doigt, ou -1.
   caseSous(x, y) {
@@ -170,7 +176,7 @@ export class World {
       p.moves = [{ to: V(n.x, n.y + this.lift(0), n.z), dur: 1.3, hop: 11, spin: how === 'spin', boom: true }];
     }
   }
-  focusNode(id, secs = 2.8) { const n = this.board.nodes[id]; this.focus = { at: V(n.x, n.y + 1, n.z), until: this.time + secs }; }
+  focusNode(id, secs = 2.8) { const n = this.board.nodes[id]; this.focus = { azimut: n.azimut, at: V(n.x, n.y + 1, n.z), until: this.time + secs }; }
   point(id) { if (id === null) this.fleches.cacher(); this.pointer.visible = id !== null; if (id !== null) { const n = this.board.nodes[id]; this.pointer.position.set(n.x, n.y + 3, n.z); this.pointAt = n.y; } }
   headOf(pid) { const p = this.people.get(pid); return p ? p.h.root.position.clone().add(V(0, 2.3, 0)) : V(); }
 
@@ -233,21 +239,22 @@ export class World {
     }
     if (this.pointer.visible) { this.pointer.position.y = (this.pointAt || 0) + 2.6 + Math.sin(this.time * 6) * 0.35; this.pointer.rotation.y += dt * 3; }
     this.des.avance(dt); this.fleches.avance(dt); this.gains.avance(); this.atelier.avance(dt); this.moveParticles(dt); this.moveCamera(dt);
-    if (this.arena?.id === 'salon' && this.board?.etalonne && !this.board.chaud) this.chauffe();
+    if (this.arena?.id === 'salon' && (this.board?.etalonne || this.board?.complet) && !this.board.chaud) this.chauffe();
     if (this.staged) {
-      const plan = this.overview && this.mode === 'board'; this.stage.update(dt, this.time, plan); if (this.regie?.s?.net?.()) Object.assign(this.stage.fog, { near: 300, far: 600 }); if (!this.arena) this.board.regard?.copy(this.look); if (this.sort?.actif) this.sort.eclaire(); else if (!this.arena) this.board.update(this.time, dt, this.stage.night, COMETES.map((c) => (this[c].visible ? this[c].position : null)), this.stage.pointScale); this.atelier.vignettes(); if (!this.partage()) this.stage.render(plan ? this.mapCamera() : this.camera);
+      const plan = this.overview && this.mode === 'board'; this.stage.update(dt, this.time, plan); if (this.regie?.s?.net?.()) Object.assign(this.stage.fog, { near: 300, far: 600 }); if (!this.arena) this.board.regard?.copy(this.look); if (this.sort?.actif) this.sort.eclaire(); else if (!this.arena) this.board.update(this.time, dt, this.stage.night, COMETES.map((c) => (this[c].visible ? this[c].position : null)), this.stage.pointScale); this.degager(dt, plan); this.atelier.vignettes(); if (!this.partage()) this.stage.render(plan ? this.mapCamera() : this.camera);
     } else { if (this.sort?.actif) this.sort.eclaire(); this.renderer.render(this.scene, this.camera); }
     this.placeTags();
   }
   // Pendant l'accueil et le salon, le plateau est envoyé à la carte graphique petit bout par petit bout, dans un coin d'un point que la scène recouvre aussitôt : la partie commence alors sans à-coup.
   chauffe() {
     const b = this.board, r = this.renderer, c = (b.chauffe ??= { t: this.time, etape: 0 }); if (this.time - c.t < 1.2 || c.attend) return; // d'abord laisser l'accueil s'afficher
-    const avec = (f) => { const ton = r.toneMapping, a = this.arena.root; a.visible = false; b.root.visible = true; r.toneMapping = THREE.CustomToneMapping; try { return f(); } finally { r.toneMapping = ton; b.root.visible = false; a.visible = true; } };
+    const cible = b.direct ? null : (c.cible ??= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType })); // plateau à effets (Shibuya) : dessiné dans une image à part, comme en jeu
+    const avec = (f) => { const ton = r.toneMapping, a = this.arena.root; a.visible = false; b.root.visible = true; r.toneMapping = b.direct ? THREE.CustomToneMapping : THREE.NeutralToneMapping; if (cible) r.setRenderTarget(cible); try { return f(); } finally { if (cible) r.setRenderTarget(null); r.toneMapping = ton; b.root.visible = false; a.visible = true; } };
     if (!c.lots) {
       const lots = c.lots = [[]]; let n = 0; b.root.traverse((o) => { if (!o.geometry && !o.isSprite) return; lots.at(-1).push(o); n += (o.geometry?.index?.count ?? 0) / 3 + 1500; if (n > 9e4) { lots.push([]); n = 0; } });
       c.attend = true; avec(() => r.compileAsync(this.scene, this.camera)).catch(() => {}).then(() => { c.attend = false; }); return;
     }
-    const lot = c.lots[c.etape++]; if (!lot) { b.chaud = true; b.chauffe = null; return; }
+    const lot = c.lots[c.etape++]; if (!lot) { c.cible?.dispose(); b.chaud = true; b.chauffe = null; return; }
     const vus = new Map(), tous = c.lots.flat(); for (const o of tous) { vus.set(o, [o.visible, o.frustumCulled]); o.visible = false; } for (const o of lot) { o.visible = true; o.frustumCulled = false; }
     try { r.setScissorTest(true); r.setScissor(0, 0, 1, 1); avec(() => r.render(this.scene, this.camera)); } finally { r.setScissorTest(false); r.setScissor(0, 0, innerWidth, innerHeight); for (const [o, [v, f]] of vus) { o.visible = v; o.frustumCulled = f; } }
   }
@@ -276,7 +283,7 @@ export class World {
   portrait(color, perso = null, N = 160) {
     const cle = `${color}:${perso ?? ''}${N === 160 ? '' : `:${N}`}`; if (this.faces2d[cle]) return this.faces2d[cle];
     const sc = new THREE.Scene(), h = makeHuman(color, perso), ami = connu(perso), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20), rt = new THREE.WebGLRenderTarget(N, N, { samples: 4 }), k = new THREE.DirectionalLight('#fff3dd', 2.6), px = new Uint8Array(N * N * 4);
-    h.update(0.016, {}); h.root.rotation.y = 0.32; k.position.set(2, 3, 4); sc.add(h.root, k, new THREE.HemisphereLight('#dfe6ff', '#8a78a0', 2)); cam.position.set(0, ami ? 1.64 : 1.5, ami ? 1.85 : 3.3); cam.lookAt(0, ami ? 1.61 : 1.42, 0);
+    h.update(0.016, { emote: { nom: { accueil: 'debout' }, t: 0, n: 'portrait' } }); h.root.rotation.y = 0.32; k.position.set(2, 3, 4); sc.add(h.root, k, new THREE.HemisphereLight('#dfe6ff', '#8a78a0', 2)); cam.position.set(0, ami ? 1.64 : 1.5, ami ? 1.85 : 3.3); cam.lookAt(0, ami ? 1.61 : 1.42, 0);
     const old = this.renderer.getRenderTarget(); this.renderer.setRenderTarget(rt); this.renderer.setClearColor(0, 0); this.renderer.clear(); this.renderer.render(sc, cam); this.renderer.readRenderTargetPixels(rt, 0, 0, N, N, px); this.renderer.setRenderTarget(old); this.renderer.setClearColor(0, 1);
     const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), im = g.createImageData(N, N); const lin = (v) => { v /= 255; return 255 * Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055); };
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4, j = ((N - 1 - y) * N + x) * 4; for (let c = 0; c < 3; c++) im.data[j + c] = lin(px[i + c]); im.data[j + 3] = px[i + 3]; }
@@ -310,11 +317,11 @@ export class World {
       const t = Math.min(1, m.t); o.position.lerpVectors(m.from, m.to, t); o.position.y += Math.sin(t * Math.PI) * m.hop;
       if (m.cap) face = m.cap(); else if (m.hop < 2) face = Math.atan2(m.to.x - m.from.x, m.to.z - m.from.z); // cap : porté par la scène, il ne marche pas
       if (m.spin) o.rotation.y += dt * 16;
-      air = m.hop > 2; porte = !!m.cap; if (!air && !porte) bond = t;
+      air = m.hop > 2 || !!m.gaz; porte = !!m.cap; if (m.gaz) for (let i = 0; i < 2; i++) this.board.ctx?.gaz?.lache(o.position.clone().setY(o.position.y + 0.7), V(m.from.x - m.to.x, 0.6, m.from.z - m.to.z), 0.62, 0.9, 2.4, 0.7); if (!air && !porte) bond = t;
       if (t >= 1) { p.moves.shift(); if (m.boom) this.burst(m.to, '#fff', 16); }
     } else {
       const rest = this.rest(p); o.position.lerp(rest, damp(7, dt)); o.visible = true;
-      if (Math.hypot(rest.x - o.position.x, rest.z - o.position.z) < 0.25) face = 0;
+      if (Math.hypot(rest.x - o.position.x, rest.z - o.position.z) < 0.25) face = this.azimut(p); // face à la caméra
     }
     const speed = pose ? pose.speed : Math.hypot(o.position.x - before.x, o.position.z - before.z) / Math.max(dt, 0.001);
     if (face !== null) { let d = (face - o.rotation.y) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; o.rotation.y += d * damp(14, dt); }
@@ -340,13 +347,13 @@ export class World {
     let look, eye; const wide = Math.max(1, 1.55 / this.camera.aspect);
     if (this.mode === 'lobby') {
       const a = this.time * 0.06; look = V(0, 0, 0); eye = V(Math.sin(a) * 50, 27, Math.cos(a) * 50);
-      if (this.fancy) { const b = Math.sin(this.time * 0.05) * 0.55; look = V(1, 2, -7); eye = V(Math.sin(b) * 46 + 1, 15 + Math.cos(this.time * 0.04) * 3, Math.cos(b) * 46 - 4); }
+      if (this.fancy) { const b = Math.sin(this.time * 0.05) * 0.55; look = V(1, 2, -7); eye = V(Math.sin(b) * 46 + 1, 15 + Math.cos(this.time * 0.04) * 3, Math.cos(b) * 46 - 4); if (this.board.salon) [look, eye] = this.board.salon(this.time); }
     } else if (this.arena) {
       look = V(0, this.arena.id === 'podium' ? 1.6 : 0, this.arena.id === 'podium' ? 0 : 0.6); if (this.arena.vise) look.set(...this.arena.vise); eye = V(...this.arena.cam).multiplyScalar(wide);
-    } else if (this.fancy && this.intro > performance.now()) { const t = 1 - (this.intro - performance.now()) / 3400, e = t * t * (3 - 2 * t); look = V(8 - 6 * e, 5 - 3 * e, -20 + 20 * e); eye = V(-16 + 14 * e, 9 + 13 * e, 12 + 30 * e); if (t < 0.05) { this.eye.copy(eye); this.look.copy(look); } } else if (this.overview && !this.fancy) { look = V(0, 0, 2); eye = V(0, 58 * wide, 36 * wide); } else {
+    } else if (this.fancy && this.intro > performance.now()) { const t = 1 - (this.intro - performance.now()) / 3400, e = t * t * (3 - 2 * t); look = V(8 - 6 * e, 5 - 3 * e, -20 + 20 * e); eye = V(-16 + 14 * e, 9 + 13 * e, 12 + 30 * e); if (this.board.arrivee) [look, eye] = this.board.arrivee(e, this.board.nodes[0]); if (t < 0.05) { this.eye.copy(eye); this.look.copy(look); } } else if (this.overview && !this.fancy) { look = V(0, 0, 2); eye = V(0, 58 * wide, 36 * wide); } else {
       const p = this.people.get(this.state?.active);
       look = this.focus && this.time < this.focus.until ? this.focus.at : p ? p.h.root.position.clone().setY(Math.min((this.board.nodes[p.node]?.y ?? 0) + 2.2, p.h.root.position.y) + 0.8) : V(0, 0, 0);
-      eye = look.clone().add(p || (this.focus && this.time < this.focus.until) ? (this.fancy ? V(0, 9.6, 13.4) : V(0, 10.5, 12.5)).multiplyScalar(wide) : V(0, 40, 34)); this.des.cadre(look, eye);
+      eye = look.clone().add(p || (this.focus && this.time < this.focus.until) ? (this.fancy ? this.recul(p) : V(0, 10.5, 12.5)).multiplyScalar(wide) : V(0, 40, 34)); this.des.cadre(look, eye);
     }
     const film = this.atelier.film() ?? this.sort?.film() ?? this.regie?.camera(look, eye) ?? this.arena?.film?.(), fov = film?.fov ?? this.arena?.fov ?? 42; if (film) { look.copy(film.look); eye.copy(film.eye); } if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
     const k = film ? 1 : damp(this.mode === 'lobby' ? 2 : 4, dt); this.look.lerp(look, k); this.eye.lerp(eye, k);
@@ -360,6 +367,19 @@ export class World {
     this.sun.target.position.copy(this.look); this.sun.position.copy(this.look).add(V(16, 34, 14));
     const big = this.arena?.ombre ?? (this.regie?.s?.net?.() ? 66 : this.mode === 'lobby' || this.overview || this.intro > performance.now() ? 44 : 26);
     if (this.sun.shadow.camera.right !== big) { Object.assign(this.sun.shadow.camera, { left: -big, right: big, top: big, bottom: -big }); this.sun.shadow.camera.updateProjectionMatrix(); }
+  }
+  // Direction de la caméra pour la case d'un joueur, en radians : 0 (vers le nord) sauf en ville.
+  azimut(p) { return this.board.nodes[p?.node]?.azimut ?? 0; }
+  // Recul de la caméra du plateau. En ville, elle tourne en douceur avec la rue (azimut de chaque case).
+  recul(p) {
+    const vise = this.focus && this.time < this.focus.until ? this.focus.azimut : this.board.nodes[p?.node]?.azimut; if (vise === undefined) { this.tour = undefined; return V(0, 9.6, 13.4); }
+    if (this.tour === undefined) this.tour = vise; this.tour += Math.atan2(Math.sin(vise - this.tour), Math.cos(vise - this.tour)) * 0.045; return V(Math.sin(this.tour) * 13.4, 9.6, Math.cos(this.tour) * 13.4);
+  }
+  // Un immeuble entre la caméra et ce qu'on regarde devient presque transparent.
+  degager(dt, plan) {
+    if (!this.board.cacher) return; const p = this.people.get(this.state?.active), corps = p?.h.root.position, vus = [];
+    if (this.mode === 'board' && !plan) { if (corps && !(this.focus && this.time < this.focus.until)) vus.push(V(corps.x, corps.y + 1.7, corps.z), V(corps.x, corps.y + 0.5, corps.z)); else vus.push(this.look.clone()); if (this.eye.distanceTo(this.look) > 40) vus.length = 0; }
+    this.board.cacher(dt, vus.length ? this.camera.position : null, vus);
   }
   project(v) { const q = v.clone().project(this.camera); return [(q.x * 0.5 + 0.5) * innerWidth, (-q.y * 0.5 + 0.5) * innerHeight, q.z < 1]; }
   // Sur le plateau : le pseudo du joueur actif. En mini-jeu : jamais de pseudo, seulement l'information de jeu s'il y en a une.

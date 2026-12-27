@@ -54,7 +54,7 @@ export function creerPie(R, G) {
     R.lancer('pie', { duree: 40 }); // arrête d'abord la scène d'avant ; la vraie durée est connue à la fin du duel
     b.pie ??= oiseau(b); b.bourse ??= bourse(); b.root.add(b.pie.g, b.bourse); b.bourse.scale.setScalar(0.01);
     d = { q, v, p, board: b, pie: b.pie, sac: b.bourse, max: m.max, moi: G.moi(m.pid), j: 0, n: 0, attente: [], vue: 0, tire: 0, coup: 0, sens: 1, fini: 0, pris: 0, el: null, angle: 0, pos: V(), avant: V(), leve: 0 };
-    d.angle = R.angle(p.node, 8.4, 3.6, 0.4, 1.3, 0.5); montrerOlga(false); d.pie.g.visible = d.sac.visible = false; d.pie.g.scale.setScalar(TAILLE);
+    d.angle = R.angle(p.node, 8.4, 3.6, 0.4, 1.3, 0.5); d.base = R.base(p.node, 8.4); montrerOlga(false); d.pie.g.visible = d.sac.visible = false; d.pie.g.scale.setScalar(TAILLE);
     const s = R.s; if (m.deja) s.t0 -= m.deja * 1000;
     s.reperes = [
       [0.1, () => { R.sfx('souffle'); R.ecran.titre(`La Pie fonce sur ${q.name} !`, `Elle veut ses ${pluriel(m.max)}`, 'or'); }],
@@ -68,7 +68,7 @@ export function creerPie(R, G) {
   }
   const cri = () => R.sfx('pie');
   // Repère de la caméra : a vers elle, c vers sa droite.
-  const axes = () => { const a = d.angle * 0.7; return { a: V(sin(a), 0, cos(a)), c: V(cos(a), 0, -sin(a)), ry: a }; };
+  const axes = () => { const a = d.base + d.angle * 0.7; return { a: V(sin(a), 0, cos(a)), c: V(cos(a), 0, -sin(a)), ry: a }; };
   const sol = () => { const at = R.place(d.q.pid).clone(); at.y -= d.p.haut || 0; return at; }, tete = () => sol().add(V(0, 2.2, 0));
   // La victime tient la bourse à deux mains, au-dessus de la tête ; plus la Pie gagne, plus ses pieds quittent le sol.
   const tire = (r) => { if (!d) return; r.y = d.leve; const t = w.time, bat = d.leve > 0.08 ? 1 : 0; r.pose = ({ body, head, aL, aR, lL, lR }) => { aL.rotation.set(-2.85 + d.coup * 0.25, 0, 0.12); aR.rotation.set(-2.85 + d.coup * 0.25, 0, -0.12); body.rotation.set(-0.1 - d.coup * 0.12, 0, sin(t * 7) * 0.05 + d.sens * d.coup * 0.08); head.rotation.set(-0.42, 0, sin(t * 9) * 0.06); lL.rotation.x = bat ? sin(t * 15) * 0.55 : -0.2; lR.rotation.x = bat ? -sin(t * 15) * 0.55 : 0.25; }; };
@@ -105,11 +105,11 @@ export function creerPie(R, G) {
   }
 
   function cadre(t, look, eye) {
-    const { a } = axes(), s = sol(), b = mix(d.angle * 1.3, d.angle * 0.5, doux(0.4, 7, t)), serre = doux(PRISE - 0.4, K.ARRIVEE + 0.3, t), D = mix(11.4, 9.6, serre), pres = V(s.x + sin(b) * D, s.y + mix(4.4, 3.3, serre), s.z + cos(b) * D), vise = V(s.x, s.y + mix(1.9, 1.8, serre), s.z), k = doux(0, 0.75, t);
+    const { a } = axes(), s = sol(), b = d.base + mix(d.angle * 1.3, d.angle * 0.5, doux(0.4, 7, t)), serre = doux(PRISE - 0.4, K.ARRIVEE + 0.3, t), D = mix(11.4, 9.6, serre), pres = V(s.x + sin(b) * D, s.y + mix(4.4, 3.3, serre), s.z + cos(b) * D), vise = V(s.x, s.y + mix(1.9, 1.8, serre), s.z), k = doux(0, 0.75, t);
     const O = R.entre(R.eye0, pres, k), L = R.entre(R.look0, vise, k); O.y += sin(k * PI) * min(7, R.eye0.distanceTo(pres) * 0.16); if (!d.fini) return [O, L];
     const u = t - d.fini, fin = R.s.duree - d.fini, r = doux(fin - 0.8, fin, u); if (!d.pris) { L.y += sin(borne(u / 1.4) * PI) * 0.5; return [O.lerp(eye, r), L.lerp(look, r)]; }
     // elle rejoint le voleur : la caméra vole avec elle
-    const f = R.place(d.v.pid), n = d.angleV ??= R.angle(d.v.pid === undefined ? 0 : w.people.get(d.v.pid).node, 8.4, 3.8, 0.4, 1, 0.4), y = f.y - (w.people.get(d.v.pid).haut || 0), chez = V(f.x + sin(n * 0.6) * 9.8, y + 3.8, f.z + cos(n * 0.6) * 9.8), m = doux(K.PERTE, K.REMISE - 0.25, u), loin = O.distanceTo(chez), suit = doux(0, 0.2, m) * (1 - doux(0.8, 1, m));
+    const f = R.place(d.v.pid), n = d.angleV ??= R.angle(d.v.pid === undefined ? 0 : w.people.get(d.v.pid).node, 8.4, 3.8, 0.4, 1, 0.4), dir = R.base(w.people.get(d.v.pid).node, 8.4) + n * 0.6, y = f.y - (w.people.get(d.v.pid).haut || 0), chez = V(f.x + sin(dir) * 9.8, y + 3.8, f.z + cos(dir) * 9.8), m = doux(K.PERTE, K.REMISE - 0.25, u), loin = O.distanceTo(chez), suit = doux(0, 0.2, m) * (1 - doux(0.8, 1, m));
     O.lerp(chez, m); O.y += sin(m * PI) * min(9, loin * 0.16); L.lerp(V(f.x, y + 2.1, f.z), m).lerp(d.pos, suit * 0.9); return [O.lerp(eye, r), L.lerp(look, r)];
   }
 

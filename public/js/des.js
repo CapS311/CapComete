@@ -79,7 +79,7 @@ export class Des {
   // Relief du plateau autour du chemin, en colonnes de 25 cm : la hauteur exacte du sol, et une marque tous les 12,5 cm là où il y a quelque chose.
   // Lu une fois par plateau, par petits morceaux, pour ne jamais bloquer l'affichage.
   *lireRelief(board, R) {
-    const m = new THREE.Matrix4(), t = [V(), V(), V()], cle = (x, z) => x * 4096 + z, refs = []; for (const n of board.nodes) for (let x = -10; x <= 10; x += 2) for (let z = -4; z <= 12; z += 2) { const a = Math.floor((n.x + x) / 2), b = Math.floor((n.z + z) / 2), q = cle(a, b), d = Math.hypot(a * 2 + 1 - n.x, b * 2 + 1 - n.z); if (!R.zones.has(q)) { R.zones.set(q, refs.length); refs.push([d, n.y]); } else { const o = refs[R.zones.get(q)]; if (d < o[0]) { o[0] = d; o[1] = n.y; } } }
+    const m = new THREE.Matrix4(), t = [V(), V(), V()], cle = (x, z) => x * 4096 + z, refs = []; const tourne = board.nodes.some((n) => n.azimut); for (const n of board.nodes) for (let x = tourne ? -12 : -10; x <= (tourne ? 12 : 10); x += 2) for (let z = tourne ? -12 : -4; z <= 12; z += 2) { const a = Math.floor((n.x + x) / 2), b = Math.floor((n.z + z) / 2), q = cle(a, b), d = Math.hypot(a * 2 + 1 - n.x, b * 2 + 1 - n.z); if (!R.zones.has(q)) { R.zones.set(q, refs.length); refs.push([d, n.y]); } else { const o = refs[R.zones.get(q)]; if (d < o[0]) { o[0] = d; o[1] = n.y; } } }
     R.base = min(...board.nodes.map((n) => n.y)) - 2; R.sol = new Float32Array(refs.length * 64).fill(-99); R.bits = new Uint32Array(refs.length * 256);
     const objets = []; board.root.updateMatrixWorld(true); board.root.traverse((o) => { if (o.isMesh && o.visible && !o.isSkinnedMesh && o.geometry?.attributes.position) objets.push(o); }); let k = 0;
     for (const o of objets) {
@@ -100,7 +100,7 @@ export class Des {
   }
   // Avance la lecture du relief pendant quelques millisecondes ; « tout » la termine.
   relief(tout = false) {
-    const b = this.world.board; if (!b) return; if (this.carte?.de !== b) { const R = { zones: new Map() }; this.carte = { de: b, R, suite: this.lireRelief(b, R), pret: false }; }
+    const b = this.world.board; if (!b) return; if (this.carte?.de !== b || this.carte.version !== b.version) { const R = { zones: new Map() }; this.carte = { de: b, version: b.version, R, suite: this.lireRelief(b, R), pret: false }; }
     const c = this.carte, t0 = performance.now(); while (!c.pret && (tout || performance.now() - t0 < 2.5)) c.pret = !!c.suite.next().done;
   }
   colonne(x, z) { x = Math.floor(x * 4); z = Math.floor(z * 4); const n = this.carte.R.zones.get((x >> 3) * 4096 + (z >> 3)); return n === undefined ? -1 : n * 64 + (x & 7) * 8 + (z & 7); }
@@ -108,11 +108,11 @@ export class Des {
   gene(x, z, bas, haut) { const { R } = this.carte, q = this.colonne(x, z); if (q < 0) return false; for (let e = max(0, Math.ceil((bas - R.base) * 8)); e < min(128, (haut - R.base) * 8); e++) if (R.bits[q * 4 + (e >> 5)] & (1 << (e & 31))) return true; return false; }
   // Cherche devant le joueur un endroit plat, vide et visible.
   chercher(pid, n) {
-    const w = this.world, p = w.people.get(pid), at = p ? p.h.root.position.clone() : V(), sol = (x, z) => { const q = this.colonne(x, z); return q < 0 ? at.y - 2 : max(at.y - 2, this.gene(x, z, at.y + 0.9, at.y + 2.6) ? at.y + 1.5 : this.carte.R.sol[q]); }; if (p?.haut) at.y -= p.haut; this.relief(true);
+    const w = this.world, p = w.people.get(pid), at = p ? p.h.root.position.clone() : V(), A = w.azimut(p), ca = Math.cos(A), sa = sin(A), sol = (x, z) => { const q = this.colonne(x, z); return q < 0 ? at.y - 2 : max(at.y - 2, this.gene(x, z, at.y + 0.9, at.y + 2.6) ? at.y + 1.5 : this.carte.R.sol[q]); }; if (p?.haut) at.y -= p.haut; this.relief(true);
     const autres = [...w.people.values()].filter((q) => q.pid !== pid && q.h.root.visible).map((q) => q.h.root.position), coins = [[0, 0], [0.45, 0.45], [-0.45, 0.45], [0.45, -0.45], [-0.45, -0.45], [0, 0.6], [0, -0.6], [0.6, 0], [-0.6, 0]], libres = [];
     for (let x = -3.6; x <= 3.61; x += 0.4) for (let z = -0.6; z <= 4.21; z += 0.4) {
-      if (Math.hypot(x, z) < 1.35) continue; const c = V(at.x + x, 0, at.z + z), hauts = coins.map(([a, b]) => sol(c.x + a, c.z + b)), H = max(...hauts), bas = min(...hauts); let note = (H - bas > 0.12 ? 1 + (H - bas) * 3 : 0) + (abs(H - at.y) > 0.4 ? 3 * abs(H - at.y) : 0); c.y = abs(H - at.y) < 0.9 ? H : at.y;
-      for (let k = 1; k < 9; k++) if (this.gene(c.x + (at.x - c.x) * k / 11, c.z + (at.z + 8.6 - c.z) * k / 11, c.y + 0.4 + k * 0.72, c.y + 2.1 + k * 0.72)) { note += 5; break; } // caché à la caméra
+      if (Math.hypot(x, z) < 1.35) continue; const c = V(at.x + x * ca + z * sa, 0, at.z + z * ca - x * sa), hauts = coins.map(([a, b]) => sol(c.x + a, c.z + b)), H = max(...hauts), bas = min(...hauts); let note = (H - bas > 0.12 ? 1 + (H - bas) * 3 : 0) + (abs(H - at.y) > 0.4 ? 3 * abs(H - at.y) : 0); c.y = abs(H - at.y) < 0.9 ? H : at.y;
+      for (let k = 1; k < 9; k++) if (this.gene(c.x + (at.x + 8.6 * sa - c.x) * k / 11, c.z + (at.z + 8.6 * ca - c.z) * k / 11, c.y + 0.4 + k * 0.72, c.y + 2.1 + k * 0.72)) { note += 5; break; } // caché à la caméra
       for (const q of autres) if (Math.hypot(q.x - c.x, q.z - c.z) < 1.05) note += 4; libres.push({ c, x, z, note });
     }
     const places = []; let pire = 0; for (let i = 0; i < n; i++) {
@@ -127,11 +127,11 @@ export class Des {
     const { arena, board, mode } = this.world; if (arena ? arena.id === 'salon' && board?.chaud : mode === 'board') { this.relief(); if (this.carte?.pret) this.preparer(); } const e = this.etat; if (!e) return; const w = this.world, now = performance.now(), T = e.lance ? (now - e.lance) / 1000 : -1, vu = w.mode === 'board' && !w.arena && !w.overview, tete = w.headOf(e.pid);
     if (!w.people.has(e.pid) || w.arena || (e.lance && T > e.fini + 0.35) || (e.fuite && now - e.fuite > 260) || (!e.lance && w.state?.active !== e.pid)) { if (e.lance) w.regie?.gestes.delete(e.pid); return this.oublier(); }
     if (T > 0.6) w.regie?.gestes.delete(e.pid);
-    const saut = w.people.get(e.pid).haut || 0, vue = V(), axe = V();
+    const saut = w.people.get(e.pid).haut || 0, vue = V(), axe = V(), A = w.azimut(w.people.get(e.pid));
     this.des.forEach((d, i) => {
       const m = d.m; m.visible = vu && i < e.n; if (i >= e.n) return; const tl = T - i * DES.ecart; let grandeur = ressort((now - e.t0) / 1000 * 1.4); if (e.fuite) grandeur *= 1 - borne((now - e.fuite) / 240);
       if (tl < 0) { // en l'air : l'axe de rotation change lentement, sans jamais s'arrêter
-        m.position.set(tete.x + (i - (e.n - 1) / 2) * 1.34, tete.y - saut + 0.95 + sin(w.time * 3 + i * 1.3) * 0.07, tete.z + 0.25); const s = d.w.length() * dt; axe.set(d.w.x + sin(w.time * 0.9 + i) * 3, d.w.y, d.w.z + cos(w.time * 0.7 + i) * 3).normalize(); m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axe, s * 1.05)).normalize();
+        const ecart = (i - (e.n - 1) / 2) * 1.34; m.position.set(tete.x + ecart * Math.cos(A) + 0.25 * sin(A), tete.y - saut + 0.95 + sin(w.time * 3 + i * 1.3) * 0.07, tete.z + 0.25 * Math.cos(A) - ecart * sin(A)); const s = d.w.length() * dt; axe.set(d.w.x + sin(w.time * 0.9 + i) * 3, d.w.y, d.w.z + cos(w.time * 0.7 + i) * 3).normalize(); m.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axe, s * 1.05)).normalize();
       } else {
         if (!d.chute) { d.chute = lancer(m.position.clone(), m.quaternion.clone(), this.sol.places[i]); d.rang = 0; const s = e.sides + 1, f = d.chute.face, v = e.values[i]; this.redresser(d, f); d.but = []; const autres = Array.from({ length: e.sides }, (_, k) => k + 1).filter((k) => k !== v && k !== s - v).sort(() => random() - 0.5); d.but[f] = v; d.but[f ^ 1] = s - v; const a = autres[0] ?? v, b = autres.find((k) => k !== a && k !== s - a) ?? a, [g1, g2] = [0, 2, 4].filter((k) => k !== (f & ~1)); d.but[g1] = a; d.but[g1 + 1] = s - a; d.but[g2] = b; d.but[g2 + 1] = s - b; if (i) this.sfx('deLance'); }
         const c = d.chute, ts = min(tl * c.allure, c.duree), k = min(c.images.length - 1, ts * 120), a = c.images[Math.floor(k)], b = c.images[min(c.images.length - 1, Math.floor(k) + 1)], u = k % 1, fin = doux((ts - c.duree + 0.12) / 0.12);
@@ -166,9 +166,9 @@ export class Des {
   }
   // Pendant l'attente et la chute, la caméra s'approche pour qu'on voie les faces.
   cadre(look, eye) {
-    const e = this.etat; if (!e || e.fuite) return; const p = this.world.people.get(e.pid)?.h.root.position; if (!p) return; const large = max(1, 1.55 / this.world.camera.aspect) * (e.n > 1 ? 1.12 : 1);
-    if (!e.lance) { look.set(p.x, look.y + 0.15, p.z); eye.copy(look).add(V(0, 6, 9.4).multiplyScalar(large)); return; }
+    const e = this.etat; if (!e || e.fuite) return; const p = this.world.people.get(e.pid)?.h.root.position; if (!p) return; const large = max(1, 1.55 / this.world.camera.aspect) * (e.n > 1 ? 1.12 : 1), A = this.world.tour ?? 0; // A : la caméra du plateau tourne avec la rue
+    if (!e.lance) { look.set(p.x, look.y + 0.15, p.z); eye.copy(look).add(V(sin(A) * 9.4, 6, Math.cos(A) * 9.4).multiplyScalar(large)); return; }
     const l = this.sol.places, m = V(); // milieu des dés
-    for (const q of l) m.addScaledVector(q, 1 / l.length); look.copy(p).lerp(m, 0.62).setY(m.y + 0.9); eye.copy(look).add(V(0, 7.2, 6.9).multiplyScalar(large));
+    for (const q of l) m.addScaledVector(q, 1 / l.length); look.copy(p).lerp(m, 0.62).setY(m.y + 0.9); eye.copy(look).add(V(sin(A) * 6.9, 7.2, Math.cos(A) * 6.9).multiplyScalar(large));
   }
 }

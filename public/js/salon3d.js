@@ -6,10 +6,10 @@ import { COLORS } from '/shared/content.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, suit = (k, dt) => 1 - Math.exp(-k * dt);
 // Appareil photo du rendu : hauteur, focale en pixels pour une image de 1344 x 756, hauteur de l'horizon, et recul de la vue du salon.
 const HAUT = 1.7, FOC = 1164, L = 1344, H = 756, HORIZON = 395, RECUL = 2.2, LOIN = 150, DEVANT = -6.2;
-// Places des amis : x, z, orientation, pose ; haut : hauteur du corps retourné ; sol : hauteur du terrain ; nom, nomY : décalage de la plaque. Le dormeur est dans la jardinière.
+// Places des amis : x, z, orientation, pose ; sol : hauteur du terrain ; nom, nomY : décalage de la plaque. Le dormeur est dans la jardinière.
 const AMIS = [
-  { x: -1.95, z: -7, ry: 0.25, pose: 'terre' }, { x: 1.8, z: -6.6, ry: -0.1, pose: 'mannequin' }, { x: 1.35, z: -9.3, ry: -0.05, pose: 'flamant', nomY: 0.8 }, { x: -0.95, z: -8.9, ry: 0.1, pose: 'grenouille' },
-  { x: -3.45, z: -8.4, ry: 0.15, pose: 'poirier', haut: 1.86, sol: 0.1 }, { x: 3, z: -10.4, ry: -0.2, pose: 'muscles' }, { x: 7, z: -14, ry: PI / 2, pose: 'sieste', sol: 0.68, nom: -0.95 },
+  { x: -1.95, z: -7, ry: 0.25, pose: 'assis' }, { x: 1.72, z: -6.9, ry: 1.05, pose: 'allonge' }, { x: 1.35, z: -9.3, ry: -0.05, pose: 'debout', nomY: 0.75 }, { x: -0.95, z: -8.9, ry: 0.1, pose: 'tailleur' },
+  { x: -3.45, z: -8.4, ry: 0.15, pose: 'hanche', sol: 0.1 }, { x: 3, z: -10.4, ry: -0.2, pose: 'debout' }, { x: 6.05, z: -14, ry: PI / 2, pose: 'allonge', sol: 0.68 },
 ];
 // Chaque vue a trois images : le fond fixe, la végétation seule (« vivant ») et sa carte : rouge = souplesse au vent, vert = ciel, bleu = découpe de la végétation.
 let fonds = null, decor = null;
@@ -67,19 +67,19 @@ export function buildSalon(renderer, world) {
     // Où se tient chacun : ceux de cet écran devant, les autres derrière.
     ranger() {
       const l = world.state?.players ?? [], mine = l.filter((p) => world.mine?.has(p.pid)), autres = l.filter((p) => !world.mine?.has(p.pid)), pas = Math.min(1.05, 4.2 / Math.max(1, mine.length)); places = new Map(); groupe = l.some((p) => p.pid) ? 1 : 0;
-      mine.forEach((p, i) => places.set(p.pid, { x: (i - (mine.length - 1) / 2) * pas, z: DEVANT, ry: 0, pose: 'heros' })); autres.forEach((p, i) => places.set(p.pid, AMIS[i] ?? { x: (i - 9) * 1.1, z: -10.6, ry: 0, pose: 'muscles' }));
+      mine.forEach((p, i) => places.set(p.pid, { x: (i - (mine.length - 1) / 2) * pas, z: DEVANT, ry: 0, pose: 'debout', devant: true })); autres.forEach((p, i) => places.set(p.pid, AMIS[i] ?? { x: (i - 9) * 1.1, z: -10.6, ry: 0, pose: 'debout' }));
       const montre = groupe && S.vue === 'scene'; D.libres.forEach((m, i) => { m.visible = !!montre && i >= autres.length && l.length + i - autres.length < 8; }); S.libres = D.libres.flatMap((m, i) => (m.visible ? [[m.position.x, m.position.z]] : []));
     },
     pied: (pid) => { const l = places.get(pid); return l && V(l.x + (l.nom ?? 0), (l.sol ?? 0) + (l.nomY ?? 0), l.z + 0.5); }, place3d: ([x, z]) => V(x, z < -13 ? 0.7 : 0, z),
     entree(pid) { const s = vus.get(pid); if (s) s.t = 0; }, // il saute sur place, content de sa tenue
     place(p, dt, o, w) {
       if (image !== w.time) { image = w.time; vivre(dt); }
-      const l = places.get(p.pid); o.rotation.order = 'YXZ'; o.rotation.x = o.rotation.z = 0; o.scale.setScalar(1); o.visible = !!l && !(l.pose !== 'heros' && S.vue === 'casier'); if (!l) return { speed: 0 };
+      const l = places.get(p.pid); o.rotation.order = 'YXZ'; o.rotation.x = o.rotation.z = 0; o.scale.setScalar(1); o.visible = !!l && !(!l.devant && S.vue === 'casier'); if (!l) return { speed: 0 };
       let s = vus.get(p.pid); if (!s || s.h !== p.h) { s = { t: s ? 0 : 1, vie: s?.vie ?? p.pid * 0.7, h: p.h, chute: !s, l }; vus.set(p.pid, s); if (s.chute) s.t = -0.12 * (p.pid % 8); } if (s.l !== l && (s.l.x !== l.x || s.l.z !== l.z)) { s.t = 0; s.chute = true; } s.l = l; s.t += dt; s.vie += dt;
       const D1 = 0.55, k = Math.min(1, Math.max(0, s.t / D1)), air = s.t < D1, y = s.chute ? Math.max(0, 1 - k * k) * 4 : Math.sin(k * PI) * 0.6, soi = p.pid === S.cible && S.vue !== 'scene'; if (s.t < 0) { o.visible = false; return { speed: 0 }; }
       if (s.chute && k >= 1) { s.chute = false; w.burst(at.set(l.x, 0.3, l.z), COLORS[p.color], 12, 0.5); }
-      o.position.set(l.x, (l.sol ?? 0) + (air ? y : 0), l.z); const cap = l.ry + (soi ? S.tourne : 0); if (air && !s.chute) o.rotation.y = cap + k * PI * 2; else o.rotation.y = cap;
-      return { speed: 0, air, face: null, tenue: air ? null : { nom: (s.nom ??= {}, s.nom.accueil = l.pose, s.nom.haut = l.haut, s.nom), t: s.vie, n: l.pose } };
+      o.position.set(l.x, (l.sol ?? 0) + (air ? y : 0), l.z); const cap = l.ry + (soi ? S.tourne : 0); if (air && !s.chute) o.rotation.y = cap + k * PI * 2; else o.rotation.y = cap; // en l'air aussi, il garde sa pose : ni bras levés ni grimace
+      return { speed: 0, face: null, tenue: { nom: (s.nom ??= {}, s.nom.accueil = l.pose, s.nom), t: s.vie, n: l.pose } };
     },
     // La caméra ne quitte pas le point de vue de l'image : elle tourne et zoome seulement, pour que le décor reste juste.
     film() {

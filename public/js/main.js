@@ -18,6 +18,7 @@ import { loadSalon } from './salon3d.js';
 import { logo } from './brume/logo.js';
 import { comet, image } from './icones.js';
 import { loadCarte } from './brume/carte.js';
+import { compteur } from './compteur.js';
 import { loadHumans } from './brume/humain.js';
 import { loadPersos } from './brume/perso.js';
 import { voix, preparerVoix } from './voix.js';
@@ -121,6 +122,7 @@ function event(m) {
     case 'standing': standing(m); break;
     case 'coins': if (m.delta > 0) { gagner(m, p); break; } if (m.title) banner(m.title, '', 1300); if (m.delta) { float(m.pid, m.delta); sfx('lose'); if (m.pid !== st.active) voix(p, 'vole'); } break;
     case 'item': world.des.ranger(); banner(m.title, ITEMS[m.item].desc, 1600); sfx('item'); break;
+    case 'recul': world.renvoie(m.pid, m.nodes); sfx('sortie'); break;
     case 'warp': world.warp(m.moves, m.how); sfx('warp'); break;
     case 'focus': if (m.vol) { regie.vol(m.node, { de: m.de, vol: m.vol, quelle: m.quelle, texte: m.title, sous: m.sub }); break; } world.focusNode(m.node); banner(m.title, m.sub, 2400); sfx('item'); break;
     case 'comet': regie.achat(m.pid, { prise: m.prise, n: m.n, texte: m.title, sous: m.sub, carte: m.pid }); setTimeout(() => voix(p, 'etoile', { fort: true }), 1350); break;
@@ -138,7 +140,7 @@ function event(m) {
       if (m.e === 'eruption' && world.board.crater) for (let i = 0; i < 4; i++) setTimeout(() => world.burst(world.comet.position.clone().set(0, 10, 0), '#ff8a2b', 40), i * 260); break;
     case 'banner': banner(m.title, m.sub, 1700); break;
     case 'emote': if (emotes.possible() && world.emote(m.pid, m.nom) && m.nom === 'moquer') voix(p, 'rire'); break;
-    case 'start': if (world.board.brume) { world.intro = performance.now() + 3400; clearTimeout(bannerT); $('banner').replaceChildren(logo()); bannerT = setTimeout(() => $('banner').replaceChildren(), 3300); } else banner('C’est parti !', MAPS.find((x) => x.id === m.map).name, 2600); sfx('win'); break;
+    case 'start': if (world.board.brume) { world.intro = performance.now() + 3400; clearTimeout(bannerT); if (world.board.map.scene === 'brume') { $('banner').replaceChildren(logo()); bannerT = setTimeout(() => $('banner').replaceChildren(), 3300); } else banner(world.board.map.name, 'C’est parti !', 3000); } else banner('C’est parti !', MAPS.find((x) => x.id === m.map).name, 2600); sfx('win'); break;
   }
 }
 world.choisir = (pid, n) => say('choix', { pid, n }); // endroit désigné dans un mini-jeu, à la souris ou au clavier
@@ -320,6 +322,7 @@ function drawClock(s) {
   if (mini.id === 'lucioles') { clock.hidden = s.x.g >= 0 || !!world.arena?.arrive; s = { ...s, time: s.x.r }; }
   if (mini.id === 'panne') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
   if (mini.id === 'caddie') clock.hidden = true; // les six rayons prennent sa place
+  if (mini.id === 'tonneaux') clock.hidden = true; // le temps restant est écrit au milieu, seulement quand il faut choisir
   if (mini.id === 'peluches') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
   if (mini.id === 'menteur') clock.hidden = s.x.g >= 0 || s.x.s[0] === 2 || !!world.arena?.arrive;
   if (mini.id === 'beton') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
@@ -348,7 +351,7 @@ function finale() { world.panel = 'fin'; return end ? jeu.finale(end) : h('div')
 const help = buildHelp(h), helpOpen = () => !help.hidden; document.body.append(help);
 const majCoin = menus.coin({ carte: voirCarte, regles: () => help.toggle(st, { onglet: ['intro', 'mini'].includes(screen) ? 'mini' : 'base' }), son: toggleMute, muet: isMuted });
 if (/[?&]vue\b/.test(location.search)) window.monde = world; // réglages de caméra pendant les essais
-render(); connect(); prechauffer();
+compteur(world); render(); connect(); prechauffer();
 let last = performance.now();
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; poll(now); world.frame(dt); menus.tic(); atelier.tic(); } // la suite est demandée d'abord : une erreur dans une image ne fige pas le jeu
 requestAnimationFrame(loop);

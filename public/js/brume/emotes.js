@@ -49,18 +49,18 @@ export function lire(nom, t) {
 }
 
 // Applique l'emote au personnage. c : outils de gestes.js.
-// Poses de l'accueil et du salon : le joueur debout devant, les autres derrière, chacun la sienne.
+// Poses de l'accueil, du salon et du casier (demande de CapS) : bras croisés, assis ou allongé, jamais une main levée, et le visage neutre.
+// devant : avancée du torse ; long : de l'épaule au coude ; epaule : son écart. Le coude passe devant le torse, l'avant-bras le traverse. Le bras gauche passe par-dessus, sa main sur l'autre bras.
+const croises = (c, t) => { const { membre, devant, long, epaule } = c, r = sin(t * 1.6) * 0.003; for (const l of [-1, 1]) { const g = l < 0, z = min(long * 0.82, devant + (g ? 0.11 : 0.03) + r), x = max(-0.17, min(0.02, 0.15 - epaule)), y = -Math.sqrt(max(0.004, long * long - z * z - x * x)); membre(l, [l * x, y + (g ? 0.02 : 0), z], [-l * 0.2, g ? 0.02 : 0.045, g ? -0.045 : 0.01]); } };
+const souffle = (c, t) => { c.buste.rotation.x = 0.01 + sin(t * 1.6) * 0.008; c.head.rotation.set(-sin(t * 1.6) * 0.008, sin(t * 0.45) * 0.06, 0); };
 const POSES = {
-  heros(c, t) { const { bras, pied, o, ecart, buste, head } = c; pied(-1, -ecart * 1.25, 0, 0, 0, 0.25, 0); pied(1, ecart * 1.35, 0, 0.05, 0, 0.3, 0); bras(-1, 0.15, 0, 0.6, 1.2); o.axL = -1; bras(1, -0.15, 0, 2.7 + sin(t * 9) * 0.1, 0.12 - sin(t * 9) * 0.07); o.axR = 1; buste.rotation.z = 0.05; head.rotation.z = -0.08; },
-  terre(c, t) { const { body, buste, head, bras, pied, ecart, H, leste } = c; body.position.y = 0.17 * leste - H; buste.rotation.x = -0.3; head.rotation.set(0.12, 0, 0.12 + sin(t) * 0.04); for (const l of [-1, 1]) { bras(l, 0.85, 0, 0.35, 0.05); pied(l, l * ecart * 2.1, 0.02, 0.42 * leste, -1.1, 0.25, 0); } },
-  poirier(c, t) { const { body, bras, lL, lR, o, haut } = c; body.rotation.z = Math.PI + sin(t * 2) * 0.03; body.position.y = haut; for (const l of [-1, 1]) { bras(l, -0.35, 0, 2.05, 0.75); } o.axL = o.axR = 0.8; lL.rotation.set(-0.5, 0, -0.35); lR.rotation.set(0.35, 0, 0.4); o.gL = 0.9; o.gR = 0.5; },
-  mannequin(c, t) { const { body, buste, head, bras, lL, lR, o } = c; body.rotation.z = Math.PI / 2; body.position.set(0.75, 0.3, 0); buste.rotation.z = -0.28; head.rotation.set(0, 0, -0.75); bras(-1, -0.4, 0, 1.9, 2.0); o.axL = 1; bras(1, 0.1, 0, 0.45, 1.3); o.axR = -1; lL.rotation.set(0, 0, 0.05); lR.rotation.set(-0.9, 0, 0.12); o.gR = 1.5; },
-  muscles(c, t) { const { bras, pied, o, ecart, body, head } = c; body.position.y = -0.03; for (const l of [-1, 1]) { bras(l, 0, 0, 1.55, 1.75 + sin(t * 5) * 0.12); pied(l, l * ecart * 1.8, 0, 0, 0, 0.45, 0); } o.axL = o.axR = 1; head.rotation.set(-0.08, 0.35, 0.05); },
-  flamant(c, t) { const { bras, pied, o, ecart, leste, body, buste } = c; body.rotation.z = 0.06; for (const l of [-1, 1]) bras(l, 0, 0, 2.5, 0.1); o.axL = o.axR = 0.9; buste.rotation.z = -0.1 + sin(t) * 0.03; pied(-1, -0.02, 0, 0, 0, 0.1, 0); pied(1, ecart * 0.9, 0.2 * leste, 0.17 * leste, 0.7, 0.4, 0); },
-  grenouille(c, t) { const { bras, pied, ecart, leste, body, buste, head, o } = c; body.position.set(0, -0.21 * leste, -0.05); body.rotation.x = 0.25; buste.rotation.x = 0.1; head.rotation.x = -0.4; for (const l of [-1, 1]) { pied(l, l * ecart * 2.2, 0, 0, 0.15, 0.7, 0); bras(l, -0.55, 0, 0.12, 0.05); } },
-  sieste(c, t) { const { body, bras, head, lL, lR, o } = c; body.rotation.x = -Math.PI / 2; body.position.set(0, 0.27, 0); for (const l of [-1, 1]) bras(l, -0.2, 0, 2.3, 1.9); o.axL = o.axR = 1; lL.rotation.x = -0.9; o.gL = 1.5; lR.rotation.x = -1.2; o.gR = 0.7; head.rotation.x = 0.15; },
+  debout(c, t) { const { pied, ecart } = c; souffle(c, t); croises(c, t); pied(-1, -ecart * 1.25, 0, 0, 0, 0.16, 0); pied(1, ecart * 1.25, 0, 0.03, 0, 0.2, 0); },
+  hanche(c, t) { const { pied, ecart, leste, body, bassin, buste } = c; souffle(c, t); body.position.x = -0.03 * leste; bassin.rotation.z = 0.05; buste.rotation.z = -0.04; croises(c, t); pied(-1, -ecart * 1.15, 0, 0, 0, 0.1, 0); pied(1, ecart * 1.7, 0, 0.08, 0, 0.35, 0); },
+  assis(c, t) { const { body, buste, bras, pied, ecart, H, leste } = c; souffle(c, t); body.position.y = 0.17 * leste - H; buste.rotation.x -= 0.24; c.head.rotation.x += 0.2; for (const l of [-1, 1]) { bras(l, 0.8, 0, 0.3, 0.05); pied(l, l * ecart * 1.7, 0.02, 0.44 * leste, -1.1, 0.2, 0); } },
+  tailleur(c, t) { const { body, membre, H, leste } = c; souffle(c, t); body.position.y = 0.16 * leste - H; croises(c, t); for (const l of [-1, 1]) membre(l, [l * 0.72, -0.1, 0.62], [-l * 0.86, -0.12, l < 0 ? 0.2 : -0.02], true); },
+  allonge(c, t) { const { body, head, lL, lR, o } = c; body.rotation.x = -PI / 2; body.position.set(0, 0.2, 0.95); croises(c, t); head.rotation.set(0.3, sin(t * 0.45) * 0.05, 0); lL.rotation.set(0, 0, -0.05); lR.rotation.set(-0.62, 0, 0.04); o.gR = 1.15; },
 };
-function accueil(nom, t, c) { const { body } = c; body.scale.setScalar(1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0, 'XYZ'); POSES[nom.accueil]({ ...c, haut: nom.haut ?? 1.9 }, t); return { sourire: 1.35, oeil: nom.accueil === 'sieste' ? 0 : 1 }; }
+function accueil(nom, t, c) { const { body } = c; body.scale.setScalar(1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0, 'XYZ'); (POSES[nom.accueil] ?? POSES.debout)(c, t); return { sourire: 0, oeil: 1, neutre: true }; }
 export function jouer(nom, t, c) {
   if (nom.accueil) return accueil(nom, t, c);
   const p = lire(nom, t); if (!p) return false; const E = EMOTES[nom], { body, buste, bassin, head, bras, pied, o, ecart, leste, H } = c, b = p.b, creux = E.rebond * (0.5 + 0.5 * cos(b * 2 * PI)) * min(1, b), e = p.e[0];

@@ -14,7 +14,7 @@ export const TUTO = [
   { id: 'boutique', d: 9, signe: 'S', titre: 'Les deux boutiques', texte: `Elles s’ouvrent quand tu passes devant. **Un achat par visite**, **${K.MAX_ITEMS} objets** au plus dans le sac.` },
   { id: 'cimetiere', d: 10.5, signe: 'O', titre: '2. Le cimetière', texte: `La **Pie** vole **jusqu’à ${PIE.MAX} pièces**, ou une étoile pour ${K.PIE_COMET} pièces. Si elle t’attaque, **martèle** ! Le Baron attend juste après.` },
   { id: 'village', d: 11.5, signe: 'E', titre: '3. Le village', texte: 'La **cloche** fait changer l’étoile de place. Avec une **clé**, la ruelle mène à l’échoppe secrète.' },
-  { id: 'bois', d: 11, signe: 'I', titre: '4. Le bois aux lucioles', texte: 'Un détour avec des **objets** et des cases Chance. Le vieux chêne peut te souffler **5 cases plus loin**.' },
+  { id: 'bois', d: 11, signe: 'I', titre: '4. Le bois aux lucioles', texte: 'Un détour avec des **objets** et des cases Chance. Gare à l’**arbre fesses** : son prout géant te fait **reculer de 5 cases**, jusqu’au départ.' },
   { id: 'manoir', d: 9, signe: 'X', titre: '5. Le manoir', texte: 'Une étoile peut tomber dans la cour. Plus loin, le **Coup du sort** peut tout renverser.' },
   { id: 'etang', d: 11.5, signe: 'W', titre: '6. L’étang', texte: `Le pont relie toute la map. Côté est, le **Baron** fait payer de **${K.GIFT_PRICE[0]} à ${K.GIFT_PRICE[1]} pièces**. Le feu follet, lui, t’emporte ailleurs.` },
   { id: 'puits', d: 9.5, signe: 'P', titre: 'Le puits aux vœux', texte: `**${K.WELL_PRICE} pièces** le vœu. La première fois, 1 chance sur ${K.WELL_ODDS} d’avoir une étoile. **Chaque vœu raté** augmente la chance pour tous.` },

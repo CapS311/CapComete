@@ -81,3 +81,11 @@
 #nuees .plein { position: absolute; inset: 24vh -5vw; background: linear-gradient(#fff, #f3f0ff 50%, #fff); } #nuees .rang { position: absolute; left: 0; right: 0; height: 0; } #nuees .haut { top: 24vh; } #nuees .bas { bottom: 24vh; }
 #nuees i { position: absolute; width: var(--t); height: var(--t); margin-top: calc(var(--t) / -2 + var(--y)); border-radius: 50%; background: radial-gradient(circle at 42% 26%, #fff 38%, #eef0ff 66%, #cfd6fb); } #nuees .pair { transform: scaleX(-1) translateX(5vw); }
 @keyframes nuees-la { from { transform: translateY(-200vh); } } @keyframes nuees-part { to { transform: translateY(200vh); } }
+
+/* Chargement d'un grand décor pendant que le salon ou la partie continue */
+.arrive { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 30; padding: 8px 20px; border-radius: 20px; background: rgba(24, 22, 56, .92); color: #fff6e2; font: 18px "Lilita One", sans-serif; pointer-events: none; }
+.arrive[hidden] { display: none; }
+
+/* Compteur d'images par seconde (F3) */
+.compteur { position: fixed; left: 8px; bottom: 8px; z-index: 40; padding: 4px 10px; border-radius: 10px; background: rgba(10, 9, 32, .8); color: #fff; font: 12px/1.35 monospace; white-space: pre; pointer-events: none; }
+.compteur[hidden] { display: none; }

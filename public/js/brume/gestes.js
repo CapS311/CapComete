@@ -40,6 +40,12 @@ export function animer(root, membres, mes, ami, numero) {
     g.quaternion.setFromUnitVectors(BAS, v.normalize()).multiply(q2.setFromAxisAngle(X, -a)); g.scale.y = etire; if (l < 0) o.gL = plie; else o.gR = plie;
     q2.setFromAxisAngle(X, plie).premultiply(g.quaternion).premultiply(q.invert()).invert(); (l < 0 ? o.pL : o.pR).copy(q2).multiply(cap === null ? q.setFromEuler(e.set(pointe, ouvert * l, 0)) : q.setFromEuler(eCap.set(pointe, cap + ouvert * l, 0)));
   };
+  // Membre orienté par deux directions, dans le repère du buste ou du bassin : haut (épaule ou hanche vers le pli), puis bas (avant-bras ou tibia).
+  const membre = (l, haut, bas, jambe = false) => {
+    const g = jambe ? (l < 0 ? lL : lR) : l < 0 ? aL : aR, s = jambe ? -1 : 1; v.set(...haut).normalize(); w.set(...bas).normalize(); const angle = acos(borne(v.dot(w), -1, 1));
+    if (jambe) { w.addScaledVector(v, -v.dot(w)).normalize().multiplyScalar(s); v.negate(); g.quaternion.setFromRotationMatrix(m4.makeBasis(new THREE.Vector3().crossVectors(v, w), v, w)); if (l < 0) o.gL = angle; else o.gR = angle; return; }
+    g.rotation.set(Math.atan2(-v.z, -v.y), 0, Math.asin(v.x)); w.applyQuaternion(q.copy(g.quaternion).invert()); const a = Math.atan2(w.x * l, w.z), n = abs(sin(a)), tw = Math.sign(a) * n / (n + cos(a)); if (l < 0) { o.cL = angle; o.axL = tw; } else { o.cR = angle; o.axR = tw; }
+  };
   const raz = () => { body.position.set(0, 0, 0); body.rotation.set(0, 0, 0, 'XYZ'); body.scale.setScalar(1); buste.rotation.set(0, 0, 0); bassin.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0); for (const g of [aL, aR, lL, lR]) { g.rotation.set(0, 0, 0); g.scale.setScalar(1); } o.cL = o.cR = o.gL = o.gR = 0; for (const k of ['pL', 'pR', 'mL', 'mR']) o[k].identity(); o.axL = o.axR = COUDE; };
 
   // ---------- Sur place : souffle, poids d'une jambe sur l'autre, regard, petits gestes ----------
@@ -136,12 +142,12 @@ export function animer(root, membres, mes, ami, numero) {
 
   function visage(dt) {
     clin -= dt; let k = 1; if (clin < 0.16) k = abs(clin - 0.08) / 0.08; if (clin < 0) { clin = Math.random() < 0.18 ? 0.3 : hasard(1.8, 5); k = 1; } k = min(k, oeil); for (let i = 0; i < 2; i++) vue[i] += (vise[i] - vue[i]) * (1 - exp(-dt * 7));
-    if (ami) { if (ami.mimique) ami.mimique(dt, { sourire, clin: 1 - k, regard: [borne(vise[0] - vue[0], -0.4, 0.4) * 1.2 + vue[0] * 0.5, vue[1]], etat, vy, T }); else ami.cligne?.(1 - k); return; } const yy = 0.03; S.autour(OS.YEUX, 0, yy, 0.3, ID, 1, max(0.07, k), 1);
+    if (ami) { ami.neutre?.(neutre, avant.neuf ? 1 : 1 - exp(-dt * 13)); if (ami.mimique) ami.mimique(dt, { sourire, neutre, clin: 1 - k, regard: [borne(vise[0] - vue[0], -0.4, 0.4) * 1.2 + vue[0] * 0.5, vue[1]], etat, vy, T }); else ami.cligne?.(1 - k); return; } const yy = 0.03; S.autour(OS.YEUX, 0, yy, 0.3, ID, 1, max(0.07, k), 1);
     const iris = traits(head).find((x) => x.name === 'iris'); if (iris) iris.position.set(borne(vise[0] - vue[0], -0.4, 0.4) * 0.03 + vue[0] * 0.018, -vue[1] * 0.05, 0);
     const sc = traits(head).find((x) => x.name === 'sourcils'); if (sc) sc.position.y = (sourire > 1.1 ? 0.02 : sourire < 0 ? 0.028 : 0) + (1 - k) * -0.015;
-    bouche += (sourire - bouche) * (1 - exp(-dt * 14)); q.setFromAxisAngle(w.set(0, 0, 1), bouche < 0 ? PI : 0); S.autour(OS.BOUCHE, 0, bouche < 0 ? -0.17 : -0.155, 0.3, q, 1 + max(0, bouche - 1) * 0.25, max(0.12, abs(bouche)), 1);
+    bouche += (sourire - bouche) * (avant.neuf ? 1 : 1 - exp(-dt * 14)); q.setFromAxisAngle(w.set(0, 0, 1), bouche < 0 ? PI : 0); S.autour(OS.BOUCHE, 0, bouche < 0 ? -0.17 : -0.155, 0.3, q, 1 + max(0, bouche - 1) * 0.25, max(0.12, abs(bouche)), 1);
   }
-  let bouche = 1;
+  let bouche = 1, neutre = false; // neutre : aucune expression, bouche fermée (accueil, salon, casier)
 
   return { buste, bassin, squelette: S.sk,
     update(dt, { speed = 0, air = false, stun = false, cheer = false, rush = 0, squash = 0, coup = 0, saut = null, bond: saute2 = null, bravo: applaudit = false, pose = null, emote = null } = {}) {
@@ -150,11 +156,11 @@ export function animer(root, membres, mes, ami, numero) {
       v.copy(p).sub(avant.p).divideScalar(ech); if (v.length() > 1.5 + dt * 30 || !root.visible) { v.set(0, 0, 0); avant.neuf = avant.neuf || !root.visible; } const tourne = avant.neuf ? 0 : tour(root.rotation.y - avant.ry) / pas; avant.p.copy(p); avant.ry = root.rotation.y; const nvy = v.y / pas; v.y = 0; const reel = v.length() / pas, sy = sin(root.rotation.y), cy = cos(root.rotation.y), av = (v.x * sy + v.z * cy) / pas, lat = (v.x * cy - v.z * sy) / pas; ay = (nvy - vy) / pas; vy += (nvy - vy) * min(1, dt * 25);
       const vit = speed / ech, vif = max(vit, min(1.4, abs(tourne) * 0.14)), lisse = 1 - exp(-dt * 13), va = v0; v0 += (vif - v0) * lisse; marche += ((v0 > 0.25 ? 1 : 0) - marche) * (1 - exp(-dt * 12)); ry += (borne(tourne, -9, 9) - ry) * (1 - exp(-dt * 10));
       let ax = 0, az = 1; if (reel > vit * 0.5 && reel > 0.4) { ax = lat / reel; az = av / reel; } if (abs(ax) < 0.45 && az > 0) { ax = 0; az = 1; } sens += (ax - sens) * lisse; rx += (az - rx) * lisse;
-      raz(); sourire = 1; oeil = 1; const special = pose ? 'pose' : emote && !stun && !air && saut === null && saute2 === null && marche < 0.12 ? `emote-${emote.n}` : stun ? 'sonne' : squash > 0 ? 'ecrase' : rush > 0 ? 'charge' : cheer ? 'fete' : saut !== null ? 'saut' : saute2 !== null ? 'bond' : air ? 'air' : marche > 0.12 ? 'marche' : applaudit ? 'bravo' : 'calme';
+      raz(); sourire = 1; oeil = 1; neutre = false; const special = pose ? 'pose' : emote && !stun && !air && saut === null && saute2 === null && marche < 0.12 ? `emote-${emote.n}` : stun ? 'sonne' : squash > 0 ? 'ecrase' : rush > 0 ? 'charge' : cheer ? 'fete' : saut !== null ? 'saut' : saute2 !== null ? 'bond' : air ? 'air' : marche > 0.12 ? 'marche' : applaudit ? 'bravo' : 'calme';
       const rupture = special !== etat; if (rupture) { if (['saut', 'air', 'bond'].includes(etat) && !['saut', 'air', 'bond', 'pose'].includes(special)) choc.v -= etat === 'air' ? 3.4 : 1.9; etat = special; depuis = 0; if (etat !== 'calme') { geste = null; repos = 0; } } depuis += dt;
       if (saute2 !== null && saute2 < hautSaut) bond++; hautSaut = saute2 ?? 1;
       if (etat === 'pose') { calme(0); buste.rotation.set(0, 0, 0); bassin.rotation.set(0, 0, 0); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); for (const g of [lL, lR]) { g.rotation.set(0, 0, 0); g.scale.setScalar(1); } aL.rotation.set(0, 0, -0.2); aR.rotation.set(0, 0, 0.2); pose(membres, dt); assouplir(dt); }
-      else if (etat.startsWith('emote-')) { const m = jouer(emote.nom, emote.t, { body, buste, bassin, head, lL, lR, bras, pied, o, ecart, leste, H, w }); if (m) { sourire = m.sourire; oeil = m.oeil; } else calme(dt); }
+      else if (etat.startsWith('emote-')) { const m = jouer(emote.nom, emote.t, { body, buste, bassin, head, lL, lR, bras, pied, o, ecart, leste, H, w, membre, devant: mes.devant ?? 0.2, long: -mes.bras.pli, epaule: abs(aR.position.x) }); if (m) { sourire = m.sourire; oeil = m.oeil; neutre = !!m.neutre; if (neutre) vise = [0, 0]; } else calme(dt); }
       else if (etat === 'sonne') sonne(); else if (etat === 'fete') fete(); else if (etat === 'saut') saute(saut); else if (etat === 'bond') bondit(saute2); else if (etat === 'air') vole(dt); else if (etat === 'bravo') bravo();
       else if (etat === 'ecrase') { const k = sin(min(1, squash / 0.35) * PI) * 0.24; body.scale.set(1 + k, 1 - k, 1 + k); body.rotation.x = -0.3; for (const l of [-1, 1]) { bras(l, -0.3, 0, 1.75, 0.6); pied(l, l * ecart * 1.4, 0, 0); } o.axL = o.axR = 0.8; head.rotation.x = -0.25; sourire = -0.8; }
       else { if (etat === 'calme') calme(dt); else allure(dt, v0, sens, rx);

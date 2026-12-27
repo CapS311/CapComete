@@ -69,7 +69,7 @@ export function creerJeu(G) {
 
   // ---------- Résultats ----------
   const unite = (id, v) => { const n = String(v).replace('.', ','); return id === 'prout' ? `${n} burger${v >= 2 ? 's' : ''}` : ['extincteur', 'fromage'].includes(id) ? `${n} m` : id === 'hockey' ? `${n} but${v > 1 ? 's' : ''}` : ['peinture', 'pipi'].includes(id) ? `${n} %` : `${n} pt${v > 1 ? 's' : ''}`; };
-  function objet(r) { const { mini } = G, it = ITEMS[r.item], p = G.player(mini.who[0]); return h('div.center', {}, h('div.panel.lot', {}, it ? image(r.item, 'pic') : null, h('h2', {}, it ? `${p?.name} attrape : ${it.name}` : r.item ? 'Petit Tonnerre ! Rien du tout.' : 'La pince remonte à vide.'), it ? h('p', {}, it.desc) : null)); }
+  function objet(r) { const { mini } = G, it = ITEMS[r.item], p = G.player(mini.who[0]); return h('div.center', {}, h('div.panel.lot', {}, it ? image(r.item, 'pic') : null, h('h2', {}, it ? `${p?.name} attrape : ${it.name}` : r.item ? (mini.id === 'tonneaux' ? 'Un doigt d’honneur ! Rien du tout.' : 'Petit Tonnerre ! Rien du tout.') : 'La pince remonte à vide.'), it ? h('p', {}, it.desc) : null)); }
   function resultats(r, depuis) {
     const { mini, st } = G, l = r.results, n = l.length, camps = mini?.teams, g = MINIS[mini?.id];
     return h(`div.center${G.world.panel ? '.cote' : ''}`, {}, h('div.panel.resultats', { style: `--d:${depuis(0)}s` }, h('header', {}, h('span.kind', {}, g?.name ?? ''), h('h1', {}, 'Résultats')),

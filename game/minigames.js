@@ -17,6 +17,7 @@ import { beton } from './beton.js';
 import { menteur } from './menteur.js';
 import { peluches } from './peluches.js';
 import { caddie } from './caddie.js';
+import { tonneaux } from './tonneaux.js';
 import { panne } from './panne.js';
 import { pipi } from './pipi.js';
 import { bousculade } from './bousculade.js';
@@ -106,6 +107,7 @@ const DEFS = {
   menteur,
   peluches,
   caddie,
+  tonneaux,
   panne,
   ...LOT1,
 };

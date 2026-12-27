@@ -11,5 +11,5 @@ import { phare } from './phare.js';
 import { potager } from './potager.js';
 import { village } from './village.js';
 
-// Le bois passe avant le moulin : tous deux connaissent la rafale, et le bois laisse la main hors de ses arbres.
+// L'arbre fesses et son prout sont dans le bois, la rafale dans le moulin.
 export const QUARTIERS = [bois, moulin, quai, etang, colline, village, phare, cimetiere, potager, manoir];

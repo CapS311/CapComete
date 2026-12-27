@@ -21,7 +21,7 @@ export const ELEMENTS = [
   { id: 'gosse2', nom: 'Son copain', genre: 'pnj', zone: 'village', quoi: 'Il court après le gamin au cerceau. Décoratif.', obj: ['gosse2'] },
   { id: 'lutin-vert', nom: 'Le lutin vert', genre: 'pnj', zone: 'bois', quoi: 'Il salue depuis la passerelle de sa cabane. Décoratif.', obj: ['lutin_v'] },
   { id: 'lutin-bleu', nom: 'Le lutin bleu', genre: 'pnj', zone: 'bois', quoi: 'Il danse devant sa cabane. Décoratif.', obj: ['lutin_b'] },
-  { id: 'chene', nom: 'Le vieux chêne', genre: 'pnj', zone: 'bois', quoi: 'Il dort, ouvre un œil et cligne. Case Événement du bois : il souffle le joueur au loin.', b: [[-31.4, 0.1, -47.8, -21.3, 12.2, -39.3]] },
+  { id: 'chene', nom: 'L’arbre fesses', genre: 'pnj', zone: 'bois', quoi: 'Il se dandine et lâche un petit prout de temps en temps. Case Événement du bois : un énorme prout fait reculer le joueur de 5 cases.', b: [[-31.4, 0.1, -47.8, -21.3, 12.2, -39.3]] },
   { id: 'majordome', nom: 'Le majordome', genre: 'pnj', zone: 'manoir', quoi: 'Il s’incline devant la porte du manoir. Décoratif.', obj: ['majordome'] },
   { id: 'jardinier-manoir', nom: 'Le jardinier du manoir', genre: 'pnj', zone: 'manoir', quoi: 'Il taille les buis avec ses cisailles. Décoratif.', obj: ['jardinier_m'] },
   { id: 'ombres', nom: 'Les ombres aux fenêtres', genre: 'pnj', zone: 'manoir', quoi: 'Des silhouettes passent derrière les vitres du manoir. Décoratives.', obj: ['silhouetteA', 'silhouetteB'] },
