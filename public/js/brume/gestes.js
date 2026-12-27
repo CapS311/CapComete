@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OS, squelette, traits } from './os.js';
 import { jouer } from './emotes.js';
-import { capture, captureALaPhase, foulee, instant } from './capture.js';
+import { capture, captureALaPhase, foulee, instant, passage } from './capture.js';
 
 const { PI, sin, cos, abs, min, max, exp, sqrt, acos, hypot } = Math, TAU = PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V(1, 0, 0), BAS = V(0, -1, 0), ID = Q();
 const borne = (x, a = 0, b = 1) => max(a, min(b, x)), mix = (a, b, k) => a + (b - a) * k, doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); }, tour = (d) => { d %= TAU; return d > PI ? d - TAU : d < -PI ? d + TAU : d; };
@@ -14,6 +14,7 @@ const v = V(), w = V(), q = Q(), q2 = Q(), e = new THREE.Euler(), eCap = new THR
 // Ressort amorti : suit sa cible avec du retard et un petit rebond.
 const ressort = (k = 120, c = 11) => ({ x: 0, v: 0, va(but, dt) { const n = max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { this.v += (k * (but - this.x) - c * this.v) * h; this.x += this.v * h; } return this.x; } });
 const JOINTS = ['body', 'buste', 'bassin', 'head', 'aL', 'aR', 'lL', 'lR', 'pL', 'pR', 'mL', 'mR'], NOMBRES = ['cL', 'cR', 'gL', 'gR', 'by', 'bx', 'bz', 'sL', 'sR', 'vL', 'vR'];
+const DANSES = ['groove', 'basses', 'hiphop', 'galop', 'pop', 'secoue'];
 const GESTES = ['etire', 'nuque', 'hanches', 'epaules', 'pied', 'salut'];
 
 // root, membres : le personnage ; mes : mesures (hanche, bras, jambe, taille).
@@ -23,7 +24,7 @@ export function animer(root, membres, mes, ami, numero) {
   const S = squelette(membres, mes), J = mes.jambe, B = mes.bras, L1 = -J.pli, L2 = J.pli - J.bout, H = lL.position.y, CHEV = H + J.bout, ecart = abs(lR.position.x), leste = J.long / 0.52, hautTete = head.position.y, hautBras = aL.position.y;
   const o = { pL: Q(), pR: Q(), mL: Q(), mR: Q(), cL: 0, cR: 0, gL: 0, gR: 0, axL: 0, axR: 0, sL: 0, sR: 0, vL: 0, vR: 0, bras: [] }, cible = { L: V(), R: V() }, avant = { p: V(), vit: V(), ry: 0, neuf: true }, sortie = {}, ecarts = {}; for (const k of JOINTS) { sortie[k] = Q(); ecarts[k] = Q(); } for (const k of NOMBRES) { sortie[k] = 0; ecarts[k] = 0; }
   const penche = ressort(90, 13), cote = ressort(90, 13), choc = ressort(260, 17), meche = [ressort(150, 8), ressort(150, 8), ressort(220, 10)], main = [ressort(170, 13), ressort(170, 13)];
-  let T = Math.random() * 20, phase = Math.random(), v0 = 0, marche = 0, sens = 0, etat = '', depuis = 0, repos = 0, geste = null, tG = 0, attend = hasard(4, 9), clin = hasard(1.5, 4), vue = [0, 0], vise = [0, 0], change = hasard(0.6, 2), rebond = 0, ay = 0, vy = 0, bond = 0, pAL = 0, pAR = 0, pLL = 0, pLR = 0, sourire = 1, oeil = 1, hautSaut = 0, suivi = 1, rx = 0, ry = 0, saisi = false, capt = 0, direct = null, brut = false; // brut : geste du jeu (pose, coup, charge), sans animation capturée dessous
+  let T = Math.random() * 20, phase = Math.random(), v0 = 0, marche = 0, sens = 0, etat = '', depuis = 0, repos = 0, geste = null, tG = 0, attend = hasard(4, 9), clin = hasard(1.5, 4), vue = [0, 0], vise = [0, 0], change = hasard(0.6, 2), rebond = 0, ay = 0, vy = 0, bond = 0, pAL = 0, pAR = 0, pLL = 0, pLR = 0, sourire = 1, oeil = 1, hautSaut = 0, suivi = 1, rx = 0, ry = 0, saisi = false, capt = 0, direct = null, biais = 0, brut = false; // brut : geste du jeu (pose, coup, charge), sans animation capturée dessous
   const peaux = [0, 0];
 
   // Personnages classiques : grosse tête et cheveux, les bras levés s'écartent pour ne pas les traverser.
@@ -92,7 +93,8 @@ export function animer(root, membres, mes, ami, numero) {
   // ---------- Marche et course ----------
   function allure(dt, vit, avantX, avantZ) {
     const c = doux(1.6 * leste, 3.4 * leste, vit);
-    if (mes.demarche && !brut && avantZ > 0.6 && abs(avantX) < 0.4) { const long = foulee(c) * H, ph = (phase + dt * min(2.7, vit / max(0.1, long))) % 1; if (long && capte(captureALaPhase(ph, c))) { phase = ph; vise = [0, 0]; direct = { cle: 'marche', liste: [['marche', instant('marche', null, ph), 1 - c], ['course', instant('course', null, ph), c]] }; return; } }
+    if (mes.demarche && !brut && (ami?.natif || (avantZ > 0.6 && abs(avantX) < 0.4))) { // de côté ou en arrière, le bassin se tourne vers la marche ; en arrière, le pas est joué à l'envers
+      const cap = Math.atan2(avantX, avantZ), recule = abs(cap) > 1.9; if (ami?.natif) biais += ((recule ? cap - Math.sign(cap) * PI : cap) - biais) * (1 - exp(-dt * 12)); const long = foulee(c) * H, ph = (phase + (recule ? -1 : 1) * dt * min(2.7, vit / max(0.1, long)) + 1) % 1; if (long && capte(captureALaPhase(ph, c))) { phase = ph; vise = [0, 0]; direct = { cle: 'marche', liste: [['marche', instant('marche', null, ph), 1 - c], ['course', instant('course', null, ph), c]], tourne: biais }; return; } }
     const appui = mix(0.62, 0.34, c), A0 = mix(0.24, 0.3, c) * leste, f = borne(vit * appui / (2 * A0), mix(1.15, 2.1, c), 3.3), A = min(A0 * 1.12, vit * appui / (2 * f)), k = marche; phase = (phase + dt * f) % 1;
     // Hauteur du bassin : au plus haut jambe tendue en marchant, en l'air entre deux appuis en courant.
     const d2 = cos((phase - appui / 2) * TAU * 2), monte = mix(0.017 * d2, -0.03 * d2 + 0.012, c) * leste, pousse = sin((phase - appui / 2) * TAU);
@@ -126,7 +128,13 @@ export function animer(root, membres, mes, ami, numero) {
   }
 
   // ---------- Fêtes ----------
+  // Animation de CapS à la place d'un geste du jeu, pour les personnages qui ont les leurs. nom : repos, marche, course, ou danse (chacun la sienne).
+  function anime(nom) {
+    if (!mes.demarche) return false; if (nom === 'danse') nom = DANSES[numero % DANSES.length]; const t = nom === 'marche' || nom === 'course' ? T * 1.15 : T;
+    if (!capte(capture(nom, t))) return false; direct = { cle: `${nom}-${passage(nom, t)}`, liste: [[nom, instant(nom, t), 1]] }; return true;
+  }
   function fete() {
+    if (anime('danse')) { sourire = 1.4; return; }
     const t = T * 1.45 + numero, style = numero % 3, s = sin(t * PI), h = max(0, sin((t * 1.6 % 1) * PI * 1.35)), bas = max(0, -sin((t * 1.6 % 1) * PI * 1.35)); sourire = 1.4;
     if (style === 0) { // sauts de joie, poings en l'air
       body.position.y = h * 0.3 - bas * 0.045 * leste; for (const l of [-1, 1]) { bras(l, -0.25, 0, 2.5 + h * 0.15 + sin(t * 9 + l) * 0.1, 0.06 + bas * 0.3); pied(l, l * ecart * 1.15, h > 0 ? h * 0.3 + h * 0.13 * leste : 0, -0.12 * h * leste, h); } o.axL = o.axR = 0.9; head.rotation.set(-0.22, 0, s * 0.12); buste.rotation.x = -0.1 * h;
@@ -181,7 +189,7 @@ export function animer(root, membres, mes, ami, numero) {
       raz(); sourire = 1; oeil = 1; neutre = false; const special = pose ? 'pose' : emote && !stun && !air && saut === null && saute2 === null && marche < 0.12 ? `emote-${emote.n}` : stun ? 'sonne' : squash > 0 ? 'ecrase' : rush > 0 ? 'charge' : cheer ? 'fete' : saut !== null ? 'saut' : saute2 !== null ? 'bond' : air ? 'air' : marche > 0.12 ? 'marche' : applaudit ? 'bravo' : 'calme';
       const rupture = special !== etat; if (rupture) { if (['saut', 'air', 'bond'].includes(etat) && !['saut', 'air', 'bond', 'pose'].includes(special)) choc.v -= etat === 'air' ? 3.4 : 1.9; etat = special; depuis = 0; if (etat !== 'calme') { geste = null; repos = 0; } } depuis += dt; brut = coup > 0 || etat === 'pose' || etat === 'charge';
       if (saute2 !== null && saute2 < hautSaut) bond++; hautSaut = saute2 ?? 1;
-      if (etat === 'pose') { calme(0); buste.rotation.set(0, 0, 0); bassin.rotation.set(0, 0, 0); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); for (const g of [lL, lR]) { g.rotation.set(0, 0, 0); g.scale.setScalar(1); } aL.rotation.set(0, 0, -0.2); aR.rotation.set(0, 0, 0.2); pose(membres, dt); assouplir(dt); }
+      if (etat === 'pose') { calme(0); buste.rotation.set(0, 0, 0); bassin.rotation.set(0, 0, 0); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); for (const g of [lL, lR]) { g.rotation.set(0, 0, 0); g.scale.setScalar(1); } aL.rotation.set(0, 0, -0.2); aR.rotation.set(0, 0, 0.2); pose(membres, dt); if (pose.anime && mes.demarche) { raz(); anime(pose.anime); } else assouplir(dt); }
       else if (etat.startsWith('emote-')) { const m = jouer(emote.nom, emote.t, { body, buste, bassin, head, lL, lR, bras, pied, o, ecart, leste, H, w, membre, capte, devant: mes.devant ?? 0.2, long: -mes.bras.pli, epaule: abs(aR.position.x) }); if (m) { if (m.direct) direct = m.direct; sourire = m.sourire; oeil = m.oeil; neutre = !!m.neutre; if (neutre) vise = [0, 0]; } else calme(dt); }
       else if (etat === 'sonne') sonne(); else if (etat === 'fete') fete(); else if (etat === 'saut') saute(saut); else if (etat === 'bond') bondit(saute2); else if (etat === 'air') vole(dt); else if (etat === 'bravo') bravo();
       else if (etat === 'ecrase') { const k = sin(min(1, squash / 0.35) * PI) * 0.24; body.scale.set(1 + k, 1 - k, 1 + k); body.rotation.x = -0.3; for (const l of [-1, 1]) { bras(l, -0.3, 0, 1.75, 0.6); pied(l, l * ecart * 1.4, 0, 0); } o.axL = o.axR = 0.8; head.rotation.x = -0.25; sourire = -0.8; }

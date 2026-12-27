@@ -1,4 +1,5 @@
 // Arène de Lâche pas la liane ! : une jungle vue de côté ; chacun son tour, on se balance et on s'envole (décor : liane/decor.js et blender/liane.py ; pastilles et titres : liane/ecran.js ; sons : liane/sons.js).
+import { avec } from '../brume/capture.js';
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { LIANE as K, attente, balancer, corps, duree, vol } from '/shared/liane.js';
@@ -22,8 +23,8 @@ function mains(h, out) {
   out.addVectors(g1, g2).multiplyScalar(0.5).applyMatrix4(mg); return Number.isFinite(out.y);
 }
 const GESTES = { // MAINS, DEVANT : où les mains serrent la liane, au-dessus des pieds et devant le visage ; MILIEU : milieu du corps ; TAILLE : personnages un peu grandis, pour les lire de loin
-  attend: (T, i, regard) => (m) => { raz(m); const w = Math.sin(T * 2.2 + i * 1.9); m.body.rotation.z = w * 0.025; m.head.rotation.set(-0.08, regard, 0); m.aL.rotation.set(-0.15 + w * 0.04, 0, -0.22); m.aR.rotation.set(-0.15 - w * 0.04, 0, 0.22); },
-  encourage: (T, i, regard) => (m) => { raz(m); const w = Math.sin(T * 9 + i * 2); m.body.position.y = Math.abs(w) * 0.12; m.head.rotation.set(-0.1, regard, 0); m.aL.rotation.set(0, 0, -2.5 + w * 0.3); m.aR.rotation.set(0, 0, 2.5 + w * 0.3); },
+  attend: (T, i, regard) => avec('repos', (m) => { raz(m); const w = Math.sin(T * 2.2 + i * 1.9); m.body.rotation.z = w * 0.025; m.head.rotation.set(-0.08, regard, 0); m.aL.rotation.set(-0.15 + w * 0.04, 0, -0.22); m.aR.rotation.set(-0.15 - w * 0.04, 0, 0.22); }),
+  encourage: (T, i, regard) => avec('danse', (m) => { raz(m); const w = Math.sin(T * 9 + i * 2); m.body.position.y = Math.abs(w) * 0.12; m.head.rotation.set(-0.1, regard, 0); m.aL.rotation.set(0, 0, -2.5 + w * 0.3); m.aR.rotation.set(0, 0, 2.5 + w * 0.3); }),
   // k : jambes, de -1 (derrière) à 1 (devant) ; les deux mains se rejoignent sur la liane, devant le visage
   pend: (T, k, serre = 1) => (m) => { raz(m); const w = Math.sin(T * 7) * 0.05; m.aL.rotation.set(-2.42, 0, 0.5 * serre); m.aR.rotation.set(-2.58, 0, -0.5 * serre); m.head.rotation.x = -0.06 - k * 0.1; m.lL.rotation.set(-0.35 - k * 0.75 + w, 0, -0.05); m.lR.rotation.set(-0.1 - k * 0.65 - w, 0, 0.05); },
   // k : 0 au départ, 1 en plein vol, puis les pieds devant pour se poser
