@@ -1,6 +1,7 @@
 // La salle de bain géante : carrelage, eau, mousse, bulles de savon et objets posés autour de la baignoire. Construite une seule fois.
 import * as THREE from 'three';
-import { bake, packMaterials, packMeshes } from '../../brume/paquet.js';
+import { neuve, packMaterials, packMeshes } from '../../brume/paquet.js';
+import { EAU } from '../../brume/matieres.js';
 import { BAIN as B, BARRE, BARRES, BOUEES, GANTS, POINTS, ROULEAUX, ROULEAU, SAVON } from '/shared/bain.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -34,17 +35,17 @@ export function construire(pack, renderer) {
   loin('fenetre', 0, -107.4, 0, 1.55, 40); loin('miroir', -57.4, -34, Math.PI / 2, 1.5, 34); loin('flacons', -35, 22, 0.9, 1); loin('flacons', 38, -52, -0.7, 1.15); loin('gobelet', 34, 18, 0, 1.05); loin('serviettes', -37, -30, 0.9, 1.15); loin('plante', 36, -14, 0, 1.25); loin('plante', -30, -86, 1, 1.5); loin('gobelet', -40, -62, 1, 1.2); loin('serviettes', 32, -88, -0.5, 1.2); loin('flacons', -15, -95, 0.1, 0.9);
   // Eau
   const eau = new THREE.Mesh(new THREE.PlaneGeometry(38, 200, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { t: uT }, vertexShader: 'varying vec3 p; void main(){ vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float t; varying vec3 p;
+    fragmentShader: `${EAU} uniform float t; varying vec3 p;
       float h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
       float v(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
       void main(){ vec2 q = p.xz * .32; float a = v(q + vec2(t * .22, t * .1)), b = v(q * 1.9 - vec2(t * .18, -t * .14) + a), r = 1. - abs(2. * mix(a, b, .5) - 1.);
-        vec3 c = mix(vec3(.012, .36, .55), vec3(.05, .60, .72), smoothstep(.2, .8, b)); c += smoothstep(.88, .99, r) * vec3(.32, .42, .40);
+        vec3 c = mix(vec3(.012, .36, .55), vec3(.05, .60, .72), smoothstep(.2, .8, b)); c += smoothstep(.9, 1., r) * vec3(.08, .11, .10); c = eau(c * 1.25, p, t, .45, vec3(.2, .6, -1.), vec3(.62, .93, .92), vec3(.35, .75, .85));
         float bord = abs(p.x) + v(p.xz * .5 + t * .1) * 2.6; c = mix(c, vec3(.86, .95, 1.), smoothstep(16.6, 17.6, bord) * .9);
         c = mix(c, vec3(.45, .80, .84), smoothstep(60., 190., distance(p, cameraPosition)) * .7); gl_FragColor = vec4(c, 1.); }` })); eau.position.set(0, B.EAU, 18); root.add(eau);
   // Mousse : le long des bords et sous les plateformes.
   const mg = pack.find((p) => p.name === 'mousse').geo, tas = []; for (let i = 0; i < 176; i++) { const s = i % 2 ? 1 : -1, r = alea(i); tas.push([s * (16.9 - r * r * 3), 100 - (i >> 1) * 1.98 + alea(i, 1) * 1.4, 0.45 + (1 - r) * 0.9 * (0.5 + alea(i, 2) * 0.5)]); }
   for (const [x, d, w, l] of [[0, -22.2, 7.6, 5], [0, 1.3, 6.2, 3.4], [0, 29.7, 6.2, 3.4], [0, 53, 6.2, 3.2], [0, 69.7, 5.2, 2.4], [0, 91, 6.2, 3.2], [0, 80, 5.6, 5.4], [0, 122, 7.8, 6]]) for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28 + alea(k, d); tas.push([x + Math.cos(a) * (w + 0.4), B.Z0 - d + Math.sin(a) * (l + 0.5), 0.7 + alea(k, d + 1) * 0.7]); }
-  const mousse = new THREE.InstancedMesh(mg, bake(new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: '#cfeeff', emissiveIntensity: 0.32 })), tas.length); mousse.frustumCulled = false; mousse.receiveShadow = true; root.add(mousse);
+  const mousse = new THREE.InstancedMesh(mg, neuve(renderer, pack.find((p) => p.name === 'mousse').mat, { emissive: '#cfeeff', emissiveIntensity: 0.22 }), tas.length); mousse.frustumCulled = false; mousse.receiveShadow = true; root.add(mousse);
   // Bulles de savon qui montent.
   const NB = 80, bulles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 14), matiereBulle(uT), NB), bl = Array.from({ length: NB }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (7.5 + alea(i) * 10), z: 92 - alea(i, 1) * 167, y: alea(i, 2) * 26, v: 0.7 + alea(i, 3) * 1.1, s: 0.16 + alea(i, 4) ** 2 * 0.5 })); bulles.frustumCulled = false; bulles.renderOrder = 3; root.add(bulles);
   root.traverse((o) => { o.userData.partage = true; }); // jamais détruit entre deux manches

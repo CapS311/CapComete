@@ -1,6 +1,7 @@
 // La table du goûter géant : piste, grille-pain, gâteau, gourmandises, spectateurs en guimauve et jardin (objets sculptés dans blender/course.py). Construite une seule fois.
 import * as THREE from 'three';
 import { COURSE as C, couloirs, zDe } from '/shared/course.js';
+import { simple } from '../../brume/matieres.js';
 import { instances, packMaterials, packMeshes } from '../../brume/paquet.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -16,8 +17,8 @@ export function construire(pack, renderer) {
   const copies = (n, l, dans, ombre = false) => { for (const p of pack.filter((q) => q.name === n)) dans.add(instances(p, M, l, ombre)); };
   // Nappe à carreaux, puis le jardin derrière la table.
   const vichy = toile(256, 256, (g) => { g.fillStyle = '#fffaf2'; g.fillRect(0, 0, 256, 256); g.fillStyle = 'rgba(92,196,222,.42)'; g.fillRect(0, 0, 128, 256); g.fillRect(0, 0, 256, 128); }); vichy.wrapS = vichy.wrapT = THREE.RepeatWrapping; vichy.repeat.set(64, 24);
-  const nappe = new THREE.Mesh(new THREE.PlaneGeometry(256, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: vichy, roughness: 0.9 })); nappe.position.set(C.L / 2, NAPPE, 16); nappe.receiveShadow = true; root.add(nappe);
-  const pre = new THREE.Mesh(new THREE.PlaneGeometry(700, 300).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8fdc62', roughness: 1 })); pre.position.set(C.L / 2, -9, -182); root.add(pre);
+  const nappe = new THREE.Mesh(new THREE.PlaneGeometry(256, 96).rotateX(-Math.PI / 2), simple(renderer, 'tissu', { map: vichy }, { monde: true, taille: 1.1, contraste: 0.55 })); nappe.position.set(C.L / 2, NAPPE, 16); nappe.receiveShadow = true; root.add(nappe);
+  const pre = new THREE.Mesh(new THREE.PlaneGeometry(700, 300).rotateX(-Math.PI / 2), simple(renderer, 'herbe', { color: '#6fb83c' }, { monde: true, taille: 9 })); pre.position.set(C.L / 2, -9, -182); root.add(pre);
   for (let i = 0; i < 6; i++) pose('haie', -34 + i * 40, -7, -52 - (i % 2) * 7, 0, 1.75, root, false); for (let i = 0; i < 7; i++) pose('arbre', -46 + i * 35, -9, -74 - alea(i) * 14, i, 1.5 + alea(i, 1) * 0.5, root, false);
   for (let i = 0; i < 9; i++) pose('tournesol', -30 + i * 22 + alea(i, 2) * 8, -7, -41 - alea(i, 3) * 4, 0.1, 1.15 + alea(i, 4) * 0.35, root, false);
   const nuages = Array.from({ length: 8 }, (_, i) => pose('nuage', -60 + i * 33, 24 + alea(i, 5) * 13, -125 - alea(i, 6) * 25, 0, 1.6 + alea(i, 7), root, false));
@@ -44,12 +45,12 @@ export function construire(pack, renderer) {
   const tartines = Array.from({ length: 8 }, () => { const g = pose('tartine', 0, 0, 0); g.visible = false; return g; });
   for (let i = 0; i < 8; i++) { const g = pose('tache', 0, 0, 0, 0, 0.9, root, false); g.visible = false; taches.push(g); }
   // Objets de la piste et foule : copies d'un même modèle.
-  const geo = (n) => pack.find((p) => p.name === n).geo, lot = (n, k, ombre) => { const m = new THREE.InstancedMesh(geo(n), M.uni, k); m.frustumCulled = false; m.castShadow = ombre; m.receiveShadow = true; m.count = 0; root.add(m); return m; };
+  const geo = (n) => pack.find((p) => p.name === n).geo, matiere = (n) => M[pack.find((p) => p.name === n).mat], lot = (n, k, ombre) => { const m = new THREE.InstancedMesh(geo(n), matiere(n), k); m.frustumCulled = false; m.castShadow = ombre; m.receiveShadow = true; m.count = 0; root.add(m); return m; };
   const caramels = lot('caramel', 60, false), bonbons = lot('bonbon', 40, true), miettes = lot('miette', 300, false), foule = lot('guimauve', 74, true); miettes.setColorAt(0, new THREE.Color()); foule.count = 74; for (let i = 0; i < 74; i++) foule.setColorAt(i, new THREE.Color(TEINTES[Math.floor(alea(i, 13) * 7)]));
   const abeilles = Array.from({ length: 4 }, () => { const g = pose('abeille', 0, 0, 0, 0, 0.8), ailes = [-1, 1].map((s) => { const a = new THREE.Mesh(new THREE.CircleGeometry(0.42, 18).scale(0.62, 1, 1).translate(0, 0.4, 0), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })); a.position.set(0, 0.32, s * 0.1); a.userData.s = s; g.add(a); return a; }); return { g, ailes }; });
   root.traverse((o) => { o.userData.partage = true; }); // jamais détruit entre deux manches
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), haut = V(0, 1, 0), at = V(), un = V(1, 1, 1); let vue = 0;
-  return { root, M, model, geo, piste, levier, bougie, flamme, tartines, taches, caramels, bonbons, miettes,
+  return { root, M, model, geo, matiere, piste, levier, bougie, flamme, tartines, taches, caramels, bonbons, miettes,
     // cx : centre de l'image ; joie : 0 à 1, la foule saute plus haut
     anime(t, dt, cx, joie) {
       vue = cx; nuages.forEach((g, i) => { g.position.x += dt * (0.5 + alea(i, 14) * 0.5); if (g.position.x > 215) g.position.x = -65; }); flamme.scale.set(1.25 + Math.sin(t * 17) * 0.08, 1.25 + Math.sin(t * 13) * 0.16, 1.25);

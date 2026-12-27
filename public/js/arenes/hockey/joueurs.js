@@ -10,7 +10,7 @@ const borne = (x, a, b) => Math.max(a, Math.min(b, x)), vers = (a, b, k) => a + 
 
 export function habiller(p, equipe, pieces, uni) {
   if (!p.h.membres) return null; if (p.hockey) { for (const m of p.hockey.maillots) m.material = teinte(TEAM_COLORS[equipe]); return p.hockey; }
-  const m = p.h.membres, poses = [], maillots = [], caches = [], met = (nom, parent, mat = uni) => { const o = new THREE.Mesh(pieces[nom], mat); o.castShadow = o.receiveShadow = true; o.userData.partage = true; o.name = 'hockey'; parent.add(o); poses.push(o); return o; };
+  const m = p.h.membres, poses = [], maillots = [], caches = [], met = (nom, parent, mat = uni(nom)) => { const o = new THREE.Mesh(pieces[nom], mat); o.castShadow = o.receiveShadow = true; o.userData.partage = true; o.name = 'hockey'; parent.add(o); poses.push(o); return o; };
   const casque = met('casque', m.head, teinte(COLORS[p.color])); if (p.h.casque) { casque.scale.setScalar(p.h.casque[0]); casque.position.y = p.h.casque[1]; } // par-dessus la casquette d'un ami
   maillots.push(met('maillot_hockey', m.torse, teinte(TEAM_COLORS[equipe]))); met('maillot_bande', m.torse);
   for (const b of [m.aL, m.aR]) { maillots.push(met('epaule', b, teinte(TEAM_COLORS[equipe]))); met('gant_hockey', b); } for (const j of [m.lL, m.lR]) met('patin', j);

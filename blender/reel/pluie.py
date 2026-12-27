@@ -1,0 +1,3 @@
+# Lagon au trésor : place de pierre taillée, île de sable et de palmiers, galion de bois.
+MODELES = {'place': ('pierre', {'#ffd24a': 'metal', '#ffb52e': 'metal'}), 'ilot': ('nature', {}), 'ilot_palmiers': 'nature', 'piece': 'metal', 'sac': 'tissu', 'bombe': 'laque', 'galion': ('bois', {'#4fcfc4': 'laque', '#fff0dc': 'peint'}),
+    'ile_*': ('nature', {'#ffe3a8': 'sable', '#ffd676': 'paille', '#f0ad3a': 'paille', '#ff5f57': 'peint', '#fff6e8': 'peint', '#c79a74': 'rocaille', '#b3845e': 'rocaille', '#d0c4eb': 'rocaille', '#bfb1e2': 'rocaille'}), 'rochers': ('nature', {'#ca9c76': 'rocaille', '#b78760': 'rocaille', '#d3a982': 'rocaille'}), 'barque': ('bois', {'#ff8a5c': 'peint'}), 'bouee': 'laque', 'dauphin': 'glacage', 'nuage': 'nuage'}

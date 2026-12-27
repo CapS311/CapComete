@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { TEAM_COLORS } from '/shared/content.js';
 import { PEINTURE as K, lireToile, toile } from '/shared/arenes.js';
-import { loadPack, packMaterials, packMeshes, bake, uN } from '../brume/paquet.js';
+import { loadPack, packMaterials, packMeshes, uN, neuve } from '../brume/paquet.js';
+import { image } from '../brume/matieres.js';
 import { sfx } from '../audio.js';
 import { etoile } from './pluie.js';
 
@@ -37,10 +38,10 @@ function matiereToile(uP) {
 function build(renderer) {
   const root = new THREE.Group(), M = packMaterials(renderer), uT = { value: 0 };
   const model = (n, ombre = false) => { const g = packMeshes(pack.filter((p) => p.name === n), M); g.traverse((o) => { o.castShadow = ombre && o.castShadow; o.receiveShadow = ombre && o.receiveShadow; }); return g; };
-  const geo = (n) => pack.find((p) => p.name === n).geo, copies = (n, max, mat) => { const i = new THREE.InstancedMesh(geo(n), bake(new THREE.MeshPhysicalMaterial(mat)), max); i.frustumCulled = false; i.castShadow = true; i.setColorAt(0, C('#ffffff')); root.add(i); return i; };
+  const geo = (n) => pack.find((p) => p.name === n).geo, copies = (n, max) => { const i = new THREE.InstancedMesh(geo(n), neuve(renderer, pack.find((p) => p.name === n).mat), max); i.frustumCulled = false; i.castShadow = true; i.setColorAt(0, C('#ffffff')); root.add(i); return i; };
   const uP = { tP: { value: null }, uD: { value: new THREE.Vector2(1, 1) }, cA: { value: C(TEAM_COLORS[0]) }, cB: { value: C(TEAM_COLORS[1]) }, cT: { value: C('#fff7ea') } };
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), matiereToile(uP)); sol.receiveShadow = true; root.add(sol);
-  const cadres = TAILLES.map((_, i) => { const g = model(`cadre${i}`, true); root.add(g); return g; }), manches = copies('manche', 8, { roughness: 0.4 }), manchons = copies('manchon', 8, { roughness: 0.45, clearcoat: 0.5 }), manchesG = copies('manche_geant', 8, { roughness: 0.4 }), manchonsG = copies('manchon_geant', 8, { roughness: 0.45, clearcoat: 0.5 });
+  const cadres = TAILLES.map((_, i) => { const g = model(`cadre${i}`, true); root.add(g); return g; }), manches = copies('manche', 8), manchons = copies('manchon', 8), manchesG = copies('manche_geant', 8), manchonsG = copies('manchon_geant', 8);
   // Objets du bureau : x et y en fraction de l'image de référence, posés sur la table ; r : taille de l'ombre.
   const eye = V(...OEIL).multiplyScalar(1.05), axe = V(...VISE).sub(eye).normalize(), droite = V(1, 0, 0), haut = V(0, 0, 0).crossVectors(droite, axe), H = Math.tan(Math.PI * 21 / 180);
   const surTable = (x, y) => { const d = axe.clone().addScaledVector(droite, (x - 0.5) * 2 * H * 16 / 9).addScaledVector(haut, (0.5 - y) * 2 * H); return eye.clone().addScaledVector(d, (TABLE - eye.y) / d.y); };
@@ -51,13 +52,13 @@ function build(renderer) {
   pose('dessin1', 0.165, 0.38, 0.8, 0.35, [2.6, 1.9]); pose('dessin2', 0.85, 0.33, 0.85, -0.3, [2.6, 1.9]); pose('eponge', 0.36, 0.985, 0.8, 0.25, [1.5, 1]); pose('gomme', 0.62, 0.985, 0.75, -0.15, [1.2, 0.7]); pose('pot_vert', 0.53, -0.05, 1.1, 0, [2.3, 2.3]); pose('tube2', 0.46, 0.21, 0.75, 0.15, [1.9, 0.9]);
   while (ombres.length < OMBRES) ombres.push([0, 0, 0, 1, 0]);
   const uC = { value: new THREE.Vector2(11.6, 8.6) }; // demi-taille du châssis, pour son ombre
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(260, 200).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ fog: false, uniforms: { c: uC, r: { value: ombres.map(([x, z, a, b]) => new THREE.Vector4(x, z, a, b)) }, o: { value: ombres.map((q) => q[4]) }, b1: { value: C('#d99a62') }, b2: { value: C('#c98650') }, joint: { value: C('#96592f') }, ombre: { value: C('#7a4a4a') } },
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(260, 200).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ fog: false, uniforms: { c: uC, tB: { value: image('bois') }, r: { value: ombres.map(([x, z, a, b]) => new THREE.Vector4(x, z, a, b)) }, o: { value: ombres.map((q) => q[4]) }, b1: { value: C('#d99a62') }, b2: { value: C('#c98650') }, joint: { value: C('#96592f') }, ombre: { value: C('#7a4a4a') } },
     vertexShader: 'varying vec2 p; void main(){ vec4 w = modelMatrix * vec4(position, 1.); p = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float o[${OMBRES}]; uniform vec4 r[${OMBRES}]; uniform vec3 b1, b2, joint, ombre; uniform vec2 c; varying vec2 p;
+    fragmentShader: `uniform float o[${OMBRES}]; uniform vec4 r[${OMBRES}]; uniform vec3 b1, b2, joint, ombre; uniform vec2 c; uniform sampler2D tB; varying vec2 p;
       float boite(vec2 q, vec2 b){ vec2 d = abs(q) - b; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }
       void main(){
         float k = floor(p.y / 4.6 + .35), f = fract(p.y / 4.6 + .35), n = fract(sin(k * 12.99) * 437.5), x = p.x + n * 40.;
-        float veine = sin(p.y * 3.2 + sin(x * .22 + n * 6.) * 2.2 + sin(x * .07) * 3.); vec3 q = mix(b1, b2, n * .7 + .18 * veine + .15);
+        vec3 b = texture2D(tB, vec2(p.y / 9. + n * 7.3, x / 26.)).rgb; vec3 q = mix(b1, b2, n * .8 + .1) * (.62 + .78 * b.b) * (1. + (b.r - b.g) * .35);
         q = mix(joint, q, smoothstep(0., .022, min(f, 1. - f))); float bout = abs(fract(x / 34.) - .5) * 34.; q = mix(joint, q, smoothstep(0., .1, bout)); q *= 1. + .05 * smoothstep(.022, .06, f) * smoothstep(.12, .06, f);
         vec2 s = vec2(p.x + p.y * .45, p.y); vec2 v = abs(fract(vec2(s.x / 13., s.y / 11.) + vec2(.12, .35)) - .5); float soleil = smoothstep(.45, .41, v.x) * smoothstep(.45, .41, v.y) * smoothstep(34., 24., abs(s.x + 2.)) * smoothstep(-40., -30., s.y); q *= mix(vec3(.93, .9, .95), vec3(1.13, 1.09, 1.), soleil);
         float a = smoothstep(1.7, -.5, boite(p + vec2(.55, .1), c));

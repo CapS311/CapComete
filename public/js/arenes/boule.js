@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { BOULE as B, HAUTEUR, OBSTACLES, front, largeur, rayon } from '/shared/boule.js';
 import { loadPack, packMaterials, packMeshes, uN } from '../brume/paquet.js';
+import { simple } from '../brume/matieres.js';
 import { pastille } from './bousculade.js';
 import { sfx } from '../audio.js';
 
@@ -22,14 +23,14 @@ function build(renderer) {
   const loin = (n, x, z, s, ry = 0, y = 0) => { const g = model(n, false, false); g.position.set(x, y, z); g.scale.setScalar(s); g.rotation.y = ry; pente.add(g); return g; };
   loin('temple', 0, -86, 1.05); loin('pyramide', -74, -128, 1.5, 0.2); loin('pyramide', 92, -150, 1.9, 0.5); loin('pyramide', 50, -118, 0.9, 0.1);
   loin('falaise', -56, -74, 1.5, 0.4, -1); loin('falaise', 60, -70, 1.4, -0.5, -1); loin('falaise', -112, -100, 2.3, 1, -2); loin('falaise', 122, -96, 2.2, -0.9, -2);
-  const sable = new THREE.Mesh(new THREE.PlaneGeometry(900, 700).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: '#e39a58', roughness: 1 })); sable.position.set(0, -1.1, -150); pente.add(sable);
+  const sable = new THREE.Mesh(new THREE.PlaneGeometry(900, 700).rotateX(-PI / 2), simple(renderer, 'sable', { color: '#dc9648' }, { monde: true, taille: 9 })); sable.position.set(0, -1.1, -150); pente.add(sable);
   // Tronçons de rampe, réutilisés sans fin.
   const troncons = Array.from({ length: N }, () => {
     const g = new THREE.Group(), piste = model('piste'); g.add(piste); const bords = [1, -1].map((s) => { const b = model('bord'); b.scale.x = s; b.position.y = 0.06; g.add(b); return b; });
     const cotes = [1, -1].map((s) => COTES.map((n) => { const m = model(`cote_${n}`, true); m.scale.x = s; m.visible = false; g.add(m); return m; })); pente.add(g); return { g, bords, cotes, i: null };
   });
   const roue = new THREE.Group(); roue.add(model('boule', true)); pente.add(roue);
-  const eclat = pack.find((p) => p.name === 'eclat').geo, eclats = new THREE.InstancedMesh(eclat, M.uni, 170); eclats.frustumCulled = false; eclats.castShadow = true; eclats.receiveShadow = true; pente.add(eclats);
+  const eclat = pack.find((p) => p.name === 'eclat'), eclats = new THREE.InstancedMesh(eclat.geo, M[eclat.mat], 170); eclats.frustumCulled = false; eclats.castShadow = true; eclats.receiveShadow = true; pente.add(eclats);
   const bulle = new THREE.IcosahedronGeometry(1, 2), fumee = new THREE.InstancedMesh(bulle, new THREE.MeshStandardMaterial({ roughness: 1 }), 320), feu = new THREE.InstancedMesh(bulle, new THREE.MeshBasicMaterial({ fog: false }), 320);
   for (const m of [fumee, feu]) { m.frustumCulled = false; m.count = 0; m.setColorAt(0, new THREE.Color()); pente.add(m); }
   root.traverse((o) => { o.userData.partage = true; }); // jamais détruit entre deux manches

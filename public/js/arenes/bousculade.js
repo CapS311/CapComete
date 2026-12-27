@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { BOUSCULADE as B } from '/shared/arenes.js';
-import { loadPack, packMaterials, packMeshes, bake, uN } from '../brume/paquet.js';
+import { loadPack, packMaterials, packMeshes, bake, uN, neuve } from '../brume/paquet.js';
 import { sfx } from '../audio.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -10,7 +10,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ESTRADE = [-13.6, -6, -33], PONTON = [ESTRADE[1], ESTRADE[2] + 0.2];
 let pack = null, decor = null;
 // Le reflet du ciel ternit le rouge : on le coupe en même temps que la couleur d'origine.
-const rougir = (m, k) => { m.color.setScalar(1 - k); m.emissiveIntensity = k * 1.25; m.roughness = 0.42 + k * 0.5; };
+const rougir = (r, k) => { for (const m of r.mats.values()) { m.color.setScalar(1 - k); m.emissiveIntensity = k * 1.25; } };
 export const loadBousculade = async () => { pack ??= await loadPack('bousculade'); };
 export const bousculadeReady = () => !!pack;
 
@@ -18,14 +18,16 @@ export const bousculadeReady = () => !!pack;
 function build(renderer) {
   const root = new THREE.Group(), M = packMaterials(renderer), uT = { value: 0 }, uPx = { value: 1 }, find = (n) => pack.find((p) => p.name === n);
   root.add(packMeshes(pack.filter((p) => ['decor', 'socle'].includes(p.name)), M));
-  const estrade = root.children[0].children.find((m) => m.name === 'decor'); estrade.position.set(ESTRADE[0], ESTRADE[1] + 1.5, ESTRADE[2] + 14.7); estrade.updateMatrix(); estrade.castShadow = false;
+  const estrades = root.children[0].children.filter((m) => m.name === 'decor'); for (const m of estrades) { m.position.set(ESTRADE[0], ESTRADE[1] + 1.5, ESTRADE[2] + 14.7); m.updateMatrix(); m.castShadow = false; }
   // Une seule planète, toute petite, pour mesurer la distance.
-  const pl = find('planete'), planet = new THREE.Mesh(pl.geo, bake(new THREE.MeshStandardMaterial({ roughness: 0.6, fog: false, color: '#ffffff' }))); planet.position.set(74, -46, -136); planet.scale.setScalar(3); planet.rotation.set(0.5, 0, 0.5); root.add(planet);
+  const pl = find('planete'), planet = new THREE.Mesh(pl.geo, neuve(renderer, pl.mat, { fog: false, envMapIntensity: 0 })); planet.position.set(74, -46, -136); planet.scale.setScalar(3); planet.rotation.set(0.5, 0, 0.5); root.add(planet);
   // Chaque anneau a sa matière, pour rougir tout seul.
-  const rings = B.N.map((_, k) => ({ mat: bake(new THREE.MeshStandardMaterial({ roughness: 0.42, emissive: '#ff2a1c', emissiveIntensity: 0 })), parts: [] }));
+  const rings = B.N.map((_, k) => ({ mats: new Map(), parts: [] })), blocs = new Map();
   for (const p of pack) {
     const m = /^s(\d)_(\d+)$/.exec(p.name); if (!m) continue;
-    const mesh = new THREE.Mesh(p.geo, rings[m[1]].mat); mesh.castShadow = mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; p.geo.computeBoundingBox();
+    const R = rings[m[1]]; if (!R.mats.has(p.mat)) R.mats.set(p.mat, neuve(renderer, p.mat, { emissive: '#ff2a1c', emissiveIntensity: 0 }));
+    const piece = new THREE.Mesh(p.geo, R.mats.get(p.mat)); piece.castShadow = piece.receiveShadow = true; piece.matrixAutoUpdate = false; if (blocs.has(p.name)) { blocs.get(p.name).add(piece); continue; } // un segment : plusieurs matières, un seul mouvement
+    const mesh = new THREE.Group(); mesh.add(piece); blocs.set(p.name, mesh); mesh.matrixAutoUpdate = false; p.geo.computeBoundingBox();
     const c = p.geo.boundingBox.getCenter(V(0, 0, 0)), a = Math.atan2(c.x, c.z); c.y = -0.4; root.add(mesh);
     rings[m[1]].parts.push({ mesh, c, back: new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z), axis: V(Math.cos(a), 0, -Math.sin(a)), seed: (m[2] * 0.618) % 1, y: 0, v: 0, tilt: 0 });
   }
@@ -92,7 +94,7 @@ export function buildBousculade(renderer) {
   const arena = {
     id: 'bousculade', root, modele: true, vide: true, mood: { sky: '#d5d2ff', ground: '#2a1f78', hemi: 1.7, sunI: 3.4, env: 0.22, fog: '#03030d', near: 52, far: 120 }, mist: new THREE.Group(), cam: [0, 13.9, 20.9],
     // Remise à neuf avant chaque manche.
-    reset() { k = null; seats = 0; shown.clear(); for (const w of waves.splice(0)) { root.remove(w.m); w.m.material.dispose(); } for (const r of rings) { rougir(r.mat, 0); for (const p of r.parts) { Object.assign(p, { y: 0, v: 0, tilt: 0 }); p.mesh.visible = true; place(p, 0, 0); } } },
+    reset() { k = null; seats = 0; shown.clear(); for (const w of waves.splice(0)) { root.remove(w.m); w.m.material.dispose(); } for (const r of rings) { rougir(r, 0); for (const p of r.parts) { Object.assign(p, { y: 0, v: 0, tilt: 0 }); p.mesh.visible = true; place(p, 0, 0); } } },
     // Place d'un joueur éliminé : debout sur la petite plateforme, pour regarder la fin.
     seat(p) { p.seat ??= seats++; const i = p.seat; return V(ESTRADE[0] + (i % 2 ? -1 : 1) * (0.65 + Math.floor(i / 2) * 1.3), PONTON[0], PONTON[1]); },
     splash,
@@ -111,11 +113,11 @@ export function buildBousculade(renderer) {
       time += dt; uT.value = time; uN.value = 0; uPx.value = world.stage?.ratio || 1;
       planet.rotation.y += dt * 0.03;
       if (k === null) { k = x.k; rings.forEach((r, i) => { if (i >= k) for (const p of r.parts) p.mesh.visible = false; }); }
-      while (k > x.k) { k--; for (const p of rings[k].parts) { p.v = -0.5; p.wait = p.seed * 0.16; } rougir(rings[k].mat, 0.9); }
+      while (k > x.k) { k--; for (const p of rings[k].parts) { p.v = -0.5; p.wait = p.seed * 0.16; } rougir(rings[k], 0.9); }
       rings.forEach((r, i) => {
         if (i < x.k) { // en place, ou sur le point de tomber
           const alert = i === x.k - 1 ? x.w : 0, blink = alert ? 0.5 + 0.5 * Math.sin(time * (9 + alert * 16)) : 0, mix = alert ? 0.74 + blink * 0.24 : 0;
-          rougir(r.mat, mix);
+          rougir(r, mix);
           for (const p of r.parts) alert ? place(p, -0.05 * blink * alert, 0, Math.sin(time * 47 + p.seed * 40) * 0.045 * alert, Math.cos(time * 41 + p.seed * 60) * 0.045 * alert) : p.dirty !== false && place(p, 0, 0), p.dirty = !!alert;
         } else for (const p of r.parts) if (p.mesh.visible) { // chute dans le vide : la part s'éloigne, tourne et disparaît
           if ((p.wait -= dt) > 0) continue;

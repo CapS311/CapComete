@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { COLORS, ZONE_COLORS } from '/shared/content.js';
 import { COULEUR as K } from '/shared/arenes.js';
-import { loadPack, packMaterials, packMeshes, bake, uN } from '../brume/paquet.js';
+import { loadPack, packMaterials, packMeshes, uN, neuve } from '../brume/paquet.js';
+import { EAU } from '../brume/matieres.js';
 import { canvasTexture } from '../geo.js';
 import { sfx } from '../audio.js';
 import { etoile } from './pluie.js';
@@ -18,7 +19,7 @@ function build(renderer) {
   const model = (n, ombre = false) => { const g = packMeshes(pack.filter((p) => p.name === n), M); g.traverse((o) => { o.castShadow = ombre && o.castShadow; o.receiveShadow = ombre && o.receiveShadow; }); return g; };
   const geo = (n) => pack.find((p) => p.name === n).geo, copies = (g, m, n, ombre = true) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; i.castShadow = i.receiveShadow = ombre; i.setColorAt(0, BLANC); root.add(i); return i; };
   // La grille : gelée brillante, pieds en sucre d'orge.
-  const gelee = copies(geo('gelee'), bake(new THREE.MeshPhysicalMaterial({ roughness: 0.16, clearcoat: 0.8, clearcoatRoughness: 0.12 })), MAX), pieds = copies(geo('pied'), bake(new THREE.MeshStandardMaterial({ roughness: 0.4 })), MAX);
+  const gelee = copies(geo('gelee'), neuve(renderer, 'r-glacage', { roughness: 0.2, envMapIntensity: 0.28 }), MAX), pieds = copies(geo('pied'), M[pack.find((p) => p.name === 'pied').mat], MAX);
   // Monsieur Guimauve et son panneau à deux faces : la couleur change de face pendant qu'il le retourne.
   const guimauve = new THREE.Group(), corps = model('guimauve'), porte = new THREE.Group(), bras = model('bras'), panneau = model('panneau'); porte.add(bras, panneau); panneau.position.set(0, 0, 3.35); guimauve.add(corps, porte); root.add(guimauve);
   const cadre = new THREE.Shape(), w = 2.46, h = 1.36, r = 0.32; cadre.moveTo(-w + r, -h); cadre.lineTo(w - r, -h); cadre.quadraticCurveTo(w, -h, w, -h + r); cadre.lineTo(w, h - r); cadre.quadraticCurveTo(w, h, w - r, h); cadre.lineTo(-w + r, h); cadre.quadraticCurveTo(-w, h, -w, h - r); cadre.lineTo(-w, -h + r); cadre.quadraticCurveTo(-w, -h, -w + r, -h);
@@ -40,12 +41,12 @@ function build(renderer) {
   // Rivière de chocolat : lisse et brillante, avec des veines de lait et une crème claire le long des rives.
   const choco = new THREE.Mesh(new THREE.PlaneGeometry(500, 400).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ fog: false, uniforms: { t: uT, r: { value: rives.map(([x, z, a, b]) => new THREE.Vector4(x, z, a, b)) }, o: { value: rives.map((q) => q[4]) }, noir: { value: C('#9a5528') }, lait: { value: C('#cf8a4e') }, creme: { value: C('#fff0d6') } },
     vertexShader: 'varying vec2 p; void main(){ vec4 w = modelMatrix * vec4(position, 1.); p = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float t, o[11]; uniform vec4 r[11]; uniform vec3 noir, lait, creme; varying vec2 p;
+    fragmentShader: `${EAU} uniform float t, o[11]; uniform vec4 r[11]; uniform vec3 noir, lait, creme; varying vec2 p;
       float onde(vec2 q){ q += vec2(sin(q.y * .55 + t * .22), cos(q.x * .5 - t * .18)) * 1.1; q += vec2(sin(q.y * 1.1 - t * .16), cos(q.x * .95 + t * .2)) * .6; return sin(q.x * .75 + q.y * .5); }
       void main(){
         float d = 60.; for (int i = 0; i < 11; i++) if (r[i].z > 0.) { vec2 e = p - r[i].xy; float c = cos(o[i]), s = sin(o[i]); e = vec2(e.x * c - e.y * s, e.x * s + e.y * c); float k = length(e / r[i].zw); d = min(d, (k - 1.) * min(r[i].z, r[i].w)); }
         float v = onde(p * .62), a = onde(p * .62 + vec2(.05, 0.)) - v, b = onde(p * .62 + vec2(0., .05)) - v; vec3 c = mix(noir, lait, smoothstep(-.9, 1., v) * .75);
-        c = mix(c, lait * 1.35, smoothstep(.1, 0., abs(v - .35)) * .5); vec3 n = normalize(vec3(-a * 5., 1., -b * 5.)); c += vec3(1., .8, .6) * (pow(max(dot(n, normalize(vec3(.25, 1., -.35))), 0.), 60.) * .3);
+        c = eau(c * 1.12, vec3(p.x, 0., p.y) * .6, t * .5, .28, vec3(.25, 1., -.7), vec3(1., .82, .72), vec3(1., .72, .5)); vec3 n = normalize(vec3(-a * 5., 1., -b * 5.)); c += vec3(1., .8, .6) * (pow(max(dot(n, normalize(vec3(.25, 1., -.35))), 0.), 60.) * .3);
         float w = d + sin(p.x * .7 + t * .5) * .16 + sin(p.y * .8 - t * .4) * .16; c = mix(c, creme, smoothstep(.95, .7, w)); c = mix(c, creme * .82, smoothstep(.09, 0., abs(w - 1.7)) * .6);
         gl_FragColor = vec4(c, 1.); }` })); choco.position.y = MER; choco.frustumCulled = false; root.add(choco); const anse = choco.material.uniforms.r.value[rives.findIndex((q) => q[0] === -15.2)]; // rive de Monsieur Guimauve, déplacée avec la taille de la grille
   // Fumée rose des cheminées.

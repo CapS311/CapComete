@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { VOLEE as K } from '/shared/volee.js';
-import { packMaterials, packMeshes, bake } from '../../brume/paquet.js';
+import { packMaterials, packMeshes, neuve } from '../../brume/paquet.js';
+import { simple as matiere } from '../../brume/matieres.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (c) => new THREE.Color(c), TAU = Math.PI * 2, borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, hasard = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 export const RAYON = 0.42; // du ballon
@@ -38,12 +39,12 @@ export function stade(pack, ciel, renderer) {
   const flot = [['ile_moulin', -52, -3, -84, 1.1, 0.5], ['ile_cascade', 45, -5, -66, 1.25, -0.5], ['ile_arbre', 33, 3, -98, 1.7, 1], ['ile_mini', -33, 13, -108, 2, 0.2], ['ballon_rouge', -44, 20, -90, 3, 0], ['ballon_bleu', 37, 21, -84, 3.2, 0.4], ['ballon_rouge', 60, 12, -110, 3, 1]].map(([n, x, y, z, s, a], i) => ({ g: loin(pose(n, x, y, z, s, a, ciel)), y, k: i * 1.7 }));
   const ailes = loin(model('ailes', ciel)); ailes.position.set(-2.6 + Math.sin(0.25) * 2.89, 0.05 + 6.5 * 1.05, -2.2 + Math.cos(0.25) * 2.89); ailes.rotation.y = 0.25; ailes.scale.setScalar(1.05); flot[0].g.add(ailes);
   const dirigeable = loin(pose('dirigeable', LIEUX.dirigeable.x, LIEUX.dirigeable.y, LIEUX.dirigeable.z, 1.1, -0.25, ciel)); let cogne = 9;
-  const inst = (g, m, n, o = {}) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; i.count = 0; i.setColorAt(0, C('#fff')); Object.assign(i, o); root.add(i); return i; }, pate = (o = {}) => bake(new THREE.MeshStandardMaterial({ roughness: 0.46, ...o })), simple = (o) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, ...o });
-  const nues = Array.from({ length: 26 }, (_, i) => ({ x: hasard(i) * 260 - 130, y: i < 14 ? -34 - hasard(i + 40) * 16 : 16 + hasard(i + 40) * 34, z: i < 14 ? -10 - hasard(i + 80) * 130 : -120 - hasard(i + 80) * 40, s: 5 + hasard(i + 120) * 7, v: 0.4 + hasard(i + 160) * 0.6 })), nuages = inst(de(ciel, 'nuage0'), pate({ roughness: 0.95, emissive: '#f0f5ff', emissiveIntensity: 0.26 }), 26);
+  const inst = (g, m, n, o = {}) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; i.count = 0; i.setColorAt(0, C('#fff')); Object.assign(i, o); root.add(i); return i; }, mat = (P, n, o = {}) => neuve(renderer, P.find((p) => p.name === n).mat, o), simple = (o) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, ...o });
+  const nues = Array.from({ length: 26 }, (_, i) => ({ x: hasard(i) * 260 - 130, y: i < 14 ? -34 - hasard(i + 40) * 16 : 16 + hasard(i + 40) * 34, z: i < 14 ? -10 - hasard(i + 80) * 130 : -120 - hasard(i + 80) * 40, s: 5 + hasard(i + 120) * 7, v: 0.4 + hasard(i + 160) * 0.6 })), nuages = inst(de(ciel, 'nuage0'), mat(ciel, 'nuage0', { emissive: '#f0f5ff', emissiveIntensity: 0.1 }), 26);
 
   // ---------- Le public ----------
   const tons = [...COLORS, '#ffb35c', '#8fe0c8', '#ff9fc4', '#fff1d6'].map(C), sieges = []; for (const [x, z, a] of TRIBUNES) for (let r = 0; r < 4; r++) for (let i = 0; i < 8; i++) { const lx = (i - 3.5) * 1.4 + (r % 2 - 0.5) * 0.3, lz = -1.3 * r, k = sieges.length; sieges.push({ x: x + lx * Math.cos(a) + lz * Math.sin(a), y: 0.8 * (r + 1) + 0.12, z: z - lx * Math.sin(a) + lz * Math.cos(a), a, k, lx: x + lx, s: 0.95 + hasard(k) * 0.3, peur: 9 }); }
-  const gens = inst(de(pack, 'gens'), pate(), GENS), yeux = inst(de(pack, 'yeux'), pate({ roughness: 0.3 }), GENS); sieges.forEach((s, i) => { gens.setColorAt(i, tons[Math.floor(hasard(i + 9) * tons.length)]); yeux.setColorAt(i, C('#fff')); }); gens.count = yeux.count = GENS;
+  const gens = inst(de(pack, 'gens'), mat(pack, 'gens'), GENS), yeux = inst(de(pack, 'yeux'), mat(pack, 'yeux'), GENS); sieges.forEach((s, i) => { gens.setColorAt(i, tons[Math.floor(hasard(i + 9) * tons.length)]); yeux.setColorAt(i, C('#fff')); }); gens.count = yeux.count = GENS;
 
   // ---------- Le pélican et la pieuvre ----------
   const pelican = new THREE.Group(), pc = model('pelican'), tete = new THREE.Group(), poche = model('pelican.poche'), ap = [1, -1].map((s) => { const g = new THREE.Group(), a = model('pelican.aile'); g.position.set(s * 1.02, 2.45, 0.05); a.scale.x = s; g.add(a); pc.add(g); return g; }); tete.position.set(0, 3.95, 0.85); tete.add(model('pelican.tete'), poche); pc.add(tete); pelican.add(pc); root.add(pelican);
@@ -57,7 +58,7 @@ export function stade(pack, ciel, renderer) {
   const toit = new THREE.Mesh(new THREE.PlaneGeometry(K.BUT_L * 2, 1.4).rotateX(-Math.PI / 2), toileM(36, 3.5)); toit.position.set(0, K.BUT_H, K.BUT_Z - 0.7); root.add(toit); const chocs = [];
 
   // ---------- Ballons, ombres, traînées, confettis, frites ----------
-  const boule = new THREE.SphereGeometry(1, 28, 20), balles = inst(boule, new THREE.MeshStandardMaterial({ roughness: 0.4 }), 40, { castShadow: true }), pentas = inst(pastilles(), new THREE.MeshStandardMaterial({ roughness: 0.4 }), 40), ombres = inst(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), simple({ opacity: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }), 40), bulles = inst(boule, new THREE.MeshStandardMaterial({ roughness: 0.5, transparent: true, opacity: 0.95 }), 500), grains = inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 420);
+  const boule = new THREE.SphereGeometry(1, 28, 20), balles = inst(boule, matiere(renderer, 'caoutchouc'), 40, { castShadow: true }), pentas = inst(pastilles(), matiere(renderer, 'caoutchouc'), 40), ombres = inst(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), simple({ opacity: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }), 40), bulles = inst(boule, new THREE.MeshStandardMaterial({ roughness: 0.5, transparent: true, opacity: 0.95 }), 500), grains = inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 420);
   const reperes = Array.from({ length: 2 }, () => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48), simple({ depthTest: false })), b = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.53, 40), simple({ color: '#ffffff', opacity: 0.85, depthTest: false })); g.add(a, b); a.renderOrder = b.renderOrder = 6; g.visible = false; root.add(g); return { g, a, b }; });
   const coupe = model('coupe'); coupe.visible = false; root.add(coupe);
   root.traverse((o) => { o.userData.partage = true; });

@@ -40,7 +40,7 @@ export function buildCourse(renderer) {
     if (!s.dedans) { s.dedans = true; jette(mur - 0.2, 2.1, z, 34, CREME, { force: 1.3, taille: 0.3, haut: 5, vx: -3 }); son('creme'); if (mien(s.pid)) monde.shake = Math.max(monde.shake, 0.35); const t = D.taches[x.a.indexOf(s.pid)]; if (t) { t.visible = true; t.position.set(mur + 0.16, 2, z); t.rotation.y = Math.asin(z / 8.3); t.userData.t = 0; } }
     return null;
   };
-  const chapeau = (p) => { if (chapeaux.has(p.pid) || !p.h.membres?.head) return; const m = new THREE.Mesh(D.geo('creme'), D.M.uni); m.position.set(0, p.h.casque ? 0.44 : 0.36, 0); m.scale.setScalar(1.08); m.userData.partage = true; m.castShadow = true; p.h.membres.head.add(m); chapeaux.set(p.pid, m); };
+  const chapeau = (p) => { if (chapeaux.has(p.pid) || !p.h.membres?.head) return; const m = new THREE.Mesh(D.geo('creme'), D.matiere('creme')); m.position.set(0, p.h.casque ? 0.44 : 0.36, 0); m.scale.setScalar(1.08); m.userData.partage = true; m.castShadow = true; p.h.membres.head.add(m); chapeaux.set(p.pid, m); };
   const vide = () => { for (const a of anneaux.values()) { root.remove(a); a.material.dispose(); } anneaux.clear(); for (const m of chapeaux.values()) m.removeFromParent(); chapeaux.clear(); for (const t of [...D.taches, ...D.tartines]) t.visible = false; vus.clear(); bouts.length = 0; };
 
   // ---------- Caméra ----------

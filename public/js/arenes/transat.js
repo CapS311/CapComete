@@ -24,7 +24,7 @@ const GESTES = {
   evente: (m, T, i, g) => { raz(m); const w = Math.sin(T * 9 + i); m.body.rotation.set(0.1, 0, w * 0.04); m.aL.rotation.set(-1.5 + w * 0.35, 0, 0.1); m.aR.rotation.set(-1.5 + w * 0.35, 0, -0.1); m.head.rotation.y = -g * 0.3; },
 };
 let pack = null, plage = null, decor = null;
-export const loadTransat = async () => { if (!pack) [pack, plage] = await Promise.all([loadPack('transat'), loadPack('vent')]); };
+export const loadTransat = async () => { if (!pack) [pack, plage] = await Promise.all([loadPack('transat'), loadPack('transat-plage')]); };
 export const transatReady = () => !!pack;
 
 export function buildTransat(renderer) {

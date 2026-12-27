@@ -1,0 +1,3 @@
+# Îles du ciel : dalles de pierre peinte, vraie roche, herbe et feuillage, nuages vaporeux.
+MODELES = {'dalle': 'pierre', 'eclat*': 'pierre', 'nuage0': 'nuage', 'nuage1': 'nuage', 'estrade': ('bois', {'#ffffff': 'nuage'}), 'ile_*': ('nature', {'#ecc88a': 'terre', '#fff0dc': 'peint', '#ffe9cc': 'crepi', '#4fc4f2': 'email'}),
+    'nuage_*': ('nuage', {'#ff6f61': 'tissu'}), 'ailes': ('tissu', {'#8a4f38': 'bois'}), 'ballon_*': ('tissu', {'#ca8b56': 'paille', '#aa6a3d': 'bois', '#a6673b': 'bois', '#4a4580': 'laque'}), 'dirigeable': ('tissu', {'#ff8f7a': 'laque', '#fff0dc': 'laque', '#da9c5f': 'bois'})}

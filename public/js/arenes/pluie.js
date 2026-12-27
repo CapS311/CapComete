@@ -1,7 +1,8 @@
 // Arène d'Averse de pièces : place ronde en haut d'une île, au milieu d'un lagon au trésor (blender/pluie.py). Pièces, sacs et bombes tombent du ciel.
 import * as THREE from 'three';
 import { AVERSE as A } from '/shared/arenes.js';
-import { loadPack, packMaterials, packMeshes, bake, uN } from '../brume/paquet.js';
+import { loadPack, packMaterials, packMeshes, bake, uN, neuve } from '../brume/paquet.js';
+import { EAU } from '../brume/matieres.js';
 import { sfx } from '../audio.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (c) => new THREE.Color(c), MER = -9, MAX = 140, BOMBES = 24;
@@ -13,7 +14,7 @@ export function etoile() { const s = new THREE.Shape(); for (let i = 0; i < 10; 
 
 // Construit une seule fois, puis réutilisé d'une manche à l'autre.
 function build(renderer) {
-  const root = new THREE.Group(), M = packMaterials(renderer), geo = (n) => pack.find((p) => p.name === n && p.mat === 'uni').geo, mat = (o = {}) => bake(new THREE.MeshStandardMaterial({ roughness: 0.42, ...o }));
+  const root = new THREE.Group(), M = packMaterials(renderer), geo = (n) => pack.find((p) => p.name === n).geo, mat = (n, o = {}) => neuve(renderer, pack.find((p) => p.name === n).mat, o);
   const copies = (g, m, n, ombre = false) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; i.castShadow = ombre; i.count = 0; root.add(i); return i; };
   const model = (n, ombre = false) => { const g = packMeshes(pack.filter((p) => p.name === n), M); g.traverse((o) => { o.castShadow = ombre && o.castShadow; o.receiveShadow = ombre; }); return g; };
   const ile = new THREE.Group(); const palmes = model('ilot_palmiers', true); palmes.traverse((o) => { o.receiveShadow = false; }); ile.add(model('place', true), model('ilot', true), palmes); root.add(ile);
@@ -32,16 +33,14 @@ function build(renderer) {
   // L'eau : turquoise clair près des rives, bleu franc au large, petites vagues rondes et écume.
   const eau = new THREE.Mesh(new THREE.PlaneGeometry(700, 500).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ fog: false, uniforms: { t: { value: 0 }, r: { value: rives.map((q) => V(...q)) }, fond: { value: C('#0f7fd6') }, clair: { value: C('#2fd0dc') }, sable: { value: C('#9df0dc') }, loin: { value: C('#7fd0ff') } },
     vertexShader: 'varying vec2 p; void main(){ vec4 w = modelMatrix * vec4(position, 1.); p = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float t; uniform vec3 r[14], fond, clair, sable, loin; varying vec2 p;
+    fragmentShader: `${EAU} uniform float t; uniform vec3 r[14], fond, clair, sable, loin; varying vec2 p;
       vec2 h(vec2 q){ return fract(sin(vec2(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3)))) * 43758.5453); }
-      float cell(vec2 q){ vec2 i = floor(q), f = fract(q); float a = 8., b = 8.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), o = h(i + g); o = .5 + .38 * sin(t * .55 + 6.283 * o); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; }
       void main(){
         float d = 60.; for (int i = 0; i < 14; i++) if (r[i].z > 0.) { vec2 e = p - r[i].xy; float a = atan(e.y, e.x); d = min(d, length(e) - r[i].z * (1. + .04 * sin(a * 5. + float(i)))); }
         float v = d + sin(p.x * .35 + t * .5) * .3 + sin(p.y * .45 - t * .4) * .3;
         vec3 c = mix(sable, clair, smoothstep(.2, 4.5, v)); c = mix(c, fond, smoothstep(3.5, 17., v));
-        float m = 1. - smoothstep(.0, .16, cell(p * .3 + vec2(t * .03, 0.) + .45 * vec2(sin(p.y * .5 + t * .4) + sin(p.y * 1.1), sin(p.x * .55 - t * .35) + sin(p.x * .9)) * .6)); c += m * mix(.2, .08, smoothstep(2., 20., v)) * smoothstep(120., 45., length(p - vec2(0., 21.)));
         float o = fract(v * .34 - t * .16); c = mix(c, vec3(1.), smoothstep(.12, 0., abs(o - .5)) * smoothstep(4.6, .8, v) * .55); c = mix(c, vec3(1.12), smoothstep(.75, .35, v) * .9);
-        gl_FragColor = vec4(mix(c, loin, smoothstep(80., 190., -p.y)), 1.); }` })); eau.position.y = MER; eau.frustumCulled = false; root.add(eau);
+        gl_FragColor = vec4(mix(eau(c, vec3(p.x, -9., p.y), t, .55, vec3(15., 30., 17.), vec3(.62, .86, 1.), vec3(.2, .55, .95)), loin, smoothstep(80., 190., -p.y)), 1.); }` })); eau.position.y = MER; eau.frustumCulled = false; root.add(eau);
   // La cascade.
   const wg = new THREE.PlaneGeometry(1, 1, 8, 30), wp = wg.attributes.position;
   for (let i = 0; i < wp.count; i++) { const u = wp.getX(i), t = 0.5 - wp.getY(i), a = Math.min(1, t / 0.16), b = Math.max(0, t - 0.16) / 0.84; wp.setXYZ(i, u * (2.1 + b * 0.9), 8.15 - (a < 1 ? (1 - Math.cos(a * 1.4)) * 0.6 : 0.5 + b * 7.6), -1.3 + Math.sin(a * 1.4) * 1.1 + b * 1.7 + (0.25 - u * u) * 0.5); }
@@ -50,12 +49,12 @@ function build(renderer) {
       vec3 c = mix(vec3(.10, .56, .90), vec3(.92, .98, 1.), clamp(k + smoothstep(.36, .5, abs(u.x - .5)) * .6, 0., 1.)); gl_FragColor = vec4(c, smoothstep(.5, .44, abs(u.x - .5)) * .95); }` })); chute.add(cascade);
   const mousse = Array.from({ length: 7 }, (_, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 })); m.userData.x = (i - 3) * 0.5; chute.add(m); return m; });
   // Quelques petits nuages bas, au loin, et des mouettes.
-  const nuages = [[0.03, 0.02, 5, 0.5], [0.985, 0.03, 5, 0.4]].map(([x, y, s, v], i) => ({ p: surMer(x, y, 3), s, v, i })), brume = copies(geo('nuage'), mat({ roughness: 0.95, emissive: '#f0f5ff', emissiveIntensity: 0.24 }), nuages.length); brume.count = nuages.length;
+  const nuages = [[0.03, 0.02, 5, 0.5], [0.985, 0.03, 5, 0.4]].map(([x, y, s, v], i) => ({ p: surMer(x, y, 3), s, v, i })), brume = copies(geo('nuage'), mat('nuage', { emissive: '#f0f5ff', emissiveIntensity: 0.1 }), nuages.length); brume.count = nuages.length;
   const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.2, 0, 0, 0.24, 0.62, 0.17, -0.12, 0.62, 0.17, 0.16, 1.35, 0.02, 0.12], 3)); wing.setIndex([0, 1, 3, 0, 3, 2, 2, 3, 4]);
   const birds = [[0.2, 0.2, 4], [0.68, 0.27, 3], [0.1, 0.72, 3]].flatMap(([x, y, n], g) => Array.from({ length: n }, (_, i) => ({ c: surMer(x, y, 6), g, i, a: i * 1.7 + g })));
   const wings = new THREE.InstancedMesh(wing, new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide }), birds.length * 2), body = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 10, 8).scale(0.8, 0.75, 2.3), new THREE.MeshBasicMaterial({ color: '#eef4ff' }), birds.length); wings.frustumCulled = body.frustumCulled = false; root.add(wings, body);
   // Objets qui tombent.
-  const or = mat({ roughness: 0.28, emissive: '#ff9d1c', emissiveIntensity: 0.32 }), pieces = copies(geo('piece'), or, MAX), sacs = copies(geo('sac'), mat({ emissive: '#ff9d1c', emissiveIntensity: 0.12 }), 20), bombes = copies(geo('bombe'), mat({ roughness: 0.3 }), BOMBES); // sans ombre du soleil : elle tomberait à côté du point de chute
+  const or = mat('piece', { emissive: '#ff9d1c', emissiveIntensity: 0.25 }), pieces = copies(geo('piece'), or, MAX), sacs = copies(geo('sac'), mat('sac', { emissive: '#ff9d1c', emissiveIntensity: 0.06 }), 20), bombes = copies(geo('bombe'), mat('bombe'), BOMBES); // sans ombre du soleil : elle tomberait à côté du point de chute
   const meches = copies(new THREE.IcosahedronGeometry(0.17, 1), new THREE.MeshBasicMaterial({ color: C('#ffb52e').multiplyScalar(1.6) }), BOMBES), ombres = copies(new THREE.CircleGeometry(0.5, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#4a2a1c', transparent: true, opacity: 0.55, depthWrite: false }), MAX + 20), viseurs = copies(new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#6b3a1e', transparent: true, opacity: 0.6, depthWrite: false }), MAX + 20), etoiles = copies(etoile(), new THREE.MeshBasicMaterial({ color: C('#ffd23f').multiplyScalar(1.4), side: THREE.DoubleSide }), 32), eclats = copies(new THREE.OctahedronGeometry(0.1), new THREE.MeshBasicMaterial({ color: C('#ffd84a').multiplyScalar(1.4) }), 90);
   // Cercle rouge : le disque du milieu grandit et touche le bord quand la bombe arrive.
   const cible = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), cibles = Array.from({ length: BOMBES }, () => { const m = new THREE.Mesh(cible, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 }, t: eau.material.uniforms.t }, vertexShader: 'varying vec2 u; void main(){ u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',

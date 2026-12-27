@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { DALLES as D, hexes } from '/shared/arenes.js';
-import { loadPack, packMaterials, packMeshes, bake, uN } from '../brume/paquet.js';
+import { loadPack, packMaterials, packMeshes, bake, uN, neuve } from '../brume/paquet.js';
 import { canvasTexture } from '../geo.js';
 import { sfx } from '../audio.js';
 
@@ -14,9 +14,9 @@ export const dallesReady = () => !!pack;
 
 // Construit une seule fois, puis réutilisé d'une manche à l'autre.
 function build(renderer) {
-  const root = new THREE.Group(), geo = (n) => pack.find((p) => p.name === n).geo, mat = (o = {}) => bake(new THREE.MeshStandardMaterial({ roughness: 0.46, ...o }));
+  const root = new THREE.Group(), geo = (n) => pack.find((p) => p.name === n).geo, mat = (n, o = {}) => neuve(renderer, pack.find((p) => p.name === n).mat, o);
   const copies = (g, m, n) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; i.castShadow = i.receiveShadow = true; i.setColorAt(0, BLANC); root.add(i); return i; };
-  const pate = mat(), whole = copies(geo('dalle'), pate, MAX), shards = Array.from({ length: E }, (_, i) => copies(geo(`eclat${i}`), pate, MAX));
+  const pate = mat('dalle'), whole = copies(geo('dalle'), pate, MAX), shards = Array.from({ length: E }, (_, i) => copies(geo(`eclat${i}`), pate, MAX));
   const mid = shards.map((s) => { s.geometry.computeBoundingBox(); return s.geometry.boundingBox.getCenter(V(0, 0, 0)); });
   // Le ciel : bleu profond sous nos pieds, clair à l'horizon.
   const dome = new THREE.Mesh(new THREE.SphereGeometry(280, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { bas: { value: C('#1f7fe0') }, mil: { value: C('#8fd4ff') }, haut: { value: C('#5db4ff') } },
@@ -29,7 +29,7 @@ function build(renderer) {
     const z = 10 - rnd() * 215, far = Math.min(1, Math.max(0, (-z - 30) / 130)), s = 4 + rnd() * 4 + far * 6, x = (rnd() - 0.5) * (150 + far * 190), y = -62 + rnd() * 12 + far * 10;
     if (sky.every((c) => Math.hypot(c.x - x, c.z - z) > (c.s + s) * (2.3 - far * 0.4))) sky.push({ x, y, z, s, a: (rnd() - 0.5) * 0.9, v: 0.35 + rnd() * 0.5, w: 75 + far * 95 });
   }
-  const puff = mat({ roughness: 0.95, emissive: '#f0f5ff', emissiveIntensity: 0.24 }), clouds = [0, 1].map((k) => { const list = sky.filter((_, i) => i % 2 === k), m = copies(geo(`nuage${k}`), puff, list.length); m.castShadow = m.receiveShadow = false; return { m, list }; });
+  const puff = mat('nuage0', { emissive: '#f0f5ff', emissiveIntensity: 0.1 }), clouds = [0, 1].map((k) => { const list = sky.filter((_, i) => i % 2 === k), m = copies(geo(`nuage${k}`), puff, list.length); m.castShadow = m.receiveShadow = false; return { m, list }; });
   // Un modèle du paquet, posé dans la vue de référence : x et y en fraction de l'image, d : distance à la caméra.
   const M = packMaterials(renderer), eye = V(0, 16.95, 24.2), axe = V(0, 0, 0.6).sub(eye).normalize(), droite = V(1, 0, 0), haut = V(0, 0, 0).crossVectors(droite, axe), H = Math.tan(Math.PI * 21 / 180);
   const vers = (x, y, d) => eye.clone().addScaledVector(axe, d).addScaledVector(droite, (x - 0.5) * 2 * H * d * 16 / 9).addScaledVector(haut, (0.5 - y) * 2 * H * d);

@@ -1,0 +1,2 @@
+# Patinoire du village : bandes laquées, neige, chalets, supporters à plumes.
+MODELES = {'bande*': 'laque', 'cage': 'laque', 'gardien': 'plume', 'gardien_tenue': 'tissu', 'aile': 'plume', 'gant': 'tissu', 'public': 'plume', 'public_tenue': 'bouclette', 'casque': 'laque', 'maillot_*': 'tissu', 'epaule': 'laque', 'gant_hockey': 'tissu', 'patin': 'laque', 'crosse': 'bois', 'coupe': 'metal', 'palet': 'caoutchouc', 'decor': ('neige', {'#8a4f38': 'bois', '#b9d8f5': 'glace', '#2fae82': 'plante', '#28a08a': 'plante', '#3cb876': 'plante', '#3b4270': 'metal', '#ffc93f': 'metal'})}

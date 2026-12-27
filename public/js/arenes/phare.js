@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { PHARE as P } from '/shared/arenes.js';
 import { loadPack, packMaterials, packMeshes, uN } from '../brume/paquet.js';
+import { EAU } from '../brume/matieres.js';
 import { sfx } from '../audio.js';
 import { etoile } from './pluie.js';
 
@@ -31,14 +32,12 @@ function build(renderer) {
   // La mer de nuit : bleu franc, claire près des rives, reflets dorés autour des lampes et éclats de lune.
   const eau = new THREE.Mesh(new THREE.PlaneGeometry(700, 500).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ fog: false, uniforms: { t: uT, r: { value: rives.map((q) => V(...q)) }, l: { value: feux.map((q) => V(...q)) }, fond: { value: C('#1b3bb0') }, clair: { value: C('#2a86d8') }, sable: { value: C('#62d8e6') }, loin: { value: C('#5b57d6') } },
     vertexShader: 'varying vec2 p; void main(){ vec4 w = modelMatrix * vec4(position, 1.); p = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float t; uniform vec3 r[10], l[14], fond, clair, sable, loin; varying vec2 p;
-      vec2 h(vec2 q){ return fract(sin(vec2(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3)))) * 43758.5453); }
-      float cell(vec2 q){ vec2 i = floor(q), f = fract(q); float a = 8., b = 8.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), o = h(i + g); o = .5 + .38 * sin(t * .55 + 6.283 * o); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; }
+    fragmentShader: `${EAU} vec2 h(vec2 q){ return fract(sin(vec2(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3)))) * 43758.5453); } uniform float t; uniform vec3 r[10], l[14], fond, clair, sable, loin; varying vec2 p;
       void main(){
         float d = 60.; for (int i = 0; i < 10; i++) if (r[i].z > 0.) { vec2 e = p - r[i].xy; float a = atan(e.y, e.x); d = min(d, length(e) - r[i].z * (1. + .04 * sin(a * 5. + float(i)))); }
         float v = d + sin(p.x * .35 + t * .5) * .3 + sin(p.y * .45 - t * .4) * .3;
         vec3 c = mix(sable, clair, smoothstep(.1, 3.6, v)); c = mix(c, fond, smoothstep(2.6, 15., v));
-        float m = 1. - smoothstep(.0, .16, cell(p * .3 + vec2(t * .03, 0.) + .45 * vec2(sin(p.y * .5 + t * .4) + sin(p.y * 1.1), sin(p.x * .55 - t * .35) + sin(p.x * .9)) * .6)); c += m * vec3(.10, .15, .22) * mix(1., .45, smoothstep(2., 20., v)) * smoothstep(120., 45., length(p - vec2(0., 21.)));
+        c = eau(c * .8, vec3(p.x, -9., p.y), t, .5, vec3(-.35, .5, -1.), vec3(.42, .44, .95), vec3(.05, .09, .36));
         float w = sin(p.y * 3.2 + t * 1.7 + sin(p.x * 1.3 + t) * 1.4), feu = 0.; for (int i = 0; i < 14; i++) if (l[i].z > 0.) feu += exp(-dot(p - l[i].xy, p - l[i].xy) / (l[i].z * l[i].z)); c += vec3(1., .55, .2) * min(feu, 1.) * (.22 + .3 * smoothstep(.1, .9, w));
         vec2 g = floor(p * 1.1), s = h(g); float eclat = step(.93, s.x) * smoothstep(.75, 1., sin(t * 1.8 + s.y * 40.)) * smoothstep(.34, .05, length((fract(p * 1.1) - .5) * vec2(.55, 1.6))); c += eclat * vec3(.6, .7, 1.) * smoothstep(1., 4., v);
         float o = fract(v * .34 - t * .16); c = mix(c, vec3(.75, .9, 1.), smoothstep(.12, 0., abs(o - .5)) * smoothstep(4.6, .8, v) * .4); c = mix(c, vec3(.85, .95, 1.1), smoothstep(.75, .35, v) * .8);

@@ -1,7 +1,8 @@
 // La plage de Vent de face (blender/plage.py) : une langue de sable entre deux eaux, et tout ce qui bouge avec le vent. Construite une fois, réutilisée d'une manche à l'autre.
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
-import { packMaterials, packMeshes, bake } from '../../brume/paquet.js';
+import { packMaterials, packMeshes, neuve } from '../../brume/paquet.js';
+import { EAU, simple as etoffe } from '../../brume/matieres.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (c) => new THREE.Color(c), TAU = Math.PI * 2, borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, hasard = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 export const MER = -0.25;
@@ -20,25 +21,23 @@ export function plage(pack, renderer) {
   const nuages = [[-46, 26, -120, 7], [22, 32, -130, 8], [70, 22, -110, 6], [-90, 30, -100, 7], [0, 20, -140, 5]].map(([x, y, z, s]) => { const g = pose('nuage', x, z, s, x, y); g.traverse((o) => { o.castShadow = o.receiveShadow = false; }); return g; });
   // Manche à air rayée, en segments qui retombent quand le vent faiblit.
   const mat = pose('mat', -5.7, -6.2, 0.92), manche = new THREE.Group(); manche.position.set(0, 5.05, 0); mat.add(manche); const bouts = []; let porte = manche;
-  for (let i = 0; i < 5; i++) { const g = new THREE.Group(), r = 0.42 - i * 0.055, m = new THREE.Mesh(new THREE.CylinderGeometry(r - 0.055, r, 0.5, 20, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.25), new THREE.MeshStandardMaterial({ color: i % 2 ? '#fff8ea' : '#ff5f4a', roughness: 0.6, side: THREE.DoubleSide })); m.castShadow = true; g.position.z = i ? 0.48 : 0.05; g.add(m); porte.add(g); bouts.push(g); porte = g; }
+  for (let i = 0; i < 5; i++) { const g = new THREE.Group(), r = 0.42 - i * 0.055, m = new THREE.Mesh(new THREE.CylinderGeometry(r - 0.055, r, 0.5, 20, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.25), etoffe(renderer, 'tissu', { color: i % 2 ? '#fff8ea' : '#ff5f4a', side: THREE.DoubleSide })); m.castShadow = true; g.position.z = i ? 0.48 : 0.05; g.add(m); porte.add(g); bouts.push(g); porte = g; }
   const mouettes = [0, 1, 2, 3].map((i) => { const g = model('mouette'), a = [1, -1].map((s) => { const w = model('aile'); w.scale.x = s; g.add(w); return w; }); g.scale.setScalar(0.85); root.add(g); return { g, a, i }; });
   // L'eau : transparente au bord, turquoise puis bleue ; elle monte et descend sur le sable.
   const eau = new THREE.Mesh(new THREE.PlaneGeometry(700, 500, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { t: uT, fond: { value: C('#0f86d8') }, clair: { value: C('#2fd0dc') }, sable: { value: C('#a8f2dc') }, loin: { value: C('#7fd0ff') } },
     vertexShader: 'varying vec3 p; void main(){ vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float t; uniform vec3 fond, clair, sable, loin; varying vec3 p;
-      vec2 h(vec2 q){ return fract(sin(vec2(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3)))) * 43758.5453); }
-      float cell(vec2 q){ vec2 i = floor(q), f = fract(q); float a = 8., b = 8.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), o = h(i + g); o = .5 + .38 * sin(t * .55 + 6.283 * o); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; }
+    fragmentShader: `${EAU} uniform float t; uniform vec3 fond, clair, sable, loin; varying vec3 p;
       void main(){
         float r = -1.7 * smoothstep(4.8, 10.5, p.z) - 3.2 * smoothstep(21., 31., -p.z) - 3.4 * smoothstep(25., 36., -p.x) - 3.4 * smoothstep(30., 42., p.x), d = p.y - r + sin(p.x * .8 + t * .5) * .02 + sin(p.x * 2.3 - t * .8) * .012;
         vec3 c = mix(sable, clair, smoothstep(.05, .9, d)); c = mix(c, fond, smoothstep(.8, 3.2, d) * .8 + .2 * smoothstep(14., 60., max(p.z, -p.z - 20.)));
-        float m = 1. - smoothstep(.0, .15, cell(p.xz * .5 + vec2(t * .04, 0.) + .4 * vec2(sin(p.z * .9 + t * .4), sin(p.x * .8 - t * .35)))); c += m * .16 * smoothstep(90., 25., length(p.xz)) * smoothstep(.1, .5, d);
+        c = mix(c, eau(c, p, t, .5, vec3(14., 26., -18.), vec3(.66, .9, 1.), vec3(.2, .58, .96)), smoothstep(.0, .5, d));
         float o = fract(d * 1.5 + t * .1); float e = smoothstep(.13, 0., abs(o - .5)) * smoothstep(1.4, .2, d) * .5; e = max(e, smoothstep(.12, .03, d)); c = mix(c, vec3(1.1), e);
         gl_FragColor = vec4(mix(c, loin, smoothstep(90., 230., -p.z)), clamp(max(e, .35 + d * .9), 0., 1.) * smoothstep(.0, .02, d)); }` })); eau.frustumCulled = false; root.add(eau);
   const inst = (g, m, n) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; i.count = 0; i.setColorAt(0, C('#fff')); root.add(i); return i; }, simple = (o) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, ...o });
   const traits = inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), simple({ color: '#ffffff', opacity: 0.5, side: THREE.DoubleSide }), 90), boule = new THREE.SphereGeometry(1, 18, 14);
   const bave = new THREE.MeshStandardMaterial({ color: '#dff8ff', roughness: 0.06, metalness: 0, transparent: true, opacity: 0.86, emissive: '#9fe4f4', emissiveIntensity: 0.28 }), gouttes = inst(boule, bave, 160), ombres = inst(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), simple({ opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2 }), 40), flaques = inst(new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2), simple({ opacity: 0.8, polygonOffset: true, polygonOffsetFactor: -1 }), 200), points = inst(boule, new THREE.MeshBasicMaterial({ color: '#ffffff' }), 260); gouttes.castShadow = true;
   const anneaux = Array.from({ length: 8 }, () => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.56, 40).rotateX(-Math.PI / 2), simple({ depthTest: false })), b = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.66, 40).rotateX(-Math.PI / 2), simple({ color: '#ffffff', depthTest: false })), c = new THREE.Mesh(new THREE.CircleGeometry(0.12, 20).rotateX(-Math.PI / 2), simple({ depthTest: false })); g.add(a, b, c); g.renderOrder = 5; a.renderOrder = b.renderOrder = c.renderOrder = 5; g.visible = false; root.add(g); return { g, a, c }; });
-  const draps = COLORS.map((c) => { const m = bake(new THREE.MeshStandardMaterial({ color: C(c).lerp(C('#ffffff'), 0.12), roughness: 0.85 })), g = new THREE.Group(), s = new THREE.Mesh(geo('serviette'), m); s.receiveShadow = s.castShadow = true; g.add(s, model('raies')); g.scale.setScalar(1.15); g.visible = false; root.add(g); return g; });
+  const draps = COLORS.map((c) => { const m = neuve(renderer, 'r-bouclette', { color: C(c).lerp(C('#ffffff'), 0.12) }), g = new THREE.Group(), s = new THREE.Mesh(geo('serviette'), m); s.receiveShadow = s.castShadow = true; g.add(s, model('raies')); g.scale.setScalar(1.15); g.visible = false; root.add(g); return g; });
   root.traverse((o) => { o.userData.partage = true; });
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), at = V(0, 0, 0), sz = V(1, 1, 1), avant = V(0, 0, 1), dir = V(0, 0, 0), brins = Array.from({ length: 90 }, (_, i) => ({ x: hasard(i) * 28 - 14, y: 0.25 + hasard(i + 200) ** 1.6 * 4.4, z: hasard(i + 400) * 20 - 11, k: hasard(i + 600) })); let T = 0, cap = 0, fort = 0;
   const put = (m, x, y, z, sx, sy, sz_, c = null, rot = null) => { if (m.count >= m.instanceMatrix.count) return; if (c) m.setColorAt(m.count, c); m.setMatrixAt(m.count++, m4.compose(at.set(x, y, z), rot ?? q.identity(), sz.set(sx, sy, sz_))); };

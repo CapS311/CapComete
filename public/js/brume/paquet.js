@@ -1,6 +1,7 @@
 // Charge les décors sculptés dans Blender (table json + données binaires) avec leur lumière déjà calculée, de nuit et de jour.
 import * as THREE from 'three';
 import { communes } from '../geo.js';
+import { reelle } from './matieres.js';
 
 const DIR = '/brume3d/', TILED = ['paves', 'mur', 'tuiles', 'bois', 'platre', 'roche', 'herbe'];
 export const uN = { value: 1 }; // 1 = nuit, 0 = jour
@@ -59,6 +60,8 @@ export function bake(m, vent = 0) {
   };
   m.customProgramCacheKey = () => `cuit${vent}`; return m;
 }
+// Copie neuve de la matière « mat » du paquet, avec d'autres réglages (couleur, lueur…). Les anciennes matières donnent la pâte lisse d'avant.
+export const neuve = (renderer, mat, o = {}) => (mat.startsWith('r-') ? reelle(mat, renderer, bake, 0, o) : bake(new THREE.MeshStandardMaterial({ roughness: 0.46, ...o })));
 const PLOIE = { arbre: 0.03, herbe: 0.13, ble: 0.17 }; // souplesse au vent
 // Une seule série de matières et de textures pour tous les décors : la carte graphique ne les garde qu'une fois. Un décor qui veut changer une matière la copie d'abord.
 let matieres = null;
@@ -69,7 +72,9 @@ function creerMatieres(renderer) {
   for (const k of TILED) { const creux = tex(k, 'creux'); M[k] = bake(new THREE.MeshStandardMaterial({ map: tex(k, 'couleur'), normalMap: tex(k, 'normale'), normalScale: new THREE.Vector2(force[k], force[k]), aoMap: creux, aoMapIntensity: 0.8, roughnessMap: creux, roughness: 1 })); }
   M.uni = bake(new THREE.MeshStandardMaterial({ roughness: 0.42 })); for (const [n, k] of Object.entries(PLOIE)) M[`uni-${n}`] = bake(new THREE.MeshStandardMaterial({ roughness: 0.42 }), k); M.metal = bake(new THREE.MeshStandardMaterial({ roughness: 0.34, metalness: 0.55 })); M.feuille = bake(new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide }));
   M.lumiere = new THREE.MeshBasicMaterial({ fog: false }); M.lumiere.onBeforeCompile = (s) => { s.uniforms.uN = uN; s.vertexShader = `attribute vec3 teinte; varying vec3 vT;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = teinte * teinte * 2.;'); s.fragmentShader = `uniform float uN; varying vec3 vT;\n${s.fragmentShader}`.replace('#include <map_fragment>', 'diffuseColor.rgb *= vT * mix(.8, 1.15, uN);'); };
-  for (const m of Object.values(M)) communes.add(m); return M;
+  for (const m of Object.values(M)) communes.add(m);
+  // Matières réalistes (« r-bois-x », « feuilles »…) : créées à la première demande, avec leur texture.
+  return new Proxy(M, { get: (o, k) => { if (!(k in o) && typeof k === 'string' && (k.startsWith('r-') || k === 'feuilles')) { const [nom, vent] = k.split('~'); o[k] = reelle(nom, renderer, bake, PLOIE[vent] ?? 0); if (o[k]) communes.add(o[k]); } return o[k]; } });
 }
 // Chaque forme de la map est rangée en trois versions, à la suite (outils/ordre.mjs) : la vraie, une plus légère quand elle est loin (différence d'un point à l'écran), et une pour l'image des ombres.
 const LOIN = 34, centre = new THREE.Vector3();
@@ -87,7 +92,7 @@ export function instances({ mat, geo }, M, list, shadow, vent = null) { // chaqu
   for (const c of list) { const k = `${Math.floor(c[0] / 30)},${Math.floor(c[2] / 30)}`; cells.has(k) ? cells.get(k).push(c) : cells.set(k, [c]); }
   for (const cell of cells.values()) {
     const g = new THREE.BufferGeometry(); g.setIndex(geo.index); g.drawRange = { ...geo.drawRange }; g.userData = geo.userData; for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a); g.setAttribute('lueur', new THREE.InstancedBufferAttribute(new Float32Array(cell.flatMap((c) => c.slice(5, 8))), 3));
-    const im = new THREE.InstancedMesh(g, M[vent && mat === 'uni' ? `uni-${vent}` : mat], cell.length); cell.forEach(([x, y, z, a, s], i) => im.setMatrixAt(i, m4.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, a), new THREE.Vector3(s, s, s)))); im.castShadow = shadow && mat !== 'lumiere'; im.receiveShadow = mat !== 'lumiere'; im.computeBoundingSphere(); out.add(legere(im));
+    const im = new THREE.InstancedMesh(g, M[vent && mat === 'uni' ? `uni-${vent}` : vent && (mat.startsWith('r-') || mat === 'feuilles') ? `${mat}~${vent}` : mat], cell.length); cell.forEach(([x, y, z, a, s], i) => im.setMatrixAt(i, m4.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, a), new THREE.Vector3(s, s, s)))); im.castShadow = shadow && mat !== 'lumiere'; im.receiveShadow = mat !== 'lumiere'; im.computeBoundingSphere(); out.add(legere(im));
   }
   return out;
 }

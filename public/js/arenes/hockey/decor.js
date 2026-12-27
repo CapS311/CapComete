@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { TEAM_COLORS } from '/shared/content.js';
 import { HOCKEY as K, PATINOIRES } from '/shared/hockey.js';
-import { packMaterials, packMeshes, bake } from '../../brume/paquet.js';
+import { packMaterials, packMeshes, neuve } from '../../brume/paquet.js';
 import { teinte } from './joueurs.js';
 
 const C = (c) => new THREE.Color(c), V = (x, y, z) => new THREE.Vector3(x, y, z), RANGS = 4, PLACES = 15, TRACES = 260;
@@ -33,15 +33,15 @@ function traces() { // fines rayures blanches laissées par les patins ; elles s
 }
 
 export function patinoire(pack, renderer) {
-  const root = new THREE.Group(), M = packMaterials(renderer), pieces = Object.fromEntries(pack.filter((p) => p.mat === 'uni').map((p) => [p.name, p.geo]));
-  const mesh = (n, mat = M.uni) => { const o = new THREE.Mesh(pieces[n], mat); o.castShadow = o.receiveShadow = true; return o; };
+  const root = new THREE.Group(), M = packMaterials(renderer), pieces = Object.fromEntries(pack.map((p) => [p.name, p.geo])), matieres = Object.fromEntries(pack.map((p) => [p.name, p.mat]));
+  const mesh = (n, mat = M[matieres[n]]) => { const o = new THREE.Mesh(pieces[n], mat); o.castShadow = o.receiveShadow = true; return o; };
   const decor = packMeshes(pack.filter((p) => p.name === 'decor'), M); root.add(decor); const G = glace(), T = traces(); G.o.position.y = 0.001; root.add(G.o, T.o);
   const bandes = PATINOIRES.map((_, i) => { const o = mesh(`bande${i}`); root.add(o); return o; }), cages = [-1, 1].map((s) => { const g = new THREE.Group(); g.add(mesh('cage')); g.rotation.y = s < 0 ? Math.PI : 0; root.add(g); return g; });
-  const gardiens = [0, 1].map((t) => { const g = new THREE.Group(), corps = new THREE.Group(); corps.add(mesh('gardien'), mesh('gardien_tenue', teinte(TEAM_COLORS[t]))); const ailes = [-1, 1].map((s) => { const a = new THREE.Group(); a.add(mesh('aile'), mesh('gant', teinte(TEAM_COLORS[t]))); a.position.set(s * 0.44, 0.98, 0.04); corps.add(a); return a; }); g.add(corps); root.add(g); return { g, corps, ailes, x: 0, z: 0, etire: 0 }; });
-  const N = RANGS * PLACES, copies = (n) => { const o = new THREE.InstancedMesh(pieces[n], bake(new THREE.MeshStandardMaterial({ roughness: 0.5 })), N); o.frustumCulled = false; o.castShadow = true; root.add(o); return o; }, public_ = copies('public'), tenues = copies('public_tenue');
+  const gardiens = [0, 1].map((t) => { const g = new THREE.Group(), corps = new THREE.Group(); corps.add(mesh('gardien'), mesh('gardien_tenue', neuve(renderer, matieres.gardien_tenue, { color: C(TEAM_COLORS[t]) }))); const ailes = [-1, 1].map((s) => { const a = new THREE.Group(); a.add(mesh('aile'), mesh('gant', neuve(renderer, matieres.gant, { color: C(TEAM_COLORS[t]) }))); a.position.set(s * 0.44, 0.98, 0.04); corps.add(a); return a; }); g.add(corps); root.add(g); return { g, corps, ailes, x: 0, z: 0, etire: 0 }; });
+  const N = RANGS * PLACES, copies = (n) => { const o = new THREE.InstancedMesh(pieces[n], M[matieres[n]], N); o.frustumCulled = false; o.castShadow = true; root.add(o); return o; }, public_ = copies('public'), tenues = copies('public_tenue');
   const gens = Array.from({ length: N }, (_, i) => { const r = Math.floor(i / PLACES), k = i % PLACES, x = (k - (PLACES - 1) / 2) * 1.33 + (r % 2 ? 0.3 : -0.3); return { x, y: 0.56 + r * 0.7, z: -10.05 - r * 1.3, t: x < 0 ? 0 : 1, f: Math.random() * 6.28, s: 0.82 + Math.random() * 0.2 }; }); gens.forEach((q, i) => tenues.setColorAt(i, C(TEAM_COLORS[q.t]).offsetHSL(0, 0, (Math.random() - 0.5) * 0.08)));
   const palet = mesh('palet'), coupe = mesh('coupe'); root.add(palet, coupe); coupe.visible = false;
   root.traverse((o) => { o.userData.partage = true; });
-  return { root, pieces, uni: M.uni, glace: G, traces: T, bandes, cages, gardiens, public_, tenues, gens, palet, coupe,
+  return { root, pieces, uni: (n) => M[matieres[n]], glace: G, traces: T, bandes, cages, gardiens, public_, tenues, gens, palet, coupe,
     taille(i) { const [X, Z] = PATINOIRES[i], L = K.CAGE.L[i]; bandes.forEach((b, k) => { b.visible = k === i; }); G.u.uR.value.set(X, Z, L); cages.forEach((c, k) => { c.position.set((k ? 1 : -1) * (X - K.CAGE.X), 0, 0); c.scale.set(1, 1, L); }); } };
 }

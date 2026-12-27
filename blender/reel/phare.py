@@ -1,0 +1,3 @@
+# Nuit au port : phares maçonnés, coques de bois, vraies îles sous la lune.
+MODELES = {'piste': 'pierre', 'phare': ('crepi', {'#4a4580': 'metal', '#ff5f57': 'peint', '#3e9dd5': 'laque', '#ffd9b8': 'pierre'}), 'projo_bas': 'laque', 'projo_haut': 'laque', 'ilot': ('nature', {'#ffffff': 'peau', '#ff9ac0': 'peau'}), 'rochers': 'nature', 'ile_palmiers': 'nature',
+    'ile_phare': ('nature', {'#ffe9cc': 'crepi', '#ff5f57': 'peint', '#ffc234': 'metal', '#c24c3a': 'peint'}), 'port': ('pierre', {'#ffe9cc': 'crepi', '#fff1dd': 'crepi', '#ff6fa0': 'peau', '#fff0b8': 'crepi'}), 'radeau': 'bois', 'barque': ('bois', {'#ff8a5c': 'peint'}), 'voilier': ('tissu', {'#dba167': 'bois', '#ff8a5c': 'peint', '#4fcfc4': 'peint'}), 'bouee': 'laque', 'lampion': ('papier', {'#8a5a3a': 'bois'})}
