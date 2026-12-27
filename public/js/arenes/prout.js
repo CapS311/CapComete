@@ -1,4 +1,4 @@
-// Arène de Gaz à tous les étages : le toit de la tour Eiffel au-dessus d'un Paris de poche (blender/prout.py).
+// Arène de Gaz à tous les étages : le toit de la tour Eiffel au-dessus de Paris (blender/paris.py ; Poséidon et la bombe : blender/prout.py).
 // Le serveur donne le moment et l'heure ; toutes les scènes en découlent : arrivée, repas, prouts un par un, kill cam, victoire.
 import { avec } from '../brume/capture.js';
 import * as THREE from 'three';
@@ -6,7 +6,8 @@ import { COLORS } from '/shared/content.js';
 import { PROUT as K, REPAS, DIGESTION, PROUTS, KILLCAM, VICTOIRE, touche, poussee, souffle, palier } from '/shared/prout.js';
 import { loadPack, packMaterials, packMeshes, uN } from '../brume/paquet.js';
 import { effets, V, C, borne, doux, hasard, GAZ, ECUME } from './prout/effets.js';
-import { ville, BAIN } from './prout/ville.js';
+import { matieresParis } from './prout/matieres.js';
+import { ville, BAIN, SOLEIL } from './prout/ville.js';
 import { ecran } from './prout/ecran.js';
 import { sons, prout, musique, silence } from './prout/sons.js';
 import { outils } from './prout/scene.js';
@@ -20,13 +21,13 @@ const plans = ([k, v]) => { const q = PLANS[k]; return { ...q, taille: k, ...(k 
 const CHOC = { impact: [0.9, 0.2], ecroule: [0.6, 0], nucleaire: [1.4, 0.7], canon: [1, 0.5], tonnerre: [0.5, 0.35], tombe: [0.25, 0], piano: [0.6, 0], laser: [0.3, 0.12], quilles: [0.5, 0], pop: [0.12, 0] }; // secousse et éclair qui vont avec certains bruits
 const NUKE = V(42, SOL, -122), PLACES = [[-3.3, -2.3], [3.4, -2.5], [-2.4, -0.7], [2.5, -0.6], [-5.1, -4.7], [5.1, -4.8], [0.1, -0.5]];
 let pack = null, decor = null;
-export const loadProut = async () => { pack ??= (await Promise.all(['prout', 'gags'].map((n) => loadPack(n)))).flat(); };
+export const loadProut = async () => { if (pack) return; const [paris, ...reste] = await Promise.all(['paris', 'prout', 'gags'].map((n) => loadPack(n))), refaits = new Set(paris.map((p) => p.name)); pack = [...paris, ...reste.flat().filter((p) => !refaits.has(p.name))]; };
 export const proutReady = () => !!pack;
 
 // Ambiances : ciel, lumière et couleur de l'image.
 const amb = (top, low, fog, sun, sunI, sky, ground, hemi, teinte, nuit) => ({ top: C(top), low: C(low), fog: C(fog), sun: C(sun), sunI, sky: C(sky), ground: C(ground), hemi, teinte: new THREE.Color(...teinte), nuit });
 const AMB = {
-  jour: amb('#3f9bff', '#d8f0ff', '#cdeaff', '#fff0d0', 3, '#eaf4ff', '#d9c0a0', 2, [1, 1, 1], 0),
+  jour: amb('#1f7fe8', '#cfe8fa', '#c4def2', '#ffe8c4', 4.1, '#dbe9ff', '#b8a890', 1.9, [1, 1, 1], 0),
   pale: amb('#7fb3a0', '#e6eeb0', '#d9e6b8', '#fff2c0', 2.7, '#eef6d0', '#c0b070', 1.9, [1, 1, 0.94], 0.05),
   rouge: amb('#3a1440', '#ff7a4a', '#c4604c', '#ffb48a', 2.4, '#ffb0a0', '#803a50', 1.5, [1.03, 0.92, 0.9], 0.3),
   feu: amb('#6a2a3a', '#ffb45a', '#f0a060', '#ffd08a', 3.4, '#ffd0a0', '#a05a40', 1.9, [1.05, 0.97, 0.88], 0.1),
@@ -37,10 +38,10 @@ const AMB = {
 };
 
 function build(renderer) { // tout ce qui se construit une seule fois
-  const root = new THREE.Group(), M = packMaterials(renderer), uT = { value: 0 }, geo = (n) => pack.find((p) => p.name === n).geo;
+  const root = new THREE.Group(), M = { ...packMaterials(renderer), ...matieresParis(renderer) }, uT = { value: 0 };
   const model = (n, ombre = false) => { const g = packMeshes(pack.filter((p) => p.name === n), M); g.traverse((o) => { if (!o.isMesh) return; o.castShadow = ombre && o.castShadow; o.receiveShadow = ombre && o.receiveShadow; o.userData.partage = true; }); return g; };
   const tour = new THREE.Group(); tour.position.y = SOL; for (const n of ['tour', 'toit', 'mat']) { const g = model(n, n !== 'tour'); g.position.y = -SOL; if (n === 'mat') g.position.z = -6.4; tour.add(g); } root.add(tour);
-  const paris = ville(root, geo, model, uT), E = effets(root);
+  const paris = ville(root, pack, M, model, uT), E = effets(root, uT);
   const bombe = model('bombe'); root.add(bombe);
   // Poséidon : buste, tête et bras articulés.
   const pos = new THREE.Group(), tete = new THREE.Group(), yeux = model('pos_yeux'), croix = model('pos_croix'); tete.add(model('pos_tete'), yeux, croix); tete.position.set(0, 9.6, 0.2); pos.add(model('pos_torse'), tete);
@@ -102,7 +103,7 @@ const POSES = {
 
 export function buildProut(renderer) {
   decor ??= build(renderer); const D = decor, { E, paris } = D, root = new THREE.Group(); root.add(D.root); const A = ecran();
-  const ton = { ...AMB.jour, top: C('#fff'), low: C('#fff'), fog: C('#fff'), sun: C('#fff'), sky: C('#fff'), ground: C('#fff'), dir: [14, 26, 20], near: 120, far: 380, expo: 0.85, env: 0.28, bloom: 0.12 }, effet = { teinte: C('#fff'), bande: 0, eclat: 0, onde: 0 };
+  const ton = { ...AMB.jour, top: C('#fff'), low: C('#fff'), fog: C('#fff'), sun: C('#fff'), sky: C('#fff'), ground: C('#fff'), dir: SOLEIL, near: 165, far: 470, expo: 0.93, env: 0.28, bloom: 0.08 }, effet = { teinte: C('#fff'), bande: 0, eclat: 0, onde: 0 };
   const loc = new Map(), vue = { eye: V(...OEIL), look: V(...VISE), fov: 42, roulis: 0 }, tmp = V(), c1 = C('#fff');
   let monde = null, x = null, vu = null, horloge = 0, arrivee = -1, s = REPAS, t = 0, T = 0, cle = '', file = [], rang = 0, avant = 0, eclat = 0, essai = null, penche = 0, leve = 0, Q = plans([2, 0]), scene = 'jour', sceneVue = '';
   const eclair = (v = 1) => { eclat = Math.max(eclat, v); }, secoue = (v) => { if (monde) monde.shake = Math.max(monde.shake, v); };
@@ -345,8 +346,8 @@ export function buildProut(renderer) {
     if (v > 1.6 && beurk < 0.2) { const I = Math.floor(T * 14), p = D.trident.localToWorld(V(0, 15.5, 0)); for (let i = 0; i < 3; i++) if (hasard(I * 3 + i) > 0.3) E.eclair(V(p.x + (hasard(I + i) - 0.5) * 70, 95, p.z - 10), p, I + i * 7, 0.7); for (let i = 0; i < 3; i++) E.eclair(p, V(p.x + (hasard(I + i * 5) - 0.5) * 44, p.y - 8 - hasard(I + i) * 20, p.z + (hasard(I * 2 + i) - 0.5) * 30), I * 2 + i, 0.35, 0.3, 0); }
   }
   function lumiere(dt) {
-    const a = AMB[scene], coupe = scene !== sceneVue && (s === KILLCAM || arrivee >= 0), k = coupe || !sceneVue ? 1 : 1 - Math.exp(-dt * 3.5); sceneVue = scene; for (const c of ['top', 'low', 'fog', 'sun', 'sky', 'ground']) ton[c].lerp(a[c], k); for (const c of ['sunI', 'hemi']) ton[c] = mix(ton[c], a[c], k); effet.teinte.lerp(a.teinte, k); uN.value = lumiere.n = mix(lumiere.n ?? 0, a.nuit, k); paris.sol.material.uniforms.loin.value.copy(ton.fog);
-    eclat = Math.max(0, eclat - dt * 2.6); effet.eclat = Math.min(1.1, eclat); ton.far = scene === 'vide' ? 3000 : 380; ton.near = scene === 'vide' ? 2000 : 120;
+    const a = AMB[scene], coupe = scene !== sceneVue && (s === KILLCAM || arrivee >= 0), k = coupe || !sceneVue ? 1 : 1 - Math.exp(-dt * 3.5); sceneVue = scene; for (const c of ['top', 'low', 'fog', 'sun', 'sky', 'ground']) ton[c].lerp(a[c], k); for (const c of ['sunI', 'hemi']) ton[c] = mix(ton[c], a[c], k); effet.teinte.lerp(a.teinte, k); uN.value = lumiere.n = mix(lumiere.n ?? 0, a.nuit, k);
+    eclat = Math.max(0, eclat - dt * 2.6); effet.eclat = Math.min(1.1, eclat); ton.far = scene === 'vide' ? 3000 : 470; ton.near = scene === 'vide' ? 2000 : 165;
   }
 
   const arena = {

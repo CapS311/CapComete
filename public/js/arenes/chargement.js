@@ -45,7 +45,7 @@ const DECORS = {
   rayon: [loadPhare, ['phare']],
   couleur: [loadCouleur, ['couleur']],
   peinture: [loadPeinture, ['peinture']],
-  prout: [loadProut, ['prout', 'gags']],
+  prout: [loadProut, ['paris', 'prout', 'gags']],
   boule: [loadBoule, ['boule']],
   vent: [loadVent, ['vent', 'maillot']],
   volee: [loadVolee, ['volee', 'dalles']],
