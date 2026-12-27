@@ -1,4 +1,4 @@
-// Arène de Pleine volée : un stade sur une île volante. Le pélican centre, chacun frappe pile au bon moment, ou le ballon part à l'autre bout du stade.
+// Arène de Pleine volée : un stade sur une île volante. Le pélican centre, le premier de la file frappe pile au bon moment, ou le ballon part à l'autre bout du stade.
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { VOLEE as K, CENTRES, SORTES, RATE, POTEAU, BUT, LUCARNE, TRAVERS, trajet } from '/shared/volee.js';
@@ -53,11 +53,11 @@ export function buildVolee(renderer) {
   function rouler(dt) {
     const or = x.l && sorte() === 'or', u = x.l ? (H - x.l) / x.d : -1; let k = 0;
     for (const p of gens()) {
-      let b = balles.get(p.pid); if (!b) balles.set(p.pid, b = { mode: 'non', p: V(0, 0, 0), v: V(0, 0, 0), de: V(0, 0, 0), vers: V(0, 0, 0), file: [], t: 0 }); b.qui = p; b.moi = moi(p.pid); const i = k++; if (u >= 0 && u < 1 && b.n !== n) { b.mode = 'vol'; b.n = n; b.file.length = 0; b.filet = false; b.feu = false; b.u = 0; }
+      const lui = p.pid === x.q; let b = balles.get(p.pid); if (!b) balles.set(p.pid, b = { mode: 'non', p: V(0, 0, 0), v: V(0, 0, 0), de: V(0, 0, 0), vers: V(0, 0, 0), file: [], t: 0 }); b.qui = p; b.moi = moi(p.pid); const i = k++; if (lui && u >= 0 && u < 1 && b.n !== n) { b.mode = 'vol'; b.n = n; b.file.length = 0; b.filet = false; b.feu = false; b.u = 0; }
       if (b.mode === 'non') continue; b.t += dt;
       if (b.mode === 'vol') {
-        const e = Math.min(1, u); b.p.set(...trajet(sorte(), cote, p.goal.x, e, x.h)); const r = CENTRES[sorte()].rebond; if (r && b.u < r && u >= r) { gerbe(V(b.p.x, 0.1, b.p.z), 5, 1.6, [C('#a9e87a')], 0.4); if (!son.rebond) { son.rebond = true; sons.rebond(); } } b.u = u;
-        if (u >= 1) { const a = trajet(sorte(), cote, p.goal.x, 0.98, x.h), z = trajet(sorte(), cote, p.goal.x, 1, x.h), s = 1 / (0.02 * x.d); lache(b, (z[0] - a[0]) * s, (z[1] - a[1]) * s, (z[2] - a[2]) * s); }
+        const e = Math.min(1, u); b.p.set(...trajet(sorte(), cote, 0, e, x.h)); const r = CENTRES[sorte()].rebond; if (r && b.u < r && u >= r) { gerbe(V(b.p.x, 0.1, b.p.z), 5, 1.6, [C('#a9e87a')], 0.4); if (!son.rebond) { son.rebond = true; sons.rebond(); } } b.u = u;
+        if (u >= 1) { const a = trajet(sorte(), cote, 0, 0.98, x.h), z = trajet(sorte(), cote, 0, 1, x.h), s = 1 / (0.02 * x.d); lache(b, (z[0] - a[0]) * s, (z[1] - a[1]) * s, (z[2] - a[2]) * s); }
       } else if (b.mode === 'tir') {
         const e = Math.min(1, b.t / b.dur), f = b.fin === 'camera' ? e * e : 1 - (1 - e) ** 1.35; b.p.lerpVectors(b.de, b.vers, f); b.p.y += Math.sin(f * Math.PI) * b.arc; if (e >= 1) arrive(b);
       } else { // livré à lui-même : il rebondit, roule et disparaît
@@ -71,8 +71,8 @@ export function buildVolee(renderer) {
   }
   // Repère des premiers ballons, seulement pour les joueurs de cet écran : l'anneau se referme, et touche le petit cercle pile au bon moment.
   function reperer() {
-    if (n >= K.REPERES || !x.l || arrivee >= 0 || fin >= 0) return; const u = (H - x.l) / x.d; if (u < 0.25 || u > 1.06) return; let k = 0;
-    for (const p of gens()) { if (!moi(p.pid) || k > 1 || balles.get(p.pid)?.mode === 'tir') continue; const { g, a } = D.reperes[k++], s = 0.5 + Math.max(0, 1 - u) * 3.2; g.visible = true; g.position.set(p.goal.x, K.HAUT, -K.DEVANT); g.lookAt(vue.eye); a.scale.setScalar(s); a.material.color.copy(teinte(p)); a.material.opacity = doux(0.25, 0.5, u); }
+    if (x.r >= K.REPERES || !x.l || arrivee >= 0 || fin >= 0) return; const u = (H - x.l) / x.d; if (u < 0.25 || u > 1.06) return; let k = 0;
+    for (const p of gens()) { if (p.pid !== x.q || !moi(p.pid) || balles.get(p.pid)?.mode === 'tir') continue; const { g, a } = D.reperes[k++], s = 0.5 + Math.max(0, 1 - u) * 3.2; g.visible = true; g.position.set(0, K.HAUT, -K.DEVANT); g.lookAt(vue.eye); a.scale.setScalar(s); a.material.color.copy(teinte(p)); a.material.opacity = doux(0.25, 0.5, u); }
   }
   function voler(dt) {
     for (const e of eclats) {
@@ -89,8 +89,8 @@ export function buildVolee(renderer) {
     else if (fin >= 0) { // il survole le terrain et lâche la coupe
       const u = doux(1.2, 5.2, fin); X = mix(PX * cote, -PX * cote * 1.6, u); Z = mix(PZ, -7, doux(1.2, 2.2, fin)); y = Math.sin(borne(u * 1.05) * Math.PI) * 8.5; bat = fin > 1.2 ? 1.2 + Math.sin(T * 13) * 0.75 : bat; cap = fin > 1.2 ? -Math.PI / 2 * cote : cap; k = 0.3; ouvre = fin > 3 && fin < 3.6 ? 0.7 : 0;
     } else {
-      if (passe < 1) { passe = Math.min(1, passe + dt / 0.7); const u = doux(0, 1, passe); X = mix(-PX * cote, PX * cote, u); y = Math.sin(u * Math.PI) * 5; Z = PZ - Math.sin(u * Math.PI) * 5; bat = 1.2 + Math.sin(T * 26) * 0.75; if (passe < 0.96) cap = Math.PI / 2 * cote; }
-      if (te >= 0 && ts < 0) { const g = borne(te / K.ELAN); k = 0.12 + 0.95 * doux(0, 1, g) + Math.sin(T * 30) * 0.03 * g; hoche = -0.55 * doux(0, 1, g); bat = 0.35 * g; if (!son.gonfle) { son.gonfle = true; sons.gonfle(); } if (x.f && te > K.ELAN) { const q = te - K.ELAN, a = Math.sin(borne(q / 0.32) * Math.PI); if (!son.hoquet) { son.hoquet = true; sons.hoquet(); gerbe(V(X - cote * 2, 4.5, PZ + 1), 5, 1.2, [blanc], 0.5); } hoche += a * 0.75; k -= a * 0.35; y = a * 0.35; ouvre = a * 0.35; } }
+      if (passe < 1) { passe = Math.min(1, passe + dt / 0.55); const u = doux(0, 1, passe); X = mix(-PX * cote, PX * cote, u); y = Math.sin(u * Math.PI) * 5; Z = PZ - Math.sin(u * Math.PI) * 5; bat = 1.2 + Math.sin(T * 26) * 0.75; if (passe < 0.96) cap = Math.PI / 2 * cote; }
+      if (te >= 0 && ts < 0) { const L = K.ELAN * x.v, g = borne(te / L); k = 0.12 + 0.95 * doux(0, 1, g) + Math.sin(T * 30) * 0.03 * g; hoche = -0.55 * doux(0, 1, g); bat = 0.35 * g; if (!son.gonfle) { son.gonfle = true; sons.gonfle(); } if (x.f && te > L) { const q = te - L, a = Math.sin(borne(q / (0.32 * x.v + 0.08)) * Math.PI); if (!son.hoquet) { son.hoquet = true; sons.hoquet(); gerbe(V(X - cote * 2, 4.5, PZ + 1), 5, 1.2, [blanc], 0.5); } hoche += a * 0.75; k -= a * 0.35; y = a * 0.35; ouvre = a * 0.35; } }
       if (ts >= 0) { const a = Math.max(0, 1 - ts / 0.5); hoche = 0.35 * a * Math.cos(ts * 14); ouvre = 0.75 * a; k = 0.12 + Math.sin(ts * 26) * 0.15 * a; bat = 0.9 * a; if (!son.crache) { son.crache = true; sons.crache(); gerbe(V(X - cote * 2.2, 4.3, PZ + 1.2), 12, 2.6, [blanc, C('#cfeeff')], 0.5); } }
     }
     D.pelican.position.set(X, y, Z); D.pc.rotation.set(y > 1 ? 0.25 : 0, 0, 0); D.pelican.rotation.y = cap; D.pc.scale.set(1 + k * 0.05, 1 + Math.sin(T * 2.4) * 0.012 - k * 0.03, 1 + k * 0.05); D.tete.rotation.x = hoche; D.poche.rotation.x = ouvre; D.poche.scale.set(1 + k * 1.15, 1 + k * 1.5, 1 + k * 0.18); D.poche.position.y = -k * 0.12; D.ap[0].rotation.z = bat; D.ap[1].rotation.z = -bat;
@@ -102,23 +102,36 @@ export function buildVolee(renderer) {
   }
 
   // ---------- Les joueurs ----------
+  // La file avance : chacun rejoint sa place en courant ; celui qui vient de frapper passe derrière les autres, côté caméra. Le suivant doit être en place avant le tir.
+  function marcher(p) {
+    const now = T, l = p.enFile ??= { x: p.goal.x, z: p.goal.z, dx: 0, dz: 1, va: false, t: now }, dt = Math.min(0.1, now - l.t); l.t = now; const X = p.goal.x, Z = p.goal.z, loin = Math.hypot(X - l.x, Z - l.z);
+    const cz = X < l.x - 1.6 ? 2.1 : Z, ex = X - l.x, ez = cz - l.z, e = Math.hypot(ex, ez), v = (X < l.x ? 9 : 6) * (1.6 - 0.6 * x.v), pas = Math.min(e, v * dt); l.va = loin > 0.12; if (!l.va) return void (l.x = X, l.z = Z);
+    if (e > 1e-4) { l.dx = ex / e; l.dz = ez / e; l.x += l.dx * pas; l.z += l.dz * pas; }
+  }
   const rangGagnant = (p) => x.g.indexOf(p.pid);
   function jouer(p) {
-    const o = p.h.root, s = p.volee, q = s ? T - s.t : 99, i = p.pid; o.visible = true; o.scale.setScalar(G); o.position.set(p.goal.x, 0.02, 0); let cap = Math.PI, pose;
+    const o = p.h.root, s = p.volee, q = s ? T - s.t : 99, i = p.pid, lui = i === x.q && fin < 0 && arrivee < 0; o.visible = true; o.scale.setScalar(G); marcher(p); const l = p.enFile; o.position.set(l.x, 0.02, l.z); let cap = Math.PI, pose;
     if (fin >= 0 && x.g.includes(p.pid)) {
-      const g = rangGagnant(p), m = x.g.length, X = (g - (m - 1) / 2) * 2.4, a = doux(0.9, 2.2, fin), b = 1 - (1 - borne((fin - 2.1) / 0.8)) ** 2; o.position.set(mix(p.goal.x, X, a), 0.02, -5.2 * a - 3 * b * (fin > 2.1)); pose = fin < 0.9 ? POSES.joie(fin, T) : fin < 2.15 ? POSES.avion(fin) : fin < 3.35 ? POSES.glisse(fin) : POSES.coupe(fin);
+      const g = rangGagnant(p), m = x.g.length, X = (g - (m - 1) / 2) * 2.4, a = doux(0.9, 2.2, fin), b = 1 - (1 - borne((fin - 2.1) / 0.8)) ** 2; o.position.set(mix(l.x, X, a), 0.02, mix(l.z, 0, a) - 5.2 * a - 3 * b * (fin > 2.1)); pose = fin < 0.9 ? POSES.joie(fin, T) : fin < 2.15 ? POSES.avion(fin) : fin < 3.35 ? POSES.glisse(fin) : POSES.coupe(fin);
     } else if (fin >= 0.9) { pose = POSES.applaudit(T, i); }
     else if (arrivee >= 0) pose = arrivee > Q.JEU ? POSES.joie(arrivee * 0.7, T, 0.6) : POSES.attend(T, i, 0, 0);
-    else if (q < 2.1 && s.n === n) {
+    else if (l.va) { cap = Math.atan2(l.dx, l.dz); pose = POSES.court(T, i); }
+    else if (q < 2.1 && (s.n === n || !lui)) {
       if (s.note === RATE) pose = s.ms === 999 ? POSES.oublie(q, T) : POSES.tombe(q, T); else if (q < 0.62) pose = POSES.frappe(q, T, s.note === LUCARNE);
       else pose = s.note === LUCARNE ? POSES.joie(q, T) : s.note === TRAVERS ? POSES.depite(q, T) : POSES.content(q);
-    } else { const u = x.l ? (H - x.l) / x.d : 0; pose = POSES.attend(T, i, -Math.atan2(PX * cote - p.goal.x, -PZ), H > x.e ? borne(0.4 + u * 0.6) : 0); }
+    } else { const u = x.l ? (H - x.l) / x.d : 0; pose = POSES.attend(T, i, -Math.atan2(PX * cote - l.x, -PZ), lui && H > x.e ? borne(0.4 + u * 0.6) : 0); }
     o.rotation.set(0, cap, 0); p.pose = pose;
+  }
+
+  // À chaque ballon : qui frappe ; au début d'un tour : le pélican accélère, ou les ballons d'or.
+  function annoncer() {
+    const p = monde.people.get(x.q), l = gens().length, neuf = n % l === 0 && n > 0, or = sorte() === 'or', mien = moi(x.q), quoi = neuf ? (or ? 'Ballons d’or !' : ['Plus vite !', 'Encore plus vite !', 'Il s’emballe !'][Math.min(2, x.r - 1)]) : ''; if (neuf && or) sons.or(); else sons.attente();
+    const qui = mien ? (monde.mine.size > 1 ? `${p?.name}, à toi !` : 'À toi !') : '', t = quoi || qui; A.titre(t, quoi ? [or ? 'Ils comptent double' : '', qui].filter(Boolean).join(' · ') : '', or ? 'or' : ''); if (t) { const m = n; setTimeout(() => { if (n === m && fin < 0) A.titre(); }, quoi ? 1000 : 700); }
   }
 
   // ---------- Ouverture, fin et caméra ----------
   const cadre = (eye, look, fov = 46) => { vue.eye.copy(eye); vue.look.copy(look); vue.fov = fov; }, entre = (a, b, k) => V(0, 0, 0).lerpVectors(a, b, k);
-  const base = () => { const l = gens().length, z = l <= 4 ? 13 : l <= 6 ? 14 : 15; return [V(0, 5.5, z), V(0, 2.5, -7)]; };
+  const base = () => { const l = gens().length, r = l <= 4 ? 0 : l <= 6 ? 1 : 2; return [V(-0.7 - r * 0.5, 5.5, 13 + r), V(-0.4 - r * 0.2, 2.5, -7)]; };
   const piste = [[0, () => { musique(0.35); sons.foule(0.7); }], [0.35, () => A.titre('Poulpe fiction', 'Un seul geste, au bon moment')], [1.2, () => sons.fanfare()], [Q.PELICAN - 0.1, () => A.titre()], [Q.PELICAN + 0.5, () => A.titre('Au centre : Gloups', 'Il gobe tout, il recrache tout')], [Q.PIEUVRE - 0.5, () => sons.hoquet()], [Q.PIEUVRE - 0.1, () => A.titre()], [Q.PIEUVRE + 0.3, () => { A.titre('Dans le but : Ventouse', 'Huit bras, zéro arrêt'); sons.foule(0.5); }], [Q.JEU, () => { A.titre(); sons.sifflet(); musique(1); }]];
   const gagnants = () => x.g.map((g) => monde.people.get(g)).filter(Boolean), pisteFin = [[0, () => { sons.sifflet(3); A.titre('Terminé !'); musique(0.3, 0.3); }], [0.9, () => { A.titre(); sons.foule(1.1); confettis(60); }], [2.1, () => { if (x.g.length) sons.travers(0.4); }], [3.35, () => { const l = gagnants(), m = l[0]?.score ?? 0; if (l.length) { A.titre(l.length > 1 ? 'Égalité !' : `${l[0].name} gagne !`, `${l.length > 1 ? `${l.map((p) => p.name).join(', ')} : ` : ''}${m} point${m > 1 ? 's' : ''}`, 'pied'); sons.victoire(); sons.foule(1.2); } else { A.titre('Zéro partout !', 'Même le poteau a eu peur', 'pied'); sons.rate(); } confettis(120, -8); musique(0.6); }], [4.6, () => confettis(70, -8)]];
   const joue = (l, t, r) => { while (r < l.length && l[r][0] <= t) { const [q, f] = l[r++]; if (t - q < 0.7) f(); } return r; };
@@ -134,24 +147,24 @@ export function buildVolee(renderer) {
     // Pendant les tirs, la caméra avance un peu vers le but.
     const u = x.l ? H - x.l - x.d : -1; zoom += ((u > 0.1 && u < 1.5 ? 1 : 0) - zoom) * borne(dt * 3); cadre(oeil.add(V(0, 0.3 * zoom, -2 * zoom)), but.add(V(0, 0.45 * zoom, -3 * zoom))); arena.cam = vue.eye.toArray(); arena.vise = vue.look.toArray();
   }
-  const raz = () => { balles.clear(); eclats.length = 0; n = -1; ecart = -1e9; fin = -1; rang = rangFin = 0; vu = null; avant = 0; son = {}; joie = 0; cote = 1; passe = 1; zoom = 0; chute = choc = secoue = sonne = 9; verdict = ''; dejaBut = false; gobe = 0; D.coupe.visible = false; A.titre(); A.vider(); if (monde) for (const p of monde.people.values()) p.volee = null; };
+  const raz = () => { balles.clear(); eclats.length = 0; n = -1; ecart = -1e9; fin = -1; rang = rangFin = 0; vu = null; avant = 0; son = {}; joie = 0; cote = 1; passe = 1; zoom = 0; chute = choc = secoue = sonne = 9; verdict = ''; dejaBut = false; gobe = 0; D.coupe.visible = false; A.titre(); A.vider(); if (monde) for (const p of monde.people.values()) p.volee = p.enFile = null; };
 
   const arena = {
     id: 'volee', root, modele: true, mist: new THREE.Group(), cam: [0, 5.5, 14], vise: [0, 2.5, -7], fov: 46, recul: 1.12,
     mood: { sun: '#fff1d2', sunI: 2.9, sky: '#e8f4ff', ground: '#a8d8a0', hemi: 1.9, env: 0.24, fog: '#c4e8ff', near: 95, far: 380, top: '#3f9ffa', low: '#b4e4ff' },
-    get arrive() { return arrivee >= 0 || fin >= 0.9; }, get ballon() { return x ? Math.min(K.BALLONS, x.n + 1) : 1; },
+    get arrive() { return arrivee >= 0 || fin >= 0.9; }, get tour() { return x ? [x.r + 1, x.m] : [1, 1]; },
     reset(msg) { silence(); raz(); fige = null; x = msg?.snap?.x ?? null; arrivee = msg?.lead ? 0 : -1; musique(1); },
-    quitte(world) { silence(); musique(1); A.fin(); for (const p of world.people.values()) { const o = p.h.root, m = p.h.membres; o.scale.setScalar(1); o.rotation.set(0, 0, 0); p.pose = null; p.volee = null; if (m) { m.body.position.set(0, 0, 0); m.body.rotation.set(0, 0, 0); m.body.scale.setScalar(1); } } },
+    quitte(world) { silence(); musique(1); A.fin(); for (const p of world.people.values()) { const o = p.h.root, m = p.h.membres; o.scale.setScalar(1); o.rotation.set(0, 0, 0); p.pose = null; p.volee = p.enFile = null; if (m) { m.body.position.set(0, 0, 0); m.body.rotation.set(0, 0, 0); m.body.scale.setScalar(1); } } },
     essai(o) { fige = o; }, // moment réglé à la main, pendant les essais : a pour l'ouverture, f pour la fin
     tient(p) { if (x) jouer(p); },
     film: () => (film ? vue : null),
     fx([kind, , , pid, note, ms, points], world) {
       monde = world; if (kind === 'fini') return true; if (kind !== 'frappe') return false; const p = world.people.get(pid); if (!p?.goal || !x) return true;
       const b = balles.get(pid), mien = moi(pid), f = mien ? 1 : 0.35, k = p.color; p.volee = { t: T, note, ms, n };
-      if (note !== RATE && b) { if (b.mode === 'non') b.p.set(p.goal.x, K.HAUT, -K.DEVANT); b.note = note; b.moi = mien; b.qui = p; b.n = n; b.de.copy(b.p); b.de.y = Math.max(0.5, b.de.y); b.mode = 'tir'; b.t = 0; b.filet = false; b.feu = note === LUCARNE; cibler(b, note, ms, k); gerbe(b.de, note === LUCARNE ? 14 : 6, note === LUCARNE ? 3.4 : 2, note === LUCARNE ? feu : [blanc, teinte(p)], 0.4); }
+      if (note !== RATE && b) { if (b.mode === 'non') b.p.set(0, K.HAUT, -K.DEVANT); b.note = note; b.moi = mien; b.qui = p; b.n = n; b.de.copy(b.p); b.de.y = Math.max(0.5, b.de.y); b.mode = 'tir'; b.t = 0; b.filet = false; b.feu = note === LUCARNE; cibler(b, note, ms, k); gerbe(b.de, note === LUCARNE ? 14 : 6, note === LUCARNE ? 3.4 : 2, note === LUCARNE ? feu : [blanc, teinte(p)], 0.4); }
       if (note === LUCARNE) { sons.canon(f); if (mien) world.shake = Math.max(world.shake, 0.22); } else if (note === TRAVERS) sons.travers(f); else if (note === RATE) { if (ms !== 999) sons.vide(f); } else sons.frappe(f);
       if (mien) (points ? sons.points(points > 3 ? 3 : points) : sons.rate());
-      if (points) joie = Math.min(1, joie + 0.3 + note * 0.12); const [sx, sy] = world.project(V(p.goal.x, 3.1 + (mien ? 0.35 : (k % 2) * 0.5), 0)), quand = ms < 0 ? 'Trop tôt !' : 'Trop tard !', d = `${Math.abs(ms)} ms ${ms < 0 ? 'trop tôt' : 'trop tard'}`;
+      if (points) joie = Math.min(1, joie + 0.3 + note * 0.12); const [sx, sy] = world.project(V(0, 3.1 + (mien ? 0.35 : 0), 0)), quand = ms < 0 ? 'Trop tôt !' : 'Trop tard !', d = `${Math.abs(ms)} ms ${ms < 0 ? 'trop tôt' : 'trop tard'}`;
       if (mien) A.mot(sx, sy, note === RATE ? (ms === 999 ? 'Et le ballon ?' : 'Dans le vent !') : note === TRAVERS ? quand : `${['', 'Poteau rentrant !', 'But !', 'Lucarne !'][note]} +${points}`, ms === 999 ? '' : Math.abs(ms) < 6 ? 'À la perfection' : d, COLORS[p.color], true); else A.mot(sx, sy, points ? `+${points}` : 'Raté', '', COLORS[p.color], false);
       return true;
     },
@@ -161,11 +174,11 @@ export function buildVolee(renderer) {
       if (x !== vu) { const e = x.t - now / 1000; ecart = ecart - e > 0.2 ? e : Math.max(ecart - 0.0004, e); } H = arrivee >= 0 ? 0 : Math.max(x.t, Math.min(x.t + 0.25, now / 1000 + ecart)); vu = x;
       if (fige) { x = { ...x, ...fige.x }; arrivee = fige.a ?? -1; if (fige.h !== undefined) H = fige.h; }
       if (arrivee >= 0 && !fige) { arrivee += vrai; rang = joue(piste, arrivee, rang); if (arrivee >= K.ARRIVEE || x.t > 0) { arrivee = -1; A.titre(); musique(1); } }
-      if (x.n !== n && arrivee < 0) { if (n >= 0 && x.c !== cote) passe = 0; if (n < 0) passe = 1; n = x.n; cote = x.c; son = {}; verdict = ''; dejaBut = false; for (const b of balles.values()) if (b.mode === 'vol') b.mode = 'non'; if (sorte() === 'or') { A.titre('Ballon d’or !', 'Il compte double', 'or'); sons.or(); setTimeout(() => { if (n === K.BALLONS - 1 && fin < 0) A.titre(); }, 1500); } else sons.attente(); }
+      if (x.n !== n && arrivee < 0) { if (n >= 0 && x.c !== cote) passe = 0; if (n < 0) passe = 1; n = x.n; cote = x.c; son = {}; verdict = ''; dejaBut = false; for (const b of balles.values()) if (b.mode === 'vol') b.mode = 'non'; annoncer(); }
       if (x.w) { fin = fige?.f ?? (fin < 0 ? 0 : fin + vrai); if (!fige) rangFin = joue(pisteFin, fin, rangFin); joie = 1; const g = gagnants(); D.coupe.visible = g.length > 0 && fin > 3; if (D.coupe.visible) { const k = borne((fin - 3) / 0.38), z = -8.2; D.coupe.scale.setScalar(0.95); D.coupe.position.set(0, mix(9.5, g.length > 1 ? 0.05 : 2.72 + Math.abs(Math.sin(fin * 7)) * 0.27, k * k), g.length > 1 ? z - 1.6 : z - 0.12); D.coupe.rotation.set(0, Math.PI + (1 - k) * 5 + (g.length > 1 ? fin : Math.sin(fin * 3) * 0.3), 0); } } else if (fin >= 0) { fin = -1; D.coupe.visible = false; A.titre(); musique(1); }
       if (world.panel === 'resultats') A.titre();
-      const u = x.l ? H - x.l - x.d : -1; if (u > 0.36 && !verdict && n >= 0) { const l = gens().map((p) => p.volee).filter((s) => s?.n === n), b = l.filter((s) => s.note && s.note !== TRAVERS).length; verdict = b ? `${b} but${b > 1 ? 's' : ''} !` : 'Raté !'; if (!b) setTimeout(() => sons.ouh(1), 250); }
-      D.afficher(fin >= 0 ? 'Coup de sifflet' : arrivee >= 0 || n < 0 ? 'Poulpe fiction' : `Ballon ${n + 1} sur ${K.BALLONS}`, choc < 1.5 ? 'AÏE !' : fin >= 0 ? 'FINI !' : arrivee >= 0 ? 'BIENVENUE' : verdict ? verdict.toUpperCase() : sorte() === 'or' ? 'COMPTE DOUBLE' : x.l ? 'FRAPPE…' : 'ATTENTION…', choc < 1.5 ? '#ff7a6b' : '#ffe07a');
+      const u = x.l ? H - x.l - x.d : -1; if (u > 0.36 && !verdict && n >= 0) { const l = gens().map((p) => p.volee).filter((s) => s?.n === n), b = l.filter((s) => s.note && s.note !== TRAVERS).length; verdict = b ? 'But !' : 'Raté !'; if (!b) setTimeout(() => sons.ouh(1), 250); }
+      D.afficher(fin >= 0 ? 'Coup de sifflet' : arrivee >= 0 || n < 0 ? 'Poulpe fiction' : `Tour ${x.r + 1} sur ${x.m}`, choc < 1.5 ? 'AÏE !' : fin >= 0 ? 'FINI !' : arrivee >= 0 ? 'BIENVENUE' : verdict ? verdict.toUpperCase() : sorte() === 'or' ? 'COMPTE DOUBLE' : x.l ? 'FRAPPE…' : 'ATTENTION…', choc < 1.5 ? '#ff7a6b' : '#ffe07a');
       joie = Math.max(arrivee >= 0 ? 0.5 : 0, joie - dt * 0.35); D.debut(); D.vit(dt, joie);
       if (arrivee > Q.PELICAN && arrivee < Q.PIEUVRE) { const t = arrivee - Q.PELICAN - 0.3, a = V(PX * cote - 2.1 * cote, 4.1, PZ + 1.1); for (let i = 0; i < 6; i++) { const k = (t - i * 0.27) / 0.5; if (k > 0 && k < 1) { const p = entre(V(a.x - 5 * cote, 1, a.z + 2 + (i % 3)), a, k); p.y += Math.sin(k * Math.PI) * 2.6; const s = RAYON * (1 - 0.45 * k * k); D.put(D.balles, p.x, p.y, p.z, s, s, s, blanc, D.q.setFromEuler(D.e3.set(T * 8, i, 0))); D.put(D.pentas, p.x, p.y, p.z, s, s, s, couleurs[i], D.q); } } if (t > 0 && Math.floor((t - 0.5) / 0.27) > gobe - 1 && gobe < 6) { gobe++; sons.rebond(); } }
       if (arrivee < 0) { rouler(dt); reperer(); } betes(dt); voler(dt); camera(dt); D.fin();

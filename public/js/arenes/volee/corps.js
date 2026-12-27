@@ -6,6 +6,8 @@ const raz = (m) => { m.body.position.set(0, 0, 0); m.body.rotation.set(0, 0, 0);
 export const POSES = {
   // Prêt à frapper : petits appuis, bras écartés, regard vers le pélican. r : angle du regard ; k : tension quand le ballon est en l'air.
   attend: (T, i, r, k) => avec(k < 0.05 ? 'repos' : null, (m) => { raz(m); const w = T * (7 + k * 3) + i * 1.7, s = Math.sin(w); m.body.position.y = Math.abs(s) * 0.05 - k * 0.05; m.body.rotation.set(0.1 + k * 0.08, r * 0.25, s * 0.03); m.head.rotation.set(-0.12 - k * 0.12, r * 0.75, 0); m.lL.rotation.set(-0.12 * k + s * 0.14, 0, -0.14); m.lR.rotation.set(0.14 * k - s * 0.14, 0, 0.14); m.aL.rotation.set(-0.35, 0, -0.55 - k * 0.25); m.aR.rotation.set(-0.35, 0, 0.55 + k * 0.25); }),
+  // Petite course pour avancer dans la file ou retourner au bout.
+  court: (T, i) => avec('course', (m) => { raz(m); const s = Math.sin(T * 17 + i); m.body.position.y = Math.abs(s) * 0.1; m.body.rotation.x = 0.16; m.lL.rotation.x = s * 0.95; m.lR.rotation.x = -s * 0.95; m.aL.rotation.set(-s * 0.9, 0, -0.3); m.aR.rotation.set(s * 0.9, 0, 0.3); }),
   // La reprise : q, secondes depuis l'appui. Le corps bascule en arrière, la jambe droite fouette vers le haut.
   frappe: (q, T, parfait) => (m) => {
     raz(m); const a = borne(q / 0.07), b = doux(0.24, 0.6, q), f = a * (1 - b); m.body.position.y = Math.sin(borne(q / 0.55) * Math.PI) * (parfait ? 0.5 : 0.22); m.body.rotation.set(-0.5 * f, 0.35 * f, 0.18 * f); m.lR.rotation.set(mix(0.9, -1.75, a) * (1 - b), 0, 0.1); m.lL.rotation.set(0.35 * f, 0, -0.08); m.aL.rotation.set(-0.9 * f, 0, -0.5 - 1.1 * f); m.aR.rotation.set(0.7 * f, 0, 0.5 + 0.9 * f); m.head.rotation.x = 0.3 * f;
