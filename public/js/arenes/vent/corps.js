@@ -17,7 +17,7 @@ export function habiller(p, G) {
 }
 export function rendre(p) {
   const o = p.h.root, m = p.h.membres; o.rotation.order = 'XYZ'; o.rotation.set(0, 0, 0); o.scale.setScalar(1); p.pose = null; if (!p.plage) return;
-  for (const [x, v] of p.plage.sauve) x.visible = v; for (const x of [...p.plage.ajouts, ...(p.plage.taches ?? []).map((t) => t.g)]) x.removeFromParent(); if (m) { m.head.position.set(0, 1.42, 0); m.body.position.set(0, 0, 0); m.body.scale.setScalar(1); p.h.gros?.(0); } p.plage = null;
+  for (const [x, v] of p.plage.sauve) x.visible = v; for (const x of [...p.plage.ajouts, ...(p.plage.taches ?? []).map((t) => t.g)]) x.removeFromParent(); if (m) { m.head.position.set(0, m.head.userData.cou ?? 1.42, 0); m.body.position.set(0, 0, 0); m.body.scale.setScalar(1); p.h.gros?.(0); } p.plage = null;
 }
 // leve : lunettes de 0 (sur le nez) à 1 (relevées sur le front) ; charge : joues de 0 à 1.
 export function visage(P, leve, charge, T) {
@@ -25,7 +25,7 @@ export function visage(P, leve, charge, T) {
   for (const j of P.joues) { j.visible = g > 0; j.scale.setScalar(Math.max(0.01, 0.6 + g * 0.6)); } P.bouche.visible = charge >= 0 || charge === -2; P.bouche.scale.setScalar(charge === -2 ? 1.5 : 1);
 }
 // Poses, corps couché sur le dos. Avec root.rotation.x = -90° : x vers la droite, y vers la tête, z vers le ciel.
-const base = (m, y = 0) => { m.body.position.set(0, y, 0); m.body.rotation.set(0, 0, 0); m.body.scale.setScalar(1); m.head.position.set(0, 1.42, 0.12); m.head.rotation.set(0, 0, 0); };
+const base = (m, y = 0) => { m.body.position.set(0, y, 0); m.body.rotation.set(0, 0, 0); m.body.scale.setScalar(1); m.head.position.set(0, m.head.userData.cou ?? 1.42, 0.12); m.head.rotation.set(0, 0, 0); };
 export const POSES = {
   bronze: (T, i) => (m) => { base(m); const r = Math.sin(T * 1.9 + i) * 0.5 + 0.5; m.torse.scale.set(1 + r * 0.02, 1, 1 + r * 0.07); m.head.rotation.set(0.05, Math.sin(T * 0.5 + i * 2) * 0.12, 0); m.aL.rotation.set(-0.15, 0, i % 3 === 1 ? -0.5 : -2.45); m.aR.rotation.set(-0.15, 0, i % 3 === 2 ? 0.5 : 2.45); m.lL.rotation.set(0.06, 0, -0.1); m.lR.rotation.set(i % 2 ? Math.max(0, Math.sin(T * 6)) * -0.12 : 0.06, 0, 0.1 + (i % 2 ? 0.05 : 0)); },
   vise: (T, i, a, k, tir, tape, rit) => (m) => { // a : direction visée ; k : charge ou -1 ; tir, tape, rit : secondes depuis chaque évènement
