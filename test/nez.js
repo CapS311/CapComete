@@ -1,21 +1,24 @@
 // Ça me monte au nez : règles, puis équilibre mesuré avec des bots.
 import assert from 'node:assert/strict';
 import { Mini } from '../game/minigames.js';
-import { NEZ as K, CALME, AT, TCHOUM, LIBRE, GLISSE, DOIGT, TIENT, DEHORS, poils, usure, vies } from '../shared/nez.js';
+import { NEZ as K, CALME, AT, TCHOUM, LIBRE, GLISSE, DOIGT, TIENT, DEHORS, calme, poils, vies } from '../shared/nez.js';
 
 const DT = 1 / 30, N = +process.argv[2] || 40, make = (n, auto = false, level = 1) => new Mini('nez', Array.from({ length: n }, (_, i) => ({ pid: i + 1, auto })), level), passe = (w, s) => { for (let t = 0; t < s - 1e-9; t += DT) w.step(DT); }, pose = (p, x, z) => Object.assign(p, { x, z, vx: 0, vz: 0 }), appuie = (w, pid) => { w.input(pid, 0, 0, true); w.step(DT); w.input(pid, 0, 0, false); };
-const phase = (w, f, d) => w.def.passe(w, f, d), seul = (w, x, z) => { w.poils = [{ x, z, use: 0, casse: false, l: [] }]; };
-for (let n = 2; n <= 8; n++) for (let t = 1; t < 9; t++) assert(poils(n, t) >= 1 && poils(n, t) < n); assert(usure(1, 9) * K.SOUFFLE < 1 && usure(2, 1) * K.SOUFFLE < 1 && usure(3, 2) * K.SOUFFLE > 1 && usure(2, 6) * K.SOUFFLE > 1);
-{ // au calme on n'attrape rien ; pendant les « At… » on prend le poil, puis les pieds du premier
-  const w = make(3), [a, b, c] = w.players; seul(w, -4, 0); pose(a, -4, 0.5); pose(b, -3, -1); pose(c, 5, 4); appuie(w, 1); assert.equal(a.etat, GLISSE); passe(w, 0.6); phase(w, AT, 9); appuie(w, 1); assert.equal(a.etat, TIENT); appuie(w, 2); assert.equal(b.etat, TIENT); assert.deepEqual(w.poils[0].l.map((p) => p.pid), [1, 2]); appuie(w, 3); assert.equal(c.etat, GLISSE);
-  for (let i = 0; i < 8; i++) appuie(w, 1); assert.equal(b.etat, GLISSE); assert.equal(a.etat, TIENT); // secoué, le deuxième lâche
-  phase(w, TCHOUM, K.SOUFFLE); passe(w, K.SOUFFLE - 0.1); assert.equal(a.etat, TIENT); assert.equal(b.etat, DEHORS); assert.equal(b.vies, vies(3) - 1); assert.equal(c.etat, DEHORS); passe(w, 0.2); assert.equal(w.phase, CALME); assert.equal(b.etat, LIBRE); assert.equal(w.tour, 2);
+const phase = (w, f, d) => w.def.passe(w, f, d), seuls = (w, ...l) => { w.poils = l.map(([x, z]) => ({ x, z, p: null })); };
+for (let n = 2; n <= 8; n++) assert(poils(n) >= 1 && poils(n) < n);
+{ // au calme on n'attrape rien ; pendant les « At… » on prend le poil en passant dessus, un seul par crotte
+  const w = make(3), [a, b, c] = w.players; seuls(w, [-4, 0]); w.duree = 9; pose(a, -4, 0.3); pose(b, 0, 0); pose(c, 5, 4); passe(w, 0.3); assert.equal(a.etat, LIBRE); phase(w, AT, 9); passe(w, 0.3); assert.equal(a.etat, TIENT); assert.equal(w.poils[0].p, a);
+  w.input(2, -1, 0, false); passe(w, 1); assert.equal(b.etat, LIBRE, 'un poil tenu ne se partage pas'); assert.equal(a.etat, TIENT);
+  pose(b, -0.6, 0); w.input(2, -1, 0, true); w.step(DT); w.input(2, -1, 0, false); passe(w, 0.2); assert.equal(a.etat, GLISSE, 'un élan déloge'); passe(w, 0.4); assert.equal(b.etat, TIENT); w.input(2, 0, 0, false);
+  passe(w, 1); pose(a, b.x + 1.6, 0); appuie(w, 2); assert.equal(a.etat, GLISSE, 'le coup de coude écarte'); assert.equal(b.etat, TIENT);
+  phase(w, TCHOUM, K.SOUFFLE); passe(w, K.SOUFFLE - 0.1); assert.equal(b.etat, TIENT); assert.equal(a.etat, DEHORS); assert.equal(a.vies, vies(3) - 1); assert.equal(c.etat, DEHORS); passe(w, 0.2); assert.equal(w.phase, CALME); assert.equal(a.etat, LIBRE); assert.equal(w.tour, 2);
 }
-{ // trop de monde sur un poil : toute la grappe s'envole ; la dernière crotte gagne
-  const w = make(4), [a, b, c, d] = w.players; w.players.forEach((p) => { p.vies = 1; }); w.poils = [-4, 4].map((z) => ({ x: -3, z, use: 0, casse: false, l: [] })); pose(a, -3, -4); pose(b, -2, -4.6); pose(c, -2, -3.4); pose(d, -3, 4); phase(w, AT, 9); [1, 2, 3, 4].forEach((i) => appuie(w, i)); assert.equal(w.poils[0].l.length, 3); w.tour = 3; phase(w, TCHOUM, K.SOUFFLE); passe(w, K.SOUFFLE - 0.05); assert(!a.alive && !b.alive && !c.alive && d.alive); assert(w.fin >= 0); assert.equal(w.results()[0].pid, 4); assert.equal(w.results()[1].pid, 1);
+{ // celui qui vient d'attraper est à l'abri un court instant ; la dernière crotte gagne, le plus loin de la sortie passe devant
+  const w = make(3), [a, b, c] = w.players; seuls(w, [-4, 0]); pose(a, -4, 0); pose(b, -2.4, 0); pose(c, 6, 4); phase(w, AT, 9); w.step(DT); w.input(2, -1, 0, true); w.step(DT); w.input(2, 0, 0, false); passe(w, 0.15); assert.equal(a.etat, TIENT);
+  w.players.forEach((p) => { p.vies = 1; }); pose(b, -5, 4); phase(w, TCHOUM, K.SOUFFLE); passe(w, K.SOUFFLE); assert(w.fin >= 0); assert.deepEqual(w.results().map((r) => r.pid), [1, 2, 3]);
 }
 { // le doigt colle ceux qu'il touche et les ramène vers la sortie
-  const w = make(2), [a, b] = w.players; w.tour = 2; pose(a, 0, 0); pose(b, 0, 0.1); w.doigt = { z: 0, bout: -1, x: 12, e: 0 }; passe(w, K.DOIGT[0] + K.DOIGT[1] + K.DOIGT[2] + 0.1); assert.equal(a.etat, DOIGT); passe(w, 1.4); assert(a.x > 5, a.x); assert(a.alive);
+  const w = make(2), [a, b] = w.players; w.tour = 2; pose(a, 0, 0); pose(b, 0, 0.1); w.duree = calme(2); w.doigt = { z: 0, bout: -1, x: 12, e: 0 }; passe(w, K.DOIGT[0] + K.DOIGT[1] + K.DOIGT[2] + 0.1); assert.equal(a.etat, DOIGT); passe(w, 1.4); assert(a.x > 5, a.x); assert(a.alive);
 }
 { const w = make(8); while (!w.over) w.step(DT); assert(w.t < w.limit); assert.equal(w.players.filter((p) => p.alive).length, 1); }
 await Promise.resolve();

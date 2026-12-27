@@ -11,6 +11,7 @@ function bruit(freq, { vol = 0.4, dur = 0.3, to = null, q = 0.8, dans = 0 } = {}
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); n.connect(f).connect(g).connect(s.master); n.start(t); n.stop(t + dur + 0.05);
 }
 const SONS = {
+  elan: () => { bruit(900, { vol: 0.16, dur: 0.14, to: 300 }); }, pousse: () => { bruit(380, { vol: 0.3, dur: 0.12, to: 160 }); note(240, { type: 'triangle', vol: 0.22, dur: 0.16, to: 120 }); },
   at: (k) => { note(210 + k * 60, { type: 'sawtooth', vol: 0.07, dur: 0.34, to: 330 + k * 90 }); bruit(900, { vol: 0.14, dur: 0.36, to: 2400, q: 1.6 }); },
   tchoum: () => { note(520, { type: 'sawtooth', vol: 0.12, dur: 0.12, to: 240 }); bruit(2600, { vol: 0.5, dur: 0.3, to: 900, q: 0.5 }); bruit(700, { vol: 0.42, dur: 2.0, to: 260, q: 0.5, dans: 0.12 }); note(95, { vol: 0.4, dur: 0.6, to: 45, dans: 0.05 }); },
   rien: () => { note(330, { type: 'sawtooth', vol: 0.07, dur: 0.55, to: 130 }); bruit(1400, { vol: 0.12, dur: 0.5, to: 400 }); }, renifle: () => { bruit(700, { vol: 0.12, dur: 0.5, to: 1900, q: 1.4 }); },
