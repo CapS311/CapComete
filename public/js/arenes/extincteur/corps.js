@@ -1,4 +1,5 @@
 // Poses d'Extincteur Express, et l'extincteur que chacun tient. Repère du personnage : z vers l'avant, y vers le haut.
+import { avec } from '../../brume/capture.js';
 import { borne, mix } from './decor.js';
 const raz = (m) => { m.body.position.set(0, 0, 0); m.body.rotation.set(0, 0, 0); m.body.scale.setScalar(1); m.head.rotation.set(0, 0, 0); m.lL.rotation.set(0, 0, 0); m.lR.rotation.set(0, 0, 0); };
 // Chaque pose place aussi l'extincteur (e) : position, angles, taille.
@@ -18,6 +19,6 @@ export const POSES = {
   salue: (e, T) => (m) => { raz(m); const k = Math.sin(T * 5) * 0.5 + 0.5; m.body.rotation.x = k * 0.4; m.aR.rotation.set(-0.3, 0, 2.5); m.aL.rotation.set(-1.0, 0, 0.35); tenir(e, -0.15, 0.8, 0.42); },
   gagne: (e, T) => (m) => { raz(m); m.body.position.y = Math.abs(Math.sin(T * 7)) * 0.24; m.aL.rotation.set(0, 0, -2.8 + Math.sin(T * 14) * 0.2); m.aR.rotation.set(0, 0, 2.8 - Math.sin(T * 14) * 0.2); m.head.rotation.set(-0.15, 0, Math.sin(T * 7) * 0.1); m.lL.rotation.z = -0.12; m.lR.rotation.z = 0.12; tenir(e, 0, 2.15, 0); },
   affole: (e, T, i) => (m) => { raz(m); const w = T * 15 + i; m.body.position.y = Math.abs(Math.sin(w)) * 0.12; m.lL.rotation.x = Math.sin(w) * 0.9; m.lR.rotation.x = -Math.sin(w) * 0.9; m.aL.rotation.set(0, 0, -2.7 + Math.sin(w * 1.3) * 0.35); m.aR.rotation.set(0, 0, 2.7 + Math.sin(w * 1.3) * 0.35); m.head.rotation.z = Math.sin(w) * 0.12; tenir(e, 0, -9, 0); },
-  tranquille: (e, T, i) => (m) => { raz(m); const w = Math.sin(T * 2.4 + i * 1.3); m.body.rotation.z = w * 0.05; m.head.rotation.set(0.12, w * 0.15, 0); m.aL.rotation.set(i % 2 ? -1.3 : -0.1, 0, -0.2); m.aR.rotation.set(i % 2 ? -0.1 : -1.4 + w * 0.2, 0, 0.2); tenir(e, 0, -9, 0); },
+  tranquille: (e, T, i) => avec('repos', (m) => { raz(m); const w = Math.sin(T * 2.4 + i * 1.3); m.body.rotation.z = w * 0.05; m.head.rotation.set(0.12, w * 0.15, 0); m.aL.rotation.set(i % 2 ? -1.3 : -0.1, 0, -0.2); m.aR.rotation.set(i % 2 ? -0.1 : -1.4 + w * 0.2, 0, 0.2); tenir(e, 0, -9, 0); }),
   regarde: (e, T, i, haut) => (m) => { raz(m); m.head.rotation.set(-0.5 * haut, Math.sin(T + i) * 0.1, 0); m.aL.rotation.set(-0.2, 0, -0.25); m.aR.rotation.set(-2.1 * haut, 0, 0.35); tenir(e, 0, -9, 0); },
 };

@@ -89,7 +89,7 @@ export function buildPanne(renderer) {
           if (t < 1.35) { o.position.set(v.fx + v.dx * t, v.fy + 1.2 * t - 11 * t * t, v.fz + v.dz * t); o.rotation.x = t * 4; v.geste = 'tombe'; type = 3; visage = 1; }
           else if (k < 1) { if (!v.boing) { v.boing = true; son('ressort'); } o.position.set(v.fx + v.dx + (q[0] - v.fx - v.dx) * k, -10 + (q[1] + 10) * k + Math.sin(k * PI) * 5.2, v.fz + v.dz + (q[2] - v.fz - v.dz) * k); o.rotation.x = -k * PI * 4; v.geste = 'tombe'; type = 3; visage = 0.9; }
           else { o.position.set(q[0], q[1], q[2]); v.geste = fin >= 0 ? (gagne ? 'decu' : 'joie') : k < 2.4 ? 'decu' : null; type = 5; visage = fin >= 0 && !gagne ? 0.2 : 0.45; }
-          face = k < 1 ? 0 : Math.atan2(-q[0], 14); v.face = face; if (v.geste !== avant && avant && !v.geste && p.h.membres) raz(p.h.membres); v.g?.regle(type, visage, temps + n, 0); o.rotation.y = face; return { air: false, speed: 0, face };
+          face = k < 1 ? 0 : Math.atan2(-q[0], 14); v.face = face; if (v.geste !== avant && avant && !v.geste && p.h.membres) raz(p.h.membres); v.g?.regle(type, visage, temps + n, 0); o.rotation.y = face; return { air: false, speed: 0, face, joie: v.geste === 'joie' };
         }
         v.mort = -1; v.boing = false; const l = x.j.length;
         if (arrivee >= 0 && arrivee < LACHE) { gx = (n - (l - 1) / 2) * Math.min(2.1, 8.4 / l); gz = -2.3; vif = 99; face = 0; v.geste = 'accroche'; type = 3; visage = arrivee > MONTE ? 1 : 0.6; } else if (arrivee >= 0) { vif = 7; face = 0; type = 3; visage = 0.4; }
@@ -99,7 +99,7 @@ export function buildPanne(renderer) {
         v.plat += ((j[2] && fin < 0 ? 1 : 0) - v.plat) * Math.min(1, dt * (j[2] ? 26 : 9)); const e = v.plat; o.scale.set(TAILLE * (1 + e * 0.45), TAILLE * (1 - e * 0.72), TAILLE * (1 + e * 0.45)); const saut = j[3] && fin < 0 ? 0.35 : arrivee >= LACHE && arrivee < LACHE + 0.4 ? Math.sin((arrivee - LACHE) / 0.4 * PI) * 0.7 : 0;
         monter(v.x, v.z, 0.03); o.position.copy(P); o.position.y += saut; o.rotation.x = b * 0.55; o.rotation.z = -a * 0.55; vite = v.geste ? 0 : v.vite;
       }
-      if (avant && !v.geste && p.h.membres) raz(p.h.membres); v.face = face; if (v.geste) o.rotation.y = face; v.g?.regle(type, borne(visage), temps + n, 0); return { air: false, speed: vite, face };
+      if (avant && !v.geste && p.h.membres) raz(p.h.membres); v.face = face; if (v.geste) o.rotation.y = face; v.g?.regle(type, borne(visage), temps + n, 0); return { air: false, speed: vite, face, joie: v.geste === 'joie' };
     },
     fx([kind, fx, fz, c, d], world) {
       const tape = (k) => { world.shake = Math.max(world.shake, k); }, chef = mien(x?.s), y = sol(fx, fz, a, b);
@@ -143,7 +143,7 @@ export function buildPanne(renderer) {
       for (let i = chutes.length - 1; i >= 0; i--) { const q = chutes[i]; q.vy -= 22 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.r += dt * 4; if (q.y < -16) { chutes.splice(i, 1); continue; } D.met(D.poids[q.g], q.x, q.y, q.z, q.r, 0, q.r * 0.7); }
       // Personnages : gestes et anneaux de couleur
       for (const [pid, v] of vus) {
-        const p = people.get(pid), m = p?.h.membres; if (!p?.goal) continue; if (m && v.geste) GESTES[v.geste](m, temps + pid, v.vite);
+        const p = people.get(pid), m = p?.h.membres; if (!p?.goal) continue; if (m && v.geste && !(v.geste === 'joie' && p.h.demarche)) GESTES[v.geste](m, temps + pid, v.vite);
         if (v.sol && !(enFin && gagne)) { const col = COLORS[p.color]; D.met2(D.anneaux, v.x, 0.06, v.z, 0, 0, 0, 0.7, col, 1.2); if (mien(pid)) D.met2(D.anneaux, v.x, 0.05, v.z, 0, 0, 0, 0.92, '#ffffff', 1.1); if (v.geste === 'glisse' && Math.random() < dt * 20) { monter(v.x, v.z, 0.1); jette(P.x, P.y, P.z, 1, POUSSIERE, { force: 0.5, haut: 1.4, vie: 0.45 }); } }
         if (v.seul) { const col = COLORS[p.color]; D.met(D.anneaux, sx, K.HAUT + 0.02, sz, 0, 0, 0, 1.12, col, 1.4); if (mien(pid)) D.met(D.anneaux, sx, K.HAUT - 0.3, sz, 0, 0, 0, 1.05, '#ffffff', 1.2); }
       }

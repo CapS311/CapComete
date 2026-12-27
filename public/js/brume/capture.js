@@ -28,5 +28,7 @@ export function captureALaPhase(phase, c, pas = 'marche') { // pas : animation d
 export const foulee = (c, pas = 'marche') => { if (!fiche) return 0; const l = (id) => fiche.table[id].vitesse * longueur(id); return l(pas) * (1 - c) + l('course') * c; };
 // Instant dans un passage, pour un personnage qui lit lui-même les animations de son modèle (natif.js) : à t secondes, ou à une phase du pas.
 export const instant = (id, t, phase = null) => (fiche ? (phase === null ? t % longueur(id) : ((phase + fiche.table[id].contact) % 1) * longueur(id)) : 0);
+// Pose d'un mini-jeu que l'animation de CapS peut remplacer (repos, marche, course, danse) pour les personnages qui ont les leurs ; les autres gardent la pose.
+export const avec = (nom, pose) => { if (nom) pose.anime = nom; return pose; };
 // Numéro du passage, seulement quand la fin ne rejoint pas le début : le changement est alors fondu.
 export const passage = (id, t) => (CAPTURES[id].raccord && fiche ? Math.floor(t / longueur(id)) : 0);

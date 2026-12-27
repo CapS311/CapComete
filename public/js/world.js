@@ -352,12 +352,12 @@ export class World {
       }
     } else if (p.moves.length) {
       const m = p.moves[0]; m.from ??= o.position.clone(); m.t = (m.t || 0) + dt / m.dur;
-      const t = Math.min(1, m.t); let u = t, de = m.from, vers = m.to;
-      if (m.pts) { m.pts[0] = m.from; const d = t * m.cumul.at(-1); let i = 1; while (i < m.pts.length - 1 && m.cumul[i] < d) i++; de = m.pts[i - 1]; vers = m.pts[i]; o.position.lerpVectors(de, vers, (d - m.cumul[i - 1]) / (m.cumul[i] - m.cumul[i - 1] || 1)); u = t < 1 ? (t * m.pas) % 1 : 1; } else o.position.lerpVectors(m.from, m.to, t); o.position.y += Math.sin(u * Math.PI) * m.hop;
+      const t = Math.min(1, m.t), court = p.h.marcheur && m.hop < 1 && !m.gaz && !m.cap; /* il a sa propre démarche : pas de saut de case en case */ let u = t, de = m.from, vers = m.to;
+      if (m.pts) { m.pts[0] = m.from; const d = t * m.cumul.at(-1); let i = 1; while (i < m.pts.length - 1 && m.cumul[i] < d) i++; de = m.pts[i - 1]; vers = m.pts[i]; o.position.lerpVectors(de, vers, (d - m.cumul[i - 1]) / (m.cumul[i] - m.cumul[i - 1] || 1)); u = t < 1 ? (t * m.pas) % 1 : 1; } else o.position.lerpVectors(m.from, m.to, t); if (!court) o.position.y += Math.sin(u * Math.PI) * m.hop;
       if (m.roule) { const L = m.cumul.at(-1), d = t * L, a = surTrajet(m.pts, m.cumul, d + 2.2), b = surTrajet(m.pts, m.cumul, d - 0.6), suite = p.moves[1], c = d + 2.2 > L && suite?.pts ? surTrajet(suite.pts, suite.cumul, d + 2.2 - L) : a; face = Math.atan2(c.x - b.x, c.z - b.z); p.pente = Math.atan2(c.y - b.y, Math.max(0.5, Math.hypot(c.x - b.x, c.z - b.z))); }
       else if (m.cap) face = m.cap(); /* cap : porté par la scène, il ne marche pas */ else if (m.hop < 2) face = Math.atan2(vers.x - de.x, vers.z - de.z);
       if (m.spin) o.rotation.y += dt * 16;
-      air = m.hop > 2 || !!m.gaz; porte = !!m.cap; if (m.gaz) for (let i = 0; i < 2; i++) this.board.ctx?.gaz?.lache(o.position.clone().setY(o.position.y + 0.7), V(m.from.x - m.to.x, 0.6, m.from.z - m.to.z), 0.62, 0.9, 2.4, 0.7); if (!air && !porte) bond = u;
+      air = m.hop > 2 || !!m.gaz; porte = !!m.cap; if (m.gaz) for (let i = 0; i < 2; i++) this.board.ctx?.gaz?.lache(o.position.clone().setY(o.position.y + 0.7), V(m.from.x - m.to.x, 0.6, m.from.z - m.to.z), 0.62, 0.9, 2.4, 0.7); if (!air && !porte && !court) bond = u;
       if (t >= 1) { p.moves.shift(); if (m.boom) this.burst(m.to, '#fff', 16); }
     } else {
       const rest = this.rest(p); o.position.lerp(rest, damp(7, dt)); o.visible = true;
@@ -372,7 +372,7 @@ export class World {
       p.kart.humeur = joie ? 'joie' : e === 'bouder' || p.stun ? 'mal' : null; p.kart.avance(dt, speed, (o.rotation.y - cap0) / Math.max(dt, 0.004) * (Math.abs(o.rotation.y - cap0) < 1 ? 1 : 0), p.pente ?? 0, air); p.h.update(dt, { pose: p.kart.pose }); return;
     }
     if (this.fete(p)) return; // voir joueFete
-    p.h.update(dt, { pose: g?.pose ?? null, emote: p.emote ?? pose?.tenue ?? null, speed: porte || (g && g.saut !== null) ? 0 : speed, air, saut, bond, bravo: (this.arena?.id === 'podium' && !p.cheer) || !!g?.bravo, stun: p.stun && !!this.arena && !(this.arena.vol && !p.alive), cheer: g && g.saut !== null ? false : p.cheer || !!g?.cheer || (!this.arena && this.gains.fete(p.pid)), rush: p.rush, squash: p.squash, coup: p.coup }); p.coup = Math.max(0, (p.coup || 0) - dt); p.rush = Math.max(0, (p.rush || 0) - dt); p.squash = Math.max(0, (p.squash || 0) - dt);
+    p.h.update(dt, { pose: g?.pose ?? null, emote: p.emote ?? pose?.tenue ?? null, speed: porte || (g && g.saut !== null) ? 0 : speed, air, saut, bond, bravo: (this.arena?.id === 'podium' && !p.cheer) || !!g?.bravo, stun: p.stun && !!this.arena && !(this.arena.vol && !p.alive), cheer: g && g.saut !== null ? false : p.cheer || !!g?.cheer || (!!pose?.joie && p.h.demarche) || (!this.arena && this.gains.fete(p.pid)), rush: p.rush, squash: p.squash, coup: p.coup }); p.coup = Math.max(0, (p.coup || 0) - dt); p.rush = Math.max(0, (p.rush || 0) - dt); p.squash = Math.max(0, (p.squash || 0) - dt);
   }
   // Repère au sol des mini-jeux, à la place des pseudos : couleur du joueur, ou de son équipe ; bord blanc pour ceux de cet écran.
   // Bousculade dessine le sien, avec la recharge.

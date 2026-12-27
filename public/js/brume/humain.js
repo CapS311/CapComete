@@ -33,7 +33,8 @@ export function makeHuman(color, perso = null) {
   const ami = connu(perso) ? membresPerso(perso, color, body) : null, base = () => { const torse = fill(new THREE.Group(), 'corps'); body.add(torse); const head = fill(new THREE.Group(), 'tete'); head.position.y = 1.42; body.add(head); return { torse, head, aL: limb('bras', -0.3, 1, false), aR: limb('bras', 0.3, 1, true), lL: limb('jambe', -0.125, 0.52, true), lR: limb('jambe', 0.125, 0.52, false) }; };
   const { torse, head, aL, aR, lL, lR } = ami ?? base(), ecart = ami?.ecart ?? 0.3, [vt, vy] = ami?.ventre ?? [1, 0.72]; let ventre = null, peau = null, bras = 0;
   const membres = { body, torse, head, aL, aR, lL, lR }, vie = animer(root, membres, ami?.mesures ?? MESURES, ami, color % 8);
-  return { root, membres, mimique: ami?.mimique ?? null, casque: ami?.casque ?? null,
+  return { root, membres, get demarche() { return !!ami?.mesures.demarche; }, // lue à chaque usage : elle peut changer en cours de route
+    mimique: ami?.mimique ?? null, casque: ami?.casque ?? null,
     // Ventre plus ou moins rond, de 0 à 1 et au-delà.
     gros(k) {
       if (!ventre && k > 0) { const g = new THREE.SphereGeometry(0.3, 28, 20); g.setAttribute('teinte', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(Math.SQRT1_2), 3)); ventre = new THREE.Mesh(g, mat(ami?.maillot ?? shirt, 0.78, 0.5)); ventre.castShadow = ventre.receiveShadow = true; body.add(ventre); }
@@ -42,6 +43,6 @@ export function makeHuman(color, perso = null) {
     },
     // Teint changé (malade, rouge d'effort) : k de 0 à 1.
     teint(c, k) { if (ami) return ami.teint(c, k); peau ??= (() => { const m = mat(look.skin, 0.55, 0.35, true); root.traverse((o) => { if (o.isMesh && o.name === 'skin') o.material = m; }); return m; })(); peau.color.set(look.skin).lerp(vert.set(c), k); },
-    regleDemarche: vie.regleDemarche, update: vie.update,
+    regleDemarche: vie.regleDemarche, get marcheur() { return vie.marcheur; }, update: vie.update,
   };
 }

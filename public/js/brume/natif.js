@@ -64,17 +64,37 @@ export function creerNatif(N, U) {
     for (let i = 0; i < os.length; i++) { const p = N.parent[i]; cible[i].p.copy(N.loc[i].p); if (!veut[i]) { cible[i].q.copy(N.loc[i].q); monde[i].copy(p < 0 ? N.Rm[i] : monde[p]).multiply(p < 0 ? q.identity() : cible[i].q); continue; } monde[i].copy(veut[i]).multiply(N.Rm[i]); if (p < 0) cible[i].q.copy(solQ).multiply(monde[i]); else cible[i].q.copy(monde[p]).invert().multiply(monde[i]); }
     body.updateMatrix(); bassin.updateMatrix(); a.copy(N.hanches).multiplyScalar(N.k).applyMatrix4(bassin.matrix).applyMatrix4(body.matrix); haut.updateWorldMatrix(true, false); cible[R.Hips].p.copy(a.applyMatrix4(m1.multiplyMatrices(m2.copy(arm.parent.matrixWorld).invert(), haut.matrixWorld).invert()));
   }
+  // Pas de côté ou en arrière : le bassin se tourne vers la marche, le buste reste face au jeu.
+  const tourneBassin = (angle) => { if (Math.abs(angle) < 0.02) return; a.copy(Y).applyQuaternion(q2.copy(solQ)).normalize(); const H = cible[R.Hips].q, S = cible[R.Spine].q; H.premultiply(q.setFromAxisAngle(a, angle)); q.setFromAxisAngle(a, -angle * 0.75); S.premultiply(q2.copy(H).invert().multiply(q).multiply(H)); };
+  // Les membres du jeu, qui portent les accessoires, se placent exactement sur les os.
+  function cale({ body, buste, bassin, membres }) {
+    const racine = arm.parent; racine.updateWorldMatrix(true, false); majArm(true); body.updateMatrix(); buste.updateMatrix(); bassin.updateMatrix(); m2.copy(racine.matrixWorld).invert();
+    for (const [g, n, p, base] of [[membres.head, 'Head', 'tete', buste], [membres.aL, 'RightArm', 'brasG', buste], [membres.aR, 'LeftArm', 'brasD', buste], [membres.lL, 'RightUpLeg', 'jambeG', bassin], [membres.lR, 'LeftUpLeg', 'jambeD', bassin]]) { a.set(...N.pivots[p]).divideScalar(N.k).applyMatrix4(N.inverses[R[n]]).applyMatrix4(os[R[n]].matrixWorld).applyMatrix4(m2); g.position.copy(a.applyMatrix4(m1.multiplyMatrices(body.matrix, base.matrix).invert())); }
+  }
+  // Plusieurs mini-jeux posent les membres après la mise à jour du personnage : juste avant l'image, le squelette les rattrape.
+  const majArm = arm.updateMatrixWorld.bind(arm), vus = () => { const { body, membres: m } = dernier; return [body, m.head, m.aL, m.aR, m.lL, m.lR]; }, photo = [0, 1, 2, 3, 4, 5].map(() => ({ p: V(), q: Q(), s: V() })); let dernier = null, tard = 0, pas = 0;
+  const retient = () => vus().forEach((g, i) => { photo[i].p.copy(g.position); photo[i].q.copy(g.quaternion); photo[i].s.copy(g.scale); });
+  const change = (g, f) => g.position.distanceToSquared(f.p) > 1e-8 || Math.abs(g.quaternion.dot(f.q)) < 0.9999995 || g.scale.distanceToSquared(f.s) > 1e-8;
+  arm.updateMatrixWorld = (force) => {
+    if (dernier && vus().some((g, i) => change(g, photo[i]))) {
+      const { body, membres } = dernier; vus().forEach((g, i) => { if (i && g.position.distanceToSquared(photo[i].p) < 1e-8) g.position.set(...N.pivots[['', 'tete', 'brasG', 'brasD', 'jambeG', 'jambeD'][i]]); });
+      const loin = ecarts(membres); arm.scale.copy(echelle0).multiplyScalar(N.k).multiply(body.scale); arm.updateMatrix(); suit(dernier); if (cle !== 'tard') { cle = 'tard'; tard = 0; } tard += pas; pose1(loin, tard > 0.25 ? 1 : 1 - Math.exp(-pas * 20), 0); pas = 0; cale(dernier); body.updateMatrixWorld(true); retient();
+    }
+    majArm(force);
+  };
+  const ecarts = (membres) => [[membres.head, 'Head', 'tete'], [membres.aL, 'RightArm', 'brasG'], [membres.aR, 'LeftArm', 'brasD']].map(([g, n, p]) => { a.copy(g.position).sub(b.set(...N.pivots[p])); return [n, a.lengthSq() > 1e-6 ? a.clone() : null, g]; }); // membre décalé exprès par un mini-jeu
+  // Pose les os sur la cible, en fondu depuis la pose figée (f) ou depuis la pose affichée (part).
+  function pose1(loin, part = 1, f = fondu) {
+    os.forEach((o, i) => { if (part < 1) { o.position.lerp(cible[i].p, part); o.quaternion.slerp(cible[i].q, part); } else { o.position.copy(cible[i].p); o.quaternion.copy(cible[i].q); } o.scale.copy(N.loc[i].s); if (i === R.Hips) o.scale.setScalar(1); if (f) { o.position.lerp(fige[i].p, f); o.quaternion.slerp(fige[i].q, f); } });
+    for (const [n, d, g] of loin) { const o = os[R[n]], i = R[n]; if (d) o.position.add(d.divideScalar(N.k).applyQuaternion(q.copy(qb)).applyQuaternion(q.copy(monde[N.parent[i]]).invert())); if (n === 'Head' || g.scale.x > 1.15 || g.scale.y > 1.15) o.scale.copy(g.scale); }
+  }
   return { arm, meshes,
     debut(membres) { for (const [g, p] of [[membres.head, 'tete'], [membres.aL, 'brasG'], [membres.aR, 'brasD'], [membres.lL, 'jambeG'], [membres.lR, 'jambeD']]) g.position.set(...N.pivots[p]); },
     // direct : { cle, liste } pour une animation du fichier, sinon null.
     pose(dt, direct, etat, neuf) {
       const { body, buste, bassin, membres } = etat, k = direct?.cle ?? 'suit'; if (k !== cle) { if (!neuf && cle !== null) { os.forEach((o, i) => { fige[i].p.copy(o.position); fige[i].q.copy(o.quaternion); }); fondu = 1; } cle = k; }
-      arm.scale.copy(echelle0).multiplyScalar(N.k); if (!direct) arm.scale.multiply(body.scale); arm.updateMatrix(); const ecart = [[membres.head, 'Head', 'tete'], [membres.aL, 'RightArm', 'brasG'], [membres.aR, 'LeftArm', 'brasD']].map(([g, n, p]) => [n, a.set(...N.pivots[p]).sub(g.position).negate().lengthSq() > 1e-6 && !direct ? a.clone() : null, g]);
-      if (direct) joue(direct.liste); else suit(etat); fondu *= Math.exp(-dt * 13); if (fondu < 0.01) fondu = 0;
-      os.forEach((o, i) => { o.position.copy(cible[i].p); o.quaternion.copy(cible[i].q); o.scale.copy(N.loc[i].s); if (i === R.Hips) o.scale.setScalar(1); if (fondu) { o.position.lerp(fige[i].p, fondu); o.quaternion.slerp(fige[i].q, fondu); } });
-      for (const [n, d, g] of ecart) { const o = os[R[n]], i = R[n]; if (d) o.position.add(d.divideScalar(N.k).applyQuaternion(q.copy(qb)).applyQuaternion(q.copy(monde[N.parent[i]]).invert())); if (n === 'Head' || g.scale.x > 1.15 || g.scale.y > 1.15) o.scale.copy(g.scale); }
-      // Les membres du jeu, qui portent les accessoires, se placent exactement sur les os.
-      const racine = arm.parent; racine.updateWorldMatrix(true, false); arm.updateMatrixWorld(true); body.updateMatrix(); buste.updateMatrix(); bassin.updateMatrix(); m2.copy(racine.matrixWorld).invert();
-      for (const [g, n, p, base] of [[membres.head, 'Head', 'tete', buste], [membres.aL, 'RightArm', 'brasG', buste], [membres.aR, 'LeftArm', 'brasD', buste], [membres.lL, 'RightUpLeg', 'jambeG', bassin], [membres.lR, 'LeftUpLeg', 'jambeD', bassin]]) { a.set(...N.pivots[p]).divideScalar(N.k).applyMatrix4(N.inverses[R[n]]).applyMatrix4(os[R[n]].matrixWorld).applyMatrix4(m2); g.position.copy(a.applyMatrix4(m1.multiplyMatrices(body.matrix, base.matrix).invert())); }
+      dernier = etat; pas += dt; arm.scale.copy(echelle0).multiplyScalar(N.k); if (!direct) arm.scale.multiply(body.scale); arm.updateMatrix(); const loin = direct ? [[membres.head, 'Head']].map(([g, n]) => [n, null, g]) : ecarts(membres);
+      if (direct) { joue(direct.liste); tourneBassin(direct.tourne ?? 0); } else suit(etat); fondu *= Math.exp(-dt * 13); if (fondu < 0.01) fondu = 0;
+      pose1(loin); cale(etat); retient();
     } };
 }

@@ -71,7 +71,7 @@ export function buildPerruque(renderer) {
       else if (x.f >= 0) { face = 0; v.geste = star ? 'star' : chauve ? 'honte' : 'jaloux'; if (!star) { type = chauve ? 3 : [1, 0, 4, 2][(v.n + x.m) % 4]; visage = chauve ? 0.9 : 0.75; } else { type = 1; visage = 0.6; } }
       else if (j[2] === 1) { v.geste = 'plonge'; type = 1; visage = 0.7; } else if (j[2] === 2) { v.geste = 'sonne'; type = 3; visage = 0.8; } else if (arrivee >= 0) face = 0; else if (star && x.r < 2) { type = 3; visage = 0.45; }
       if (x.f >= 0 && fin < 0 && !star && S0) { const dx = gx - S0[0], dz = gz - S0[1]; if (Math.abs(dx) < 1.5 && dz > -0.9 && dz < 4.5) { const c = dx ? Math.sign(dx) : v.n % 2 ? 1 : -1; gx = S0[0] + c * (1.35 + (v.n >> 1) * 0.12); gz = S0[1] - 0.5 - (v.n % 3) * 0.35; } } // le flash : on s'écarte pour laisser poser la star
-      const k = 1 - Math.exp(-dt * (fin >= 0 ? 7 : 20)); v.x += (gx - v.x) * k; v.z += (gz - v.z) * k; v.g?.regle(type, visage, temps + v.n, 0); o.position.set(v.x, 0.05, v.z); v.face = face; const vit = Math.hypot(v.x - ax, v.z - az) / Math.max(dt, 0.001); v.vite += (vit - v.vite) * Math.min(1, dt * 14); return { air: false, speed: v.geste ? 0 : v.vite, face };
+      const k = 1 - Math.exp(-dt * (fin >= 0 ? 7 : 20)); v.x += (gx - v.x) * k; v.z += (gz - v.z) * k; v.g?.regle(type, visage, temps + v.n, 0); o.position.set(v.x, 0.05, v.z); v.face = face; const vit = Math.hypot(v.x - ax, v.z - az) / Math.max(dt, 0.001); v.vite += (vit - v.vite) * Math.min(1, dt * 14); return { air: false, speed: v.geste ? 0 : v.vite, face, joie: v.geste === 'joie' };
     },
     fx([kind, fx, fz, a, b, c, d], world) {
       const moi = mien(a), tape = (k) => { world.shake = Math.max(world.shake, k); };
@@ -90,7 +90,7 @@ export function buildPerruque(renderer) {
       suivre(world, dt); uN.value = 0; hud.passe(dt); if (!x) return; if (fin >= 0) joie = 1; D.anime(temps, x.c, neuf, joie, vote);
       const lots = [D.anneaux, D.bulles, D.fleches, D.peignes]; for (const m of lots) m.count = 0; let k = 0, S = null; const bat = 1 + Math.sin(temps * 9) * 0.07;
       for (const [pid, v] of vus) {
-        const p = people.get(pid); if (!p?.goal || !v.j) continue; const c = COLORS[p.color], moi = mien(pid), chauve = v.j[1] < 0, ami = p.h.casque; if (v.geste && p.h.membres) GESTES[v.geste](p.h.membres, temps, v.n + (x.f >= 0 ? x.m : 0));
+        const p = people.get(pid); if (!p?.goal || !v.j) continue; const c = COLORS[p.color], moi = mien(pid), chauve = v.j[1] < 0, ami = p.h.casque; if (v.geste && p.h.membres && !(v.geste === 'joie' && p.h.demarche)) GESTES[v.geste](p.h.membres, temps, v.n + (x.f >= 0 ? x.m : 0));
         const g = ami ? D.chauves[k] : D.poils[k]; k++; if (chauve && p.h.membres) { if (v.crane !== g || !g.visible) { v.crane = g; p.h.membres.head.add(g); g.position.set(0, ami ? ami[1] * 0.3 : 0, 0); g.scale.setScalar(ami ? 1.12 : 1); g.visible = true; } } else if (v.crane) { range(v.crane); v.crane = null; }
         if (v.j[1] === x.c) S = [v.x, v.z]; if (fin >= 0) continue; D.met(D.anneaux, v.x, 0.09, v.z, 0, 0, 0, 0.72, 1.4, 0.72, c); if (moi) D.met(D.anneaux, v.x, 0.08, v.z, 0, 0, 0, 0.95, 1.2, 0.95, '#ffffff');
         if (moi && x.f < 0 && arrivee < 0 && !v.j[2]) for (let q = 1.15; q < 2.6; q += 0.45) D.met(D.bulles, v.x + Math.sin(v.face) * q, 0.12, v.z + Math.cos(v.face) * q, 0, 0, 0, 0.17, 0.1, 0.17, '#ffffff'); // portée du plongeon
