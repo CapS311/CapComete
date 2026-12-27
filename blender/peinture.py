@@ -78,12 +78,12 @@ A.ball('uni', .11, (-1.35, .88, 1.66), (1.2, .8, .7), 10, tint='#ff8fa3', jit=0)
 A = M['aquarelle'] = Atelier(152); A.box('uni', 7, .7, 3.8, (0, .35, 0), b=.25, seg=3, tint=BLANC, jit=0)
 for i in range(10): x, z = -2.6 + (i % 5) * 1.3, (-.85, .85)[i // 5]; A.box('uni', 1.1, .3, 1.35, (x, .72, z), b=.13, seg=2, tint='#e4e8f2', jit=0); A.ball('uni', .48, (x, .84, z), (1, .32, 1.2), 16, tint=(ROUGE, '#ff9f43', JAUNE, VERT, '#4fbf9a', '#7ab8ff', '#5f7bff', VIOLET, ROSE, '#8a5a3c')[i], jit=0)
 with A.at((0, .6, -1.9), 0, 1, -.5): A.box('uni', 7, 3.6, .35, (0, 1.8, 0), b=.17, seg=3, tint=ROUGE, jit=0); A.box('uni', 6.3, 2.9, .1, (0, 1.8, .18), b=.04, seg=2, tint=BLANC, jit=0); flaque_ = [A.ball('uni', .5, (x, y, .24), (1.2, .9, .12), 16, tint=c, jit=0) for x, y, c in ((-1.8, 1.4, ROSE), (-.3, 2.2, JAUNE), (1.5, 1.5, VERT))]
-A = M['chevalet'] = Atelier(153)  # un petit tableau : la comète au-dessus des collines
+A = M['chevalet'] = Atelier(153)  # un petit tableau : l'étoile au-dessus des collines
 for s in (-1, 1): A.tube('uni', [(s * 2.4, 0, .9), (s * .5, 7.6, -.6)], .2, 12, 2, BOIS2, jit=0)
 A.tube('uni', [(0, 0, -2.6), (0, 7.2, -.6)], .2, 12, 2, BOIS2, jit=0); A.box('uni', 5.6, .3, .9, (0, 1.9, .75), b=.12, seg=2, tint=BOIS2, jit=0)
 with A.at((0, 2.05, .75), 0, 1, -.18):
     A.box('uni', 5.2, 4.0, .3, (0, 2, 0), b=.1, seg=2, tint=BLANC, jit=0); A.box('uni', 4.7, 3.5, .06, (0, 2, .16), b=.02, seg=1, tint='#6f7bf0', jit=0); [A.ball('uni', r, (x, y, .17), (1, sy, .06), 24, tint=c, jit=0) for x, y, r, sy, c in ((-1.2, .55, 1.0, .6, VERT), (.95, .5, 1.3, .55, '#5cc9a7'))]
-    A.prism('uni', ETOILE(.5, .55), .12, (.7, 2.75, .22), tint=JAUNE, jit=0); [boudin(A, [(.3, 2.8 + d, .22), (-.6, 3.0 + d, .22), (-1.7, 2.75 + d, .22)], .07, c, 4) for d, c in ((.16, ROSE), (-.05, JAUNE), (-.26, BLANC))]
+    A.prism('uni', ETOILE(.5, .55), .12, (.35, 2.75, .22), tint=JAUNE, jit=0)
 A = M['mannequin'] = Atelier(154)  # pantin de bois : il peint aussi
 rond(A, 1.5, .4, (0, 0, 0), BOIS2); A.tube('uni', [(0, .3, -.3), (0, 2.6, -.3)], .1, 10, 1, METAL, jit=0); W2 = '#efc08a'
 for q, r, s in (((0, 2.9, 0), .55, (1.15, .8, .85)), ((0, 4.2, 0), .8, (1.05, 1.1, .75)), ((0, 5.75, .05), .62, (.88, 1.12, .92))): A.ball('uni', r, q, s, 24, tint=W2, jit=0)

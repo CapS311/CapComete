@@ -37,22 +37,6 @@ function noise(x, z) {
   return (hash(X, Z) * (1 - u) + hash(X + 1, Z) * u) * (1 - v) + (hash(X, Z + 1) * (1 - u) + hash(X + 1, Z + 1) * u) * v;
 }
 
-export function makeComet() {
-  const g = new THREE.Group(), shape = new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.14 : 0.27, a = (i * Math.PI) / 5; return new THREE.Vector2(Math.sin(a) * r, Math.cos(a) * r); }));
-  const star = (a) => { const s = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 4 }).toNonIndexed(); s.deleteAttribute('uv'); return part(s.translate(0, 0, 0.55), '#fff6e2', { r: [0, a, 0] }); };
-  const core = new THREE.Mesh(merge([part(new THREE.SphereGeometry(0.62, 32, 24), '#ffc62e'), star(0), star(Math.PI)]), toon({ vertexColors: true, emissive: '#ff9a1f', emissiveIntensity: 0.55, roughness: 0.3 }));
-  core.castShadow = true;
-  const tail = new THREE.Mesh(merge([[0, 1.95, '#4fc3ff'], [0.36, 1.5, '#ff6b5e'], [-0.36, 1.5, '#b77bff']].map(([a, h, c]) => part(new THREE.LatheGeometry([[0.001, 0], [0.3, 0.1], [0.35, 0.35], [0.28, 0.7], [0.13, 0.92], [0.001, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 20), c, { r: [0, 0, -a], p: [Math.sin(a) * 0.1, 0.1, -0.05] }))),
-    toon({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0.08, roughness: 0.4 }));
-  tail.rotation.z = -0.55;
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, ...ECLAT, map: canvasTexture(128, 128, (c) => {
-    const r = c.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(255,220,120,.9)'); r.addColorStop(1, 'rgba(255,180,60,0)'); c.fillStyle = r; c.fillRect(0, 0, 128, 128);
-  }) }));
-  glow.scale.setScalar(3.4);
-  g.add(core, tail, glow); g.userData.core = core;
-  return g;
-}
-
 const PLANTS = {
   palm: () => [
     ...[0, 1, 2, 3].map((i) => part(new THREE.CylinderGeometry(0.15 - i * 0.015, 0.2 - i * 0.015, 0.85, 7), i % 2 ? '#a9774a' : '#96663d', { p: [i * i * 0.05, 0.4 + i * 0.78, 0], r: [0, 0, -i * 0.09] })),

@@ -1,4 +1,4 @@
-// Bruitages de Gardien de la comète, entièrement calculés : étoile perdue, souffle, charge, plongeon, planète et envol de la comète.
+// Bruitages de Gardien de l’étoile, entièrement calculés : étoile perdue, souffle, charge, plongeon, planète et envol de l’étoile.
 import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };

@@ -1,6 +1,7 @@
 // Brumebourg en pâte à modeler : décor sculpté dans Blender (blender/carte.py), cases, et tout ce qui bouge.
 import * as THREE from 'three';
 import { canvasTexture, seeded, solid, part } from '../geo.js';
+import { etoile } from '../etoile.js';
 import { loadPack, packMaterials, packMeshes, instances, uN, uVent, LUEUR, ETEINT } from './paquet.js';
 import { QUARTIERS } from './quartiers/index.js';
 import { creerMer } from './mer.js';
@@ -63,6 +64,7 @@ export function buildCarte(map, renderer) {
   if (smoke.length) points(smoke.flatMap((v) => Array.from({ length: 6 }, () => [v, 1.6, '#ffffff'])), 'float k = fract(uT * .09 + s); float a = smoothstep(1., .55, d) * .5 * smoothstep(0., .12, k) * (1. - k); gl_FragColor = vec4(mix(vec3(1.), vec3(.62,.6,.95), uN), a);', { move: 'float k = fract(uT * .09 + seed); p += vec3(k * k * 2.2 + sin(uT * .6 + seed * 9.) * .2 * k, k * 4.6, k * -.6);', mat: { blending: THREE.NormalBlending } });
 
   // Quatre vraies lumières pour éclairer les joueurs la nuit (le décor a déjà la sienne) : elles prennent la place des lampes les plus proches de ce qu'on regarde.
+  { const e = etoile(); e.position.set(-44.9, 5.42, -20.4); e.rotation.y = -Math.PI / 4; e.scale.setScalar(0.82); root.add(e); } // au sommet de l'arche du départ
   const lights = Array.from({ length: 4 }, () => { const l = new THREE.PointLight('#ffb055', 0, 15, 1.7); root.add(l); return l; }), rangs = table.lampes.map((l) => ({ l, p: V(l[0], l[1], l[2]), c: new THREE.Color(l[4]), d: 0 })), regard = V(0, 0, 0);
   const cometLight = [0, 1].map(() => { const l = new THREE.PointLight('#ffc860', 0, 12, 1.7); root.add(l); return l; });
   const enseignes = creerEnseignes(map, table); root.add(enseignes.groupe);

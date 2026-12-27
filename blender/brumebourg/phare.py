@@ -47,14 +47,12 @@ def maison_gardien(A):
     porte(A, (-.75, .5, F + .03), .85, 1.0, ROUGE_); fenetre(A, (.75, 1.1, F), 0, .85, .7, power=12); jardiniere(A, (.75, .92, F + .34), 1.05); bouee_mur(A, (0, 3.0, F + .06), 0); [A.box('uni', 1.4 - i * .3, .22, .7 - i * .2, (-.75, .1 + i * .18, F + .45 - i * .1), b=.09, seg=2, tint=PIERRE, jit=0) for i in (0, 1)]; fenetre(A, (w / 2, 1.2, 0), PI / 2, .75, .6, power=7); cheminee(A, (.9, 3.0, -.5), 1.9, .58); lanterne(A, (.05, 2.0, F + .3), .8, 20)
     A.box('uni', 1.5, .1, .42, (.6, .5, F + .75), b=.04, seg=1, tint='#d9a066', jit=0); [A.box('uni', .12, .4, .36, (x, .25, F + .75), b=.04, seg=1, tint=BOISF, jit=0) for x in (.05, 1.15)]
 def arche(A):
-    """grande arche du départ : deux tours carrées, un arc de comète, des fanions ; sans texte"""
+    """grande arche du départ : deux tours carrées, un arc, des fanions ; sans texte. L'étoile du sommet est posée par le jeu (brume/carte.js)"""
     for s in (-1, 1):
         with A.at((s * 2.75, 0, 0)):
             A.box('uni', 1.7, .5, 1.6, (0, .15, 0), b=.15, seg=3, tint='#d9cdf0', jit=0); A.box('mur', 1.25, 3.0, 1.15, (0, 1.8, 0), b=.12, seg=3, jit=0); A.box('uni', 1.65, .3, 1.55, (0, 3.35, 0), b=.12, seg=3, tint=PIERRE, jit=0); [A.box('uni', .34, .42, .34, (x, 3.68, z), b=.09, seg=2, tint=PIERRE, jit=0) for x in (-.6, .6) for z in (-.55, .55)]
             A.box('uni', .72, 1.5, .1, (0, 1.95, .62), b=.04, seg=2, tint=(BLEU, ROUGE_)[s > 0], jit=0); A.prism('uni', [(-.36, 0), (.36, 0), (0, -.38)], .1, (0, 1.22, .62), tint=(BLEU, ROUGE_)[s > 0], jit=0); etoile(A, (0, 2.1, .7), .26); lanterne(A, (0, 4.05, 0), 1.35, 46); buisson(A, (s * .1, .3, 1.15), .42, '#ff6fa0')
     P_ = lambda R, w: [(math.cos(a) * R, 3.35 + math.sin(a) * (R - .75), 0) for a in np.linspace(PI, 0, 15)]; A.tube('uni', P_(2.5, 0), .3, 14, 2, PRUNE, jit=0); A.tube('uni', [(x, y + .3, z) for x, y, z in P_(2.55, 0)], .12, 10, 2, OR, jit=0); [A.ball('lumiere', .13, (x, y - .05, .3), n=10, tint=('#ffd45a', '#ff9ab0', '#8fe6ff')[i % 3], jit=0) for i, (x, y, z) in enumerate(P_(2.5, 0)[1:-1])]
-    for x0, dy, c in ((.35, .28, '#6fd0ff'), (.35, 0, OR), (.35, -.28, '#ff8fb8')): A.tube('uni', [(x0, 5.75 + dy * .5, .05), (-.7, 5.8 + dy * .9, .05), (-1.7, 5.5 + dy * 1.2, .05)], [.18, .14, .04], 10, 4, c, jit=0)
-    etoile(A, (.75, 5.75, .05), .62)
 COULEURS = ('#ff5a5f', '#2f8fff', '#35c46a', '#ffc62e', '#a76bff', '#ff8a2b', '#22c7c9', '#ff7fc4') # celles des joueurs, dans l'ordre de COLORS (content.js)
 def esplanade(A):
     """la place du départ : rond de pierre au-dessus de la plage, étoile au milieu, une dalle par joueur, garde-corps bas côté mer"""

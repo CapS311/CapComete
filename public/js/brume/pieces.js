@@ -82,7 +82,7 @@ export function manor(k) {
     k.add('metal', G.ball(0.22), PAL.brass, { p: [0, 4.3, 1.12] }); for (let i = 0; i < 3; i++) k.add('metal', cone(0.06, 0.6, 5), PAL.brass, { p: [-0.32 - i * 0.03, 4.38 + (i - 1) * 0.12, 1.12], r: [0, 0, 1.35 + (i - 1) * 0.2] });
   });
   door(k, [0, 0.95, D / 2 + 0.05], 1.6, 1.9, '#6f3f55'); k.pools?.push([new THREE.Vector3(0, 0.1, D / 2 + 4).applyMatrix4(k.m), 6, PAL.amber]);
-  // Aile à grand vitrail en comète
+  // Aile à grand vitrail étoilé
   k.at([W / 2 + 0.6, 0, 1.2], 0, 1, () => {
     const w = 5.4, d = 8, h = 5.4; k.add('stone', box(w + 0.5, 1.1, d + 0.5), PAL.dark, { p: [0, 0.45, 0], ao: [0, 1, 0.6] }); k.add('plaster', box(w, h, d), PAL.mauve, { p: [0, h / 2 + 0.6, 0], ao: [0.8, 3.4, 0.62] });
     for (const z of [-1, 1]) k.add('plaster', prism([[-w / 2, 0], [w / 2, 0], [0, 4]], 0.24), PAL.mauve, { p: [0, h + 0.6, z * (d / 2 - 0.12)] }); gable(k, w, d, 4, h + 0.6, PAL.slate, { over: 0.6, front: 0.45, board: PAL.stone });

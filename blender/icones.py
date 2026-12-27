@@ -1,7 +1,8 @@
-# Icônes en pâte à modeler : objets, comète, pièce, dés. Une petite image transparente par icône.
+# Icônes en pâte à modeler : objets, étoile, pièce, dés. Une petite image transparente par icône.
 # blender -b --factory-startup --python icones.py [-- nom nom ...]
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from doux import *
+from mathutils import Matrix, Euler
 seuls = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 DST = os.path.join(HERE, '..', 'public', 'icones'); os.makedirs(DST, exist_ok=True)
 ENCRE, JAUNE, CORAIL, CIEL = '#3b2f7a', '#ffce3a', '#ff6b5e', '#4fc3ff'
@@ -18,11 +19,15 @@ def cube(A, n, c, s=1.4, pip=CREME, faces=(1, 2)):
     for (x, y) in PTS[n]: B(A, s * .105, (x * s * .25, y * s * .25, h), pip, (1, 1, .35), 20)
     for (x, y) in PTS[faces[0]]: B(A, s * .105, (h, x * s * .25, y * s * .25), pip, (.35, 1, 1), 20)
     for (x, y) in PTS[faces[1]]: B(A, s * .105, (x * s * .25, h, y * s * .25), pip, (1, .35, 1), 20)
-def comete(A, s=1, p=(-.35, -.35, 0)):
-    with A.at(p, 0, s):
-        B(A, .68, (0, 0, .1), JAUNE)
-        with A.at((0.04, 0.04, .8), 0, 1.15, -.05, -.25): galette(A, etoile(.27), .16, CREME)
-        for a, c, L in ((PI / 4 - .36, CORAIL, 1.6), (PI / 4 + .36, '#b77bff', 1.6), (PI / 4, CIEL, 2.05)): T(A, [(math.cos(a) * r, math.sin(a) * r, -.1) for r in (.2, .75, L * .75, L)], [.4, .36, .2, .05], c)
+def modele_etoile(): # le modèle de CapS, tel que le jeu l'affiche (outils/etoile.py) ; matière gardée d'une icône à l'autre
+    D3 = os.path.join(HERE, '..', 'public', 'brume3d'); d = open(os.path.join(D3, 'etoile.bin'), 'rb').read(); n, m = np.frombuffer(d, '<u4', 2); P = np.frombuffer(d, '<i2', n * 4, 8).reshape(-1, 4)[:, :3] / 32767; U = np.frombuffer(d, '<u2', n * 2, 8 + n * 12).reshape(-1, 2) / 65535; I = np.frombuffer(d, '<u2', m, 8 + n * 16).astype(int)
+    me = bpy.data.meshes.new('etoile'); me.from_pydata(P.tolist(), [], I.reshape(-1, 3).tolist()); uv = me.uv_layers.new(); uv.data.foreach_set('uv', np.stack([U[I, 0], 1 - U[I, 1]], 1).ravel()); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    N = np.frombuffer(d, 'i1', n * 4, 8 + n * 8).reshape(-1, 4)[:, :3] / 127; me.normals_split_custom_set_from_vertices(N.tolist())
+    M = bpy.data.materials.new('etoile'); M.use_nodes = True; t = M.node_tree; bs = t.nodes['Principled BSDF']; c = t.nodes.new('ShaderNodeTexImage'); c.image = bpy.data.images.load(os.path.join(D3, 'etoile.webp'))
+    t.links.new(c.outputs[0], bs.inputs['Base Color']); t.links.new(c.outputs[0], bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value = .25; bs.inputs['Roughness'].default_value = .22
+    me.materials.append(M); return me
+POSEES = [] # étoiles à ajouter à l'icône en cours : place, taille, rotation
+def etoile3d(p=(0, 0, 0), s=1, r=(0, 0, 0)): POSEES.append((p, s, r))
 def eclair(A, s=1, c=JAUNE):
     with A.at((0, 0, 0), 0, s): galette(A, [(.18, 1), (-.55, -.1), (-.06, -.1), (-.2, -1), (.55, .2), (.08, .2), (.42, 1)], .26, c)
 def spirale(A, c1, c2):
@@ -45,7 +50,7 @@ def triple(A):
 def malin(A):
     cube(A, 1, '#35c46a', 1.5, faces=(2, 3)); B(A, .4, (0, 0, .78), CREME, (1, 1, .3)); anneau(A, .3, .07, CORAIL, (0, 0, .88)); B(A, .13, (0, 0, .92), CORAIL)
 def souffle(A):
-    comete(A, .62, (.25, .3, 0))
+    etoile3d((.42, .42, .1), .82, (0, -.15, -.2))
     for y, x, c in ((-.2, -1.1, '#bfeaff'), (-.55, -.85, '#ffffff'), (-.9, -1.1, '#bfeaff')): T(A, [(x, y, .3), (x + .6, y + .08, .3), (x + 1.2, y, .3), (x + 1.65, y + .16, .3), (x + 1.5, y + .36, .3), (x + 1.3, y + .27, .3)], [.05, .11, .13, .12, .1, .07], c)
 def catapulte(A):
     for s in (-1, 1): T(A, [(-.8, -.65, s * .38), (.8, -.65, s * .38)], .13, '#c98a55'); T(A, [(.35, -.6, s * .38), (-.05, .25, s * .38), (-.4, -.6, s * .38)], .1, '#c98a55'); [anneau(A, .24, .1, JAUNE, (x, -.78, s * .58)) for x in (-.55, .55)]
@@ -65,25 +70,25 @@ def gant(A):
     for i in range(3): T(A, [(.02 + i * .23, .62, .45), (.04 + i * .23, .3, .6)], .035, '#c9433f')
 def tourbillon(A):
     spirale(A, '#22c7b9', '#8df0e2'); anneau(A, .3, .08, CORAIL, (0, 0, .5)); B(A, .12, (0, 0, .55), CORAIL)
-def jumelle(A): # Étoile x2 : un ticket de loterie avec deux étoiles imprimées
+def jumelle(A): # Étoile x2 : un ticket de loterie avec deux étoiles
     L, H = 1.4, 1.02; arc = lambda x, y, a, b, r: [(x + math.cos(t) * r, y + math.sin(t) * r) for t in np.linspace(a, b, 9)]
     with A.at((0, 0, 0), .12, .8, 0, .16):
         def ticket(m, z, d, c): # coins ronds, une encoche au milieu de chaque petit côté
             l, h, r = L - m, H - m, .22 + m * .4; w = math.acos((m + .02) / r); bord = arc(l - .18, h - .18, 0, PI / 2, .18) + arc(-l + .18, h - .18, PI / 2, PI, .18) + arc(-L - .02, 0, w, -w, r) + arc(-l + .18, -h + .18, PI, 1.5 * PI, .18) + arc(l - .18, -h + .18, -PI / 2, 0, .18) + arc(L + .02, 0, PI + w, PI - w, r)
             with A.at((0, 0, z)): galette(A, bord, d, c)
         ticket(0, 0, .2, CORAIL); ticket(.12, .07, .12, '#7b5cf0')
-        for x, y in ((-.56, .06), (.46, -.3)): # à plat, chacune avec sa traînée
-            for a, c, q in ((-.42, CORAIL, .92), (.42, CIEL, .92), (0, CREME, 1.08)):
-                u = 1.05 + a; T(A, [(x + math.cos(u) * k, y + math.sin(u) * k, .1) for k in (.1, .56, q)], [.14, .14, .04], c)
-            with A.at((x, y, .26), 0, 1, 0, .12): galette(A, etoile(.54, .56), .12, JAUNE)
+        for x, y in ((-.52, -.06), (.52, .12)): etoile3d((x, y, .3), .53, (0, .12, .1))
 def piece(A):
     with A.at((0, 0, 0), -.3): A.cyl('uni', 1.0, 1.0, .3, n=56, r=(PI / 2, 0, 0), b=.12, tint=JAUNE, jit=0); anneau(A, .82, .09, '#ffdc73', (0, 0, .15)); galette(A, [(x, y) for x, y in etoile(.42)], .5, '#ff9f2e')
-ICONES = dict(cle=cle, ressort=ressort, boudeur=boudeur, double=double, triple=triple, malin=malin, vortex=lambda A: spirale(A, '#a76bff', '#e2c8ff'), souffle=souffle, catapulte=catapulte, grappin=grappin, mystere=mystere, appeau=appeau, gant=gant, tourbillon=tourbillon, jumelle=jumelle, comete=lambda A: comete(A, .95, (-.5, -.5, 0)), piece=piece, tonnerre=eclair, de=lambda A: cube(A, 5, CREME, 1.5, CORAIL))
+ICONES = dict(cle=cle, ressort=ressort, boudeur=boudeur, double=double, triple=triple, malin=malin, vortex=lambda A: spirale(A, '#a76bff', '#e2c8ff'), souffle=souffle, catapulte=catapulte, grappin=grappin, mystere=mystere, appeau=appeau, gant=gant, tourbillon=tourbillon, jumelle=jumelle, comete=lambda A: etoile3d((0, -.04, 0), 1.12, (0, -.12, .08)), piece=piece, tonnerre=eclair, de=lambda A: cube(A, 5, CREME, 1.5, CORAIL))
 bpy.ops.wm.read_factory_settings(use_empty=True); MAT = materials(); S = cycles(96); W = bpy.data.worlds.new('ciel'); S.world = W; W.use_nodes = True; bg = W.node_tree.nodes['Background']; bg.inputs[0].default_value = (*lin('#e6e4ff'), 1); bg.inputs[1].default_value = 1.0
 sun((-3, 6, 6), '#fff2dc', 3.1, .4); camera((1.35, 1.5, 7), (0, 0, 0), 18.2, (192, 192)); S.render.film_transparent = True; S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.color_mode = 'RGBA'; S.render.image_settings.quality = 88
 for n, f in ICONES.items():
     if seuls and n not in seuls: continue
-    S.camera.data.angle = math.radians(21.5 if n in ('souffle', 'catapulte', 'jumelle') else 19 if n in ('comete', 'grappin') else 18.2); A = Atelier(4); f(A); os_ = A.build(n, MAT); S.render.filepath = os.path.join(DST, n + '.webp'); bpy.ops.render.render(write_still=True); [bpy.data.objects.remove(o) for o in os_]
+    POSEES.clear()
+    S.camera.data.angle = math.radians(21.5 if n in ('souffle', 'catapulte', 'jumelle') else 19 if n in ('comete', 'grappin') else 18.2); A = Atelier(4); f(A); os_ = list(A.build(n, MAT)) if n != 'comete' else []
+    for p, k, r in POSEES: ETOILE = globals().get('ETOILE') or modele_etoile(); o = bpy.data.objects.new('etoile', ETOILE); o.matrix_world = Matrix.Rotation(PI / 2, 4, 'X') @ Matrix.LocRotScale(Vector(p), Euler(r), Vector((k, k, k))); S.collection.objects.link(o); os_.append(o)
+    S.render.filepath = os.path.join(DST, n + '.webp'); bpy.ops.render.render(write_still=True); [bpy.data.objects.remove(o) for o in os_]
 # Planche de contrôle et vignette du plateau
 noms = list(ICONES); K = 192; P = np.zeros((K * 4, K * 5, 4), np.float32); P[:] = (.95, .88, .75, 1)
 for i, n in enumerate(noms):

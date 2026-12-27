@@ -1,7 +1,7 @@
 // La Colline aux étoiles : coupole, planétaire, fusée de l'apprenti, moutons, cerf-volant, étoiles filantes ; le télescope attrape une étoile.
 import * as THREE from 'three';
 import { ECLAT } from '../../geo.js';
-import { makeComet } from '../../board.js';
+import { makeComet } from '../../etoile.js';
 
 const { PI, sin, cos, min, max, abs, floor } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, doux = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, angle = (a, b, k) => a + Math.atan2(sin(b - a), cos(b - a)) * k;
 

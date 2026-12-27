@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ECLAT, canvasTexture, part, solid, toon } from '../geo.js';
-import { makeComet } from '../board.js';
+import { makeComet } from '../etoile.js';
 
 const { PI, sin, cos, min, max, abs } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const Y = 100, BLOCS = [-3.05, 0, 3.05], HAUT = 4.45, COTE = 2.1; // Y : hauteur de la scène au-dessus du monde ; le plateau est caché pendant ce temps

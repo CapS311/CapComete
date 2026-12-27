@@ -1,4 +1,4 @@
-# Arène du mini-jeu Gardien de la comète : la terrasse d'un observatoire, au sommet d'une montagne, au-dessus d'une mer de nuages au crépuscule. Style pâte à modeler.
+# Arène du mini-jeu Gardien de l'étoile : la terrasse d'un observatoire, au sommet d'une montagne, au-dessus d'une mer de nuages au crépuscule. Style pâte à modeler.
 # blender -b --factory-startup --python chat.py -- cuire   (ajouter « essai » pour une cuisson rapide)
 # Repère : le dessus de la terrasse est à y = 0, la caméra est du côté +z. Rayons des rails et des planètes : mêmes valeurs que shared/chat.js.
 import os
@@ -74,7 +74,7 @@ for k, (r, c) in enumerate(zip(R_, C_)):
         bande(A, r, .55, .75, '#d2b0ff', cy)
     if k == 3: [b(A, q, tuple(Vector((x, y, z)).normalized() * (r - q * .32) + Vector((0, cy, 0))), '#f08a1e', n=16) for x, y, z, q in ((.7, .6, .4, .24), (-.6, .8, .1, .2), (-.8, -.3, .3, .2), (.3, .5, -.8, .28), (-.5, .1, -.8, .22), (.8, -.3, -.4, .24))]
     visage(A, r * .93, r * .3, r * .13, cy + .06, True)
-# ---------- La comète et ses étoiles ----------
+# ---------- La grande étoile (le jeu affiche à la place celle de brume3d/etoile.bin) et les petites ----------
 A = M['comete'] = Atelier(420); etoile(A, .62, (0, 0, 0), '#ffd23f', .62, m=20); visage(A, .37, .15, .062, .02, joue='#ff8f6b'); [b(A, .05, (x, y, .3), '#fff2a8', n=8) for x, y in ((-.02, .36), (.34, .13), (-.33, .15))]
 A = M['etoile'] = Atelier(421); etoile(A, .24, (0, 0, 0), '#fff0a0', .5, n=40, m=10)
 A = M['eclat'] = Atelier(422); b(A, .5, (0, 0, 0), '#ffffff', n=10)

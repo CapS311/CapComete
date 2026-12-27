@@ -1,7 +1,8 @@
-// L'observatoire des nuages : terrasse, planètes, comète, hiboux et sommets au crépuscule (objets sculptés dans blender/chat.py). Construit une seule fois.
+// L'observatoire des nuages : terrasse, planètes, étoile, hiboux et sommets au crépuscule (objets sculptés dans blender/chat.py). Construit une seule fois.
 import * as THREE from 'three';
 import { PLANETES } from '/shared/chat.js';
 import { packMaterials, packMeshes } from '../../brume/paquet.js';
+import { etoile } from '../../etoile.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const alea = (i, k = 0) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }; // hasard fixe : même décor pour tous
@@ -31,10 +32,11 @@ export function construire(pack, renderer) {
   const ciel = new THREE.Points(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { t: uT, px: uPx }, vertexShader: 'attribute vec2 s; uniform float t, px; varying float k; void main(){ k = (.65 + .35 * sin(t * 1.8 + s.y)) * smoothstep(20., 110., position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = s.x * px * 1.3; }', fragmentShader: 'varying float k; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(1., .97, .86, smoothstep(1., .4, d) * k); }' })); ciel.frustumCulled = false; root.add(ciel);
   // Téléphérique entre l'observatoire et le grand pic.
   const A = V(4, 2.5, -40), B = V(-31, 6, -45), cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(A, A.clone().lerp(B, 0.5).setY(1.6), B), 24, 0.07, 6), new THREE.MeshBasicMaterial({ color: '#4a4fb0' })); root.add(cable); const cabine = pose('cabine', 0, 0, 0, 0.12, 0.9);
-  // Planètes, comète, étoiles et particules.
-  const planetes = PLANETES.map((_, i) => pose(`planete${i}`, 0, -0.1, 0, 0, 1, true)), comete = pose('comete', 0, 0, 0, 0, 1, true), etoiles = lot('etoile', 12, true), eclats = lot('eclat', 300, false), traine = lot('eclat', 40, false, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85 })), hiboux = lot('hibou', HIBOUX, true), tournis = lot('etoile', 40, false);
+  // Planètes, grande étoile (celle du jeu), petites étoiles et particules.
+  const planetes = PLANETES.map((_, i) => pose(`planete${i}`, 0, -0.1, 0, 0, 1, true)), comete = new THREE.Group(), etoiles = lot('etoile', 12, true), eclats = lot('eclat', 300, false), traine = lot('eclat', 40, false, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85 })), hiboux = lot('hibou', HIBOUX, true), tournis = lot('etoile', 40, false);
+  { const e = etoile(); e.material = e.material.clone(); e.material.emissiveIntensity = 0.12; /* sinon le halo de ce décor la blanchit */ e.scale.setScalar(0.8); comete.add(e); root.add(comete); }
   for (const m of [eclats, traine]) m.setColorAt(0, new THREE.Color()); hiboux.count = HIBOUX; for (let i = 0; i < HIBOUX; i++) hiboux.setColorAt(i, new THREE.Color(PLUMES[Math.floor(alea(i, 13) * 7)]));
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: lueur(), color: '#ffc23f', transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); root.add(halo);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: lueur(), color: '#ffc23f', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); root.add(halo);
   const bulle = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { a: { value: 0 } }, vertexShader: 'varying float f; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); f = 1. - abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }', fragmentShader: 'uniform float a; varying float f; void main(){ gl_FragColor = vec4(1., .86, .38, a * (.08 + pow(f, 2.2) * .85)); }' })); root.add(bulle);
   const ondes = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.075, 8, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe48a', transparent: true, depthWrite: false })); m.visible = false; m.userData.t = 9; root.add(m); return m; });
   root.traverse((o) => { o.userData.partage = true; }); // jamais détruit entre deux manches

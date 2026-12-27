@@ -84,12 +84,12 @@ def silhouette(k): # ombre derrière une vitre : buste plat, pivot à l'appui
     return f
 def majordome(A): bonhomme('#3f3a78', '#ffffff', 'nu')(A); [A.ball('uni', .12, (s * .2, 1.86, .02), (1.2, .5, 1.3), 10, tint='#d9d2ea', jit=0) for s in (-1, 1)]; [A.ball('uni', .09, (s * .09, 1.24, .28), (1.3, .8, .5), 9, (0, 0, s * .3), tint='#ff5f7a', jit=0) for s in (-1, 1)]
 def cisailles(A): [(tube(A, (0, 0, 0), (s * .1, .02, -.35), .03, '#ff6f5e', 6), A.box('uni', .06, .02, .42, (-s * .04, 0, .22), (0, -s * .12, 0), b=.01, seg=1, tint='#dfe6ff', jit=0)) for s in (-1, 1)]
-def topiaire(k): # buis sculptés : ours, lapin, comète
+def topiaire(k): # buis sculptés : ours, lapin, étoile
     def f(A):
         A.box('uni', .95, .55, .95, (0, .22, 0), b=.1, seg=2, tint=CREME, jit=0); B = lambda r, p, s=(1, 1, 1), c=BUIS2: A.ball('uni', r, p, s, 16, tint=c, jit=.03)
         if k == 0: B(.45, (0, .85, 0)); B(.32, (0, 1.42, .03)); [B(.13, (s * .23, 1.7, 0), c=BUIS) for s in (-1, 1)]; B(.13, (0, 1.36, .3), c=BUIS); [B(.16, (s * .42, .95, .15), (1, 1.4, 1), BUIS) for s in (-1, 1)]
         elif k == 1: B(.44, (0, .82, 0)); B(.29, (0, 1.36, .05)); [B(.1, (s * .13, 1.85, 0), (1, 2.9, .8), BUIS) for s in (-1, 1)]; B(.16, (0, .75, -.42), c='#ffffff')
-        else: B(.5, (0, .85, 0), (1, .8, 1)); [B(.3 - .05 * i, (-.1 - .3 * i, 1.35 + .28 * i, 0), c=(BUIS, BUIS2)[i % 2]) for i in range(4)]; etoile(A, (.12, 1.5, .28), .3, 0, '#ffd45a')
+        else: B(.5, (0, .85, 0), (1, .8, 1)); B(.3, (-.1, 1.35, 0), c=BUIS); etoile(A, (.12, 1.5, .28), .3, 0, '#ffd45a')
     return f
 
 def assise(W):

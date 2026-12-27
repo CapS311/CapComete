@@ -1,4 +1,4 @@
-// Affichage de Gardien de la comète : titres, et recharges de la charge et du souffle pour le gardien de cet écran.
+// Affichage de Gardien de l’étoile : titres, et recharges de la charge et du souffle pour le gardien de cet écran.
 const CSS = `
 #chat { position: fixed; inset: 0; overflow: hidden; pointer-events: none; font-family: "Lilita One", sans-serif; color: #fff8e6; }
 #chat .titre { position: absolute; left: 0; right: 0; top: 17vh; text-align: center; font-size: clamp(34px, 6vw, 96px); line-height: 1; -webkit-text-stroke: 14px #2f3283; paint-order: stroke fill; } #chat .titre small { display: block; font-size: .42em; margin-top: 12px; -webkit-text-stroke-width: 9px; color: #ffe07a; } #chat .titre.pop { animation: chat-pop .4s cubic-bezier(.3, 1.9, .5, 1); }

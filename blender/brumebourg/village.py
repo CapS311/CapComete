@@ -1,5 +1,5 @@
 """Le Village : une rue de maisons à colombages mitoyennes, le beffroi et sa cloche, la ruelle fermée à clé et son échoppe secrète, le lavoir au bord du ruisseau.
-Tout sert : la boulangerie nourrit la rue, le linge du lavoir sèche dans la cour, le beffroi sonne quand la comète change de place."""
+Tout sert : la boulangerie nourrit la rue, le linge du lavoir sèche dans la cour, le beffroi sonne quand l'étoile change de place."""
 from socle import *
 import socle
 from moulin import tube, poutre, bonhomme, muret, barriere, sac, pile_planches
@@ -95,8 +95,8 @@ def cloche(A): # pivot en haut
     A.box('uni', 1.15, .2, .24, (0, 0, 0), b=.07, seg=2, tint=BOISC, jit=0); A.lathe('uni', [(.74, -1.22), (.8, -1.16), (.72, -1.02), (.52, -.72), (.46, -.4), (.32, -.18), (.0005, -.12)], 28, tint=OR, sub=2, jit=0); A.lathe('uni', [(.0005, -.3), (.62, -1.1), (.74, -1.22)], 24, tint='#b87a1a', jit=0); anneau(A, .6, .035, (0, -.86, 0), '#e09a1a', n=26); etoile(A, (0, -.62, .53), .13, 0, '#fff0a0')
 def battant(A): tube(A, (0, -.2, 0), (0, -1.15, 0), .035, NOIR, 6); A.ball('uni', .15, (0, -1.22, 0), n=12, tint=NOIR, jit=0)
 def aiguille(L, e): return lambda A: (A.box('uni', e, L, .05, (0, L * .4, 0), b=.02, seg=1, tint=NUIT_, jit=0), A.ball('uni', e * 1.2, (0, 0, .02), (1, 1, .5), 10, tint=OR, jit=0))
-def coq(A): # girouette : une comète
-    etoile(A, (.35, .3, 0), .34); [A.tube('uni', [(.15, .3 + k * .13, 0), (-.4, .34 + k * .2, 0), (-.95, .3 + k * .26, 0)], [.07, .06, .02], 7, 3, ('#ff8fb8', OR, '#6fd0ff')[k + 1], jit=0) for k in (-1, 0, 1)]
+def coq(A): # girouette : une étoile
+    etoile(A, (0, .3, 0), .34)
 
 # ---------- Lavoir ----------
 def lavoir(A):

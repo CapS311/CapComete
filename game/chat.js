@@ -1,5 +1,5 @@
-// Gardien de la comète, un contre tous : le gardien perd une étoile chaque fois qu'on l'attrape. Il gagne s'il lui en reste une à la fin.
-// Le gardien fonce (il renverse ce qu'il touche) et déclenche le souffle de la comète. Les autres plongent pour l'attraper de plus loin. Des planètes roulent sur leurs rails et renversent tout le monde.
+// Gardien de l’étoile, un contre tous : le gardien perd une étoile chaque fois qu'on l'attrape. Il gagne s'il lui en reste une à la fin.
+// Le gardien fonce (il renverse ce qu'il touche) et déclenche le souffle de l’étoile. Les autres plongent pour l'attraper de plus loin. Des planètes roulent sur leurs rails et renversent tout le monde.
 import { CHAT as C, LENT, PLANETES, allure, etoiles } from '../shared/chat.js';
 import { alone, clamp, ring, rnd, steer, wobble } from './utils.js';
 
@@ -42,7 +42,7 @@ export const chat = {
       p.vx = dx * 7 + Math.cos(a) * f; p.vz = dz * 7 - Math.sin(a) * f; w.fx.push(['planete', r2(p.x), r2(p.z), p.pid, i]);
     });
   },
-  // Une étoile s'envole, et la comète souffle tout le monde autour d'elle.
+  // Une étoile s'envole, et l’étoile souffle tout le monde autour d'elle.
   attrape(w, p) { const s = w.solo; w.lives--; w.safe = C.ABRI; s.stun = 0; p.plonge = -1; w.fx.push(['etoile', r2(s.x), r2(s.z), p.pid, w.lives]); this.souffle(w, 1); },
   souffle(w, etourdi) {
     const s = w.solo; let n = 0; for (const p of w.foes) { let dx = p.x - s.x, dz = p.z - s.z; const d = Math.hypot(dx, dz) || 0.01; if (d > C.ONDE.R) continue; n++; const f = C.ONDE.V * (1 - 0.45 * d / C.ONDE.R); p.vx = dx / d * f; p.vz = dz / d * f; p.dash = 0; p.plonge = -1; p.stun = Math.max(p.stun, etourdi); } return n;

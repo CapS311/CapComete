@@ -38,7 +38,7 @@ export function drawMap(world, st) {
     svg.append(s('line', { x1: at[i][0], y1: at[i][1], x2: best[0], y2: best[1], class: 'lien', 'stroke-width': R * 0.2 }), g);
   });
   for (const c of [st.comet, st.comet2]) if (at[c]) {
-    const [x, y] = at[c], pts = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? R * 0.8 : R * 1.9, a = (i * Math.PI) / 5 - Math.PI / 2; return `${Math.cos(a) * r},${Math.sin(a) * r}`; }).join(' '), g = s('g', { class: 'but', transform: `translate(${x} ${y})` }, s('path', { d: `M${R * 0.6} ${-R}L${R * 3.4} ${-R * 3}L${R * 1.2} ${R * 0.1}Z`, class: 'traine' }), s('polygon', { points: pts })); g.addEventListener('pointerenter', () => tell('L’étoile', 'Coûte 20 pièces en passant devant.')); svg.append(g);
+    const [x, y] = at[c], g = s('g', { class: 'but', transform: `translate(${x} ${y})` }, s('image', { href: '/icones/comete.webp', x: -R * 2.4, y: -R * 2.4, width: R * 4.8, height: R * 4.8 })); g.addEventListener('pointerenter', () => tell('L’étoile', 'Coûte 20 pièces en passant devant.')); svg.append(g);
   }
   const groups = new Map(); for (const p of st.players) if (p.node !== undefined) { if (!groups.has(p.node)) groups.set(p.node, []); groups.get(p.node).push(p); }
   for (const [id, list] of groups) list.forEach((p, i) => {

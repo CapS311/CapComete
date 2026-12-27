@@ -143,7 +143,6 @@ def vitrail(A, p, w, h):
         R = w / 2; H = h + R; sh = arc(w, h, 24); n = len(sh); bleu, violet = lin('#4f7bff'), lin('#a65cff'); V = [(0, H * .5, .02)] + [(x, y, .02) for x, y in sh]; col = lambda y: (violet + (bleu - violet) * min(1, y / H)) * .8; A.add('lumiere', V, [[0, i + 1, (i + 1) % n + 1] for i in range(n)], np.array([col(H * .5)] + [col(y) for _, y in sh]), jit=0)
         etoile = [(math.cos(PI / 2 + i * PI / 5) * (.62 if i % 2 == 0 else .3), math.sin(PI / 2 + i * PI / 5) * (.62 if i % 2 == 0 else .3)) for i in range(10)]
         with A.at((.5, 2.55, .06)): A.add('lumiere', [(0, 0, .03)] + [(x, y, 0) for x, y in etoile], [[0, i + 1, (i + 1) % 10 + 1] for i in range(10)], '#ffd23f', jit=0)
-        for i, (c, L) in enumerate((('#7fe9ff', 1.5), ('#ffffff', 1.9), ('#ff9fd0', 1.5))): o = (i - 1) * .3; A.add('lumiere', [(.2 + o * .7, 2.2 - o * .7, .05), (.02 + o * .7, 2.38 - o * .7, .05), (.1 - L * .75 + o * .5, 2.3 - L * .8 - o * .5, .05)], [[0, 1, 2]], c, jit=0)
         for x, y in ((-.9, 3.0), (-1.1, 1.7), (1.0, 1.3), (.2, .5), (-.5, .5)): A.ball('lumiere', .08, (x, y, .05), (1, 1, .3), 10, tint='#fff3c4', jit=0)
         boudin(A, [(-R - .08, 0, .12), (-R - .08, h * .5, .12), (-R - .08, h, .12)] + [(math.cos(a) * (R + .08), h + math.sin(a) * (R + .08), .12) for a in np.linspace(PI, 0, 13)[1:-1]] + [(R + .08, h, .12), (R + .08, h * .5, .12), (R + .08, 0, .12)], .24, CREME, 4); A.box('uni', w + 1.1, .4, .8, (0, -.15, .2), b=.18, seg=3, tint=PIERRE, jit=0)
 

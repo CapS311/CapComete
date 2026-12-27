@@ -1,4 +1,4 @@
-// Arène de Gardien de la comète : une terrasse d'observatoire, des planètes qui roulent, et une comète à garder (décor : chat/decor.js et blender/chat.py ; titres et recharges : chat/ecran.js ; sons : chat/sons.js).
+// Arène de Gardien de l’étoile : une terrasse d'observatoire, des planètes qui roulent, et une grande étoile à garder (décor : chat/decor.js et blender/chat.py ; titres et recharges : chat/ecran.js ; sons : chat/sons.js).
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { CHAT as C, PLANETES } from '/shared/chat.js';
@@ -21,7 +21,7 @@ export const chatReady = () => !!pack;
 export function buildChat(renderer) {
   decor ??= construire(pack, renderer); decor.vide?.(); const D = decor, root = new THREE.Group(), hud = ecran(); root.add(D.root);
   const vus = new Map(), anneaux = new Map(), bouts = [], at = V(), un = V(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), m4 = new THREE.Matrix4(), ton = new THREE.Color(), com = V(0, 30, -60), vit = V(), but = V(), trace = Array.from({ length: 34 }, () => V(0, 30, -60));
-  let x = null, age = 0, temps = 0, image = -1, monde = null, arrivee = -1, fin = -1, gagne = false, joie = 0, rang = [], posee = false, sifflet = false, envol = false, taille = 1, montre = 0, angles = PLANETES.map((o) => o.a), suitX = 0, suitZ = 0, peur = 0;
+  let x = null, age = 0, temps = 0, image = -1, monde = null, arrivee = -1, fin = -1, gagne = false, joie = 0, rang = [], posee = false, sifflet = false, envol = false, sillage = 0, taille = 1, montre = 0, angles = PLANETES.map((o) => o.a), suitX = 0, suitZ = 0, peur = 0;
 
   const locaux = () => (monde?.mine && x ? [...monde.mine].filter((pid) => vus.has(pid)) : []), mien = (pid) => !!monde?.mine?.has(pid), vraie = () => monde?.panel !== 'essai', gardien = () => vus.get(x?.s);
   const jette = (px, py, pz, n, cs, { force = 1, taille = 0.14, haut = 3.5, vie = 0.9 } = {}) => { for (let i = 0; i < n && bouts.length < 300; i++) { const a = Math.random() * PI * 2, f = Math.random() * 3 * force; bouts.push({ x: px, y: py, z: pz, vx: Math.cos(a) * f, vy: (0.4 + Math.random()) * haut, vz: Math.sin(a) * f, s: taille * (0.5 + Math.random()), t: vie, c: cs[Math.floor(Math.random() * cs.length)] }); } };
@@ -41,7 +41,7 @@ export function buildChat(renderer) {
   const vide = () => { for (const a of anneaux.values()) { root.remove(a); a.material.dispose(); } anneaux.clear(); vus.clear(); bouts.length = 0; for (const o of D.ondes) { o.visible = false; o.userData.t = 9; } };
   decor.vide = vide;
 
-  // ---------- Comète ----------
+  // ---------- Grande étoile ----------
   const chute = (k) => { const a = 1 - k, g = gardien(), gx = g?.x ?? 0, gz = g?.z ?? 2.4; return but.set(a * a * -46 + 2 * a * k * 26 + k * k * gx, a * a * 46 + 2 * a * k * 19 + k * k * HAUT, a * a * -110 + 2 * a * k * -26 + k * k * gz); };
   function comete(dt, people) {
     const g = gardien(); if (!g) return; let raide = 120, fr = 15, veut = 1.25;
@@ -54,9 +54,10 @@ export function buildChat(renderer) {
     if (arrivee >= POSE && !posee) { posee = true; son('pose'); onde(g.x, g.z, 3, '#ffe48a'); jette(com.x, com.y, com.z, 34, OR, { force: 1.6, taille: 0.18, haut: 5 }); monde.shake = Math.max(monde.shake, 0.3); const p = people.get(x.s); if (p) p.squash = 0.35; }
     taille += (veut * (1 + peur * 0.35) - taille) * Math.min(1, dt * 7); peur = Math.max(0, peur - dt * 2.4); D.comete.position.copy(com); D.comete.scale.setScalar(taille); D.comete.rotation.set(borne(vit.z * 0.03, -0.5, 0.5) - 0.32, Math.sin(temps * 1.4) * 0.25, borne(-vit.x * 0.04, -0.6, 0.6) + (peur > 0 ? Math.sin(temps * 40) * 0.2 * peur : 0));
     D.halo.position.copy(com); D.halo.scale.setScalar(3.6 * taille * (1 + Math.sin(temps * 5) * 0.06));
-    // Traîne : elle remonte la trajectoire, et flotte un peu quand la comète s'arrête.
+    // Sillage d'étincelles : seulement quand elle file, à l'arrivée et à l'envol.
+    sillage += ((arrivee >= 0 && !posee) || envol ? 1 - sillage : -sillage) * Math.min(1, dt * 4);
     trace[0].copy(com); for (let i = 1; i < trace.length; i++) { const a = trace[i - 1], b = trace[i], pas = 0.12 * taille * (arrivee >= 0 && !posee ? 5 : 1); b.y += dt * (0.7 + 0.02 * i); b.z -= dt * 0.9; const d = b.distanceTo(a); if (d > pas) b.lerp(a, 1 - pas / d); }
-    trace.forEach((p, i) => { const k = i / (trace.length - 1), c = k * 2.999, j = Math.floor(c), s = 0.72 * taille * (1 - k) ** 0.8 * (1 + Math.sin(temps * 9 - i * 0.7) * 0.1); D.traine.setMatrixAt(i, m4.compose(p, q.identity(), un.setScalar(i ? s : 0.001))); D.traine.setColorAt(i, ton.copy(TRAINE[j]).lerp(TRAINE[j + 1], c - j)); }); D.traine.count = trace.length; D.traine.instanceMatrix.needsUpdate = D.traine.instanceColor.needsUpdate = true;
+    trace.forEach((p, i) => { const k = i / (trace.length - 1), c = k * 2.999, j = Math.floor(c), s = 0.72 * sillage * taille * (1 - k) ** 0.8 * (1 + Math.sin(temps * 9 - i * 0.7) * 0.1); D.traine.setMatrixAt(i, m4.compose(p, q.identity(), un.setScalar(i ? s : 0.001))); D.traine.setColorAt(i, ton.copy(TRAINE[j]).lerp(TRAINE[j + 1], c - j)); }); D.traine.count = trace.length; D.traine.instanceMatrix.needsUpdate = D.traine.instanceColor.needsUpdate = true;
     // Étoiles restantes, en couronne autour d'elle.
     montre = arrivee >= 0 ? (posee ? Math.min(x.l, montre + dt * 9) : 0) : x.l; const n = Math.floor(montre + 0.001), libre = fin >= 0 && !gagne; let k = 0; if (!libre) for (; k < n; k++) { const a = temps * 1.5 + k / n * PI * 2, R = (0.98 + n * 0.035) * Math.max(1, taille * 0.85); D.etoiles.setMatrixAt(k, m4.compose(at.set(com.x + Math.sin(a) * R, com.y + 0.12 + Math.sin(temps * 3 + k * 1.3) * 0.07, com.z + Math.cos(a) * R * 0.8), q.setFromEuler(e3.set(-0.35, Math.sin(temps * 2 + k) * 0.5, Math.sin(temps * 2.4 + k) * 0.25)), un.setScalar(1.25))); }
     else for (const pid of rang) { const s = vus.get(pid); if (!s || k > 11) continue; D.etoiles.setMatrixAt(k++, m4.compose(at.set(s.x, s.y + 2.75 + Math.sin(temps * 5 + k) * 0.12, s.z), q.setFromEuler(e3.set(-0.15, Math.sin(temps * 3 + k) * 0.6, Math.sin(temps * 4 + k) * 0.2)), un.setScalar(1.9 * borne((fin - 0.7) * 3)))); } // chaque vainqueur garde la sienne
@@ -81,7 +82,7 @@ export function buildChat(renderer) {
         return mets({ air: k > 0 && k < 1, face: k > 0 ? f : p.ang, tilt: s.tilt });
       }
       if (arrivee >= 0) {
-        if (p.pid === x.s) { s.x = p.goal.x; s.z = p.goal.z; return mets({ face: posee ? 0 : PI + doux((arrivee - 1.4) / 1.6) * PI }); } // il suit la comète des yeux
+        if (p.pid === x.s) { s.x = p.goal.x; s.z = p.goal.z; return mets({ face: posee ? 0 : PI + doux((arrivee - 1.4) / 1.6) * PI }); } // il suit l’étoile des yeux
         const t = arrivee - POSE - 0.25 - ((p.pid * 5) % 7) * 0.06, k = t / 0.6, m = Math.hypot(p.goal.x, p.goal.z) || 1, R = 10.85 / m; if (t < 0) { o.visible = false; return { speed: 0 }; }
         const u = borne(k); s.x = p.goal.x * (R + (1 - R) * u); s.z = p.goal.z * (R + (1 - R) * u); s.y = 0.7 * (1 - u) + Math.sin(u * PI) * 1.9; if (k >= 1 && !s.pose) { s.pose = true; p.squash = 0.3; jette(s.x, 0.1, s.z, 7, POUSSIERE, { force: 0.7 }); sfx('pose'); } return mets({ air: k < 1 });
       }
@@ -99,7 +100,7 @@ export function buildChat(renderer) {
       else if (kind === 'fonce') { son('fonce'); jette(fx, 0.2, fz, 9, OR, { force: 1 }); } else if (kind === 'plonge') { if (moi) son('plonge'); jette(fx, 0.1, fz, 5, POUSSIERE, { force: 0.8 }); }
       else if (kind === 'renverse') { son('renverse'); if (s) s.bond = 0.5; if (moi || g) tape(0.25); jette(fx, 1, fz, 12, ['#ffffff', '#ffd23f'], { force: 1.4 }); }
       else if (kind === 'planete') { if (moi) { son('planete'); tape(0.3); } if (s && a !== x?.s) s.bond = 0.42; if (p) p.squash = 0.18; jette(fx, 0.9, fz, 10, [['#ff6f61', '#36b6ff', '#a86bf5', '#ffb52e'][b], '#ffffff'], { force: 1.2 }); }
-      else if (kind === 'fin') { hud.pouvoirs(false); if (vraie()) hud.titre(b ? 'Comète gardée !' : 'Comète libérée !', b ? 'Le gardien gagne' : 'Les attrapeurs gagnent', 3.6); sfx('or'); son('hou'); onde(fx, fz, 5, '#ffe48a'); } else return false;
+      else if (kind === 'fin') { hud.pouvoirs(false); if (vraie()) hud.titre(b ? 'Étoile gardée !' : 'Étoile libérée !', b ? 'Le gardien gagne' : 'Les attrapeurs gagnent', 3.6); sfx('or'); son('hou'); onde(fx, fz, 5, '#ffe48a'); } else return false;
       return true;
     },
     film() {

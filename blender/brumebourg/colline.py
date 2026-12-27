@@ -157,7 +157,7 @@ def tete_hibou(A):
     A.ball('uni', .3, (0, .18, 0), (1.12, .9, .95), 16, tint='#b98a63', jit=0)
     for s in (-1, 1): A.ball('uni', .14, (s * .13, .2, .2), (1, 1, .5), 14, tint='#ffffff', jit=0); A.ball('uni', .075, (s * .12, .2, .265), (1, 1, .5), 10, tint='#241c3c', jit=0); A.lathe('uni', [(.08, 0), (.0005, .2)], 8, (s * .2, .38, 0), '#96694a', r=(0, 0, -s * .35), jit=0)
     A.lathe('uni', [(.05, 0), (.0005, .13)], 7, (0, .14, .26), LAITON, r=(PI / 2 + .5, 0, 0), jit=0)
-def cerf_volant(A): # comète : losange étoilé
+def cerf_volant(A): # losange étoilé
     A.add('uni', [(0, .75, 0), (.5, .15, 0), (0, -.65, 0), (-.5, .15, 0), (0, .12, .1), (0, .12, -.1)], [[4, 1, 0], [4, 0, 3], [4, 3, 2], [4, 2, 1], [5, 0, 1], [5, 3, 0], [5, 2, 3], [5, 1, 2]], np.array([lin(c) for c in ('#ff6fa0', '#ffc62e', '#6f8cff', '#ffc62e', '#ffffff', '#ffffff')]), jit=0, smooth=False); etoile(A, (0, .15, .1), .2)
 def noeud_volant(A): [A.ball('uni', .1, (s * .1, 0, 0), (1.3, .7, .4), 8, (0, 0, s * .4), tint=('#ff6fa0', '#6f8cff')[s > 0], jit=0) for s in (-1, 1)]
 def pancarte(A): poutre(A, (0, -.1, 0), (0, 2.0, 0), .17); A.box('uni', 1.5, .55, .12, (.35, 1.6, .06), (0, 0, .06), b=.06, seg=2, tint=NUIT, jit=0); etoile(A, (-.1, 1.6, .14), .17); lune(A, (.4, 1.62, .14), .17); etoile(A, (.8, 1.66, .14), .13); A.ball('uni', .14, (0, 2.05, 0), n=10, tint=LAITON, jit=0)

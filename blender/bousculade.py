@@ -25,13 +25,10 @@ D.lathe('uni', [(2.1, -.02), (2.04, .012), (1.9, .014), (.0005, .014)], 64, tint
 # Dessous arrondi : le plateau flotte
 D.lathe('uni', [(.0005, -3.5), (.5, -3.45), (1.05, -3.1), (1.6, -2.4), (2.05, -1.6), (2.2, -1.15)], 48, tint='#a98be0', sub=3, jit=0); D.ball('uni', .5, (0, -3.75, 0), n=24, tint=OR, jit=0)
 for y, r in ((-2.4, 1.62), (-1.35, 2.18)): D.lathe('uni', [(r + math.cos(a) * .15, y + math.sin(a) * .15) for a in np.linspace(-PI, PI, 11)], 44, tint=CREME, jit=0)
-# Emblème : une comète à trois traînes, à plat
-with D.at((.42, .03, -.38), .75):
+# Emblème : une étoile, à plat
+with D.at((0, .03, 0), .75):
     P = [(math.sin(i / 10 * TAU) * (.95 if i % 2 == 0 else .5), math.cos(i / 10 * TAU) * (.95 if i % 2 == 0 else .5)) for i in range(10)]
     D.add('uni', [(0, .05, 0)] + [(x, .022, z) for x, z in P], [[0, i + 1, (i + 1) % 10 + 1] for i in range(10)], OR, jit=0)
-for j, c in enumerate(('#ff8a5c', '#ff6fa0', '#3fc8f0')):
-    o = (j - 1) * .42; u = np.array((-.70, .71)); p = np.array((.71, .70)); q = np.array((.42, -.38)) + u * .72 + p * o; L = 1.35 if j == 1 else 1.0
-    D.add('uni', [(*(q + p * .17), 0), (*(q - p * .17), 0), (*(q + u * L), 0)] and [(x, .024, z) for x, z in (q + p * .17, q - p * .17, q + u * L)], [[0, 1, 2], [2, 1, 0]], c, jit=0)
 
 # ---------- Petite plateforme des joueurs éliminés ----------
 S = Atelier(7); PY = -1.5; PZ = -14.7

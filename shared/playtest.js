@@ -13,7 +13,7 @@ export const TESTS = [
   cases('X', [HASARD, ['pieces', '15 pièces'], ['gros', '30 pièces'], ['comete', 'Une étoile'], ['echangePieces', 'Échange de pièces'], ['echangeCometes', 'Échange d’étoiles']]),
   cases('K', [['arret', 'Je m’arrête dessus'], ['passage', 'Je passe devant'], ['vide', 'Coffre vide']]),
   cases('G', [HASARD, ['don', 'Don de pièces'], ['moitie', 'Moitié des pièces'], ['tous', 'Tout le monde paie'], ['comete', 'Étoile confisquée'], ['chasse', 'Pas d’étoile à prendre'], ['mini', 'Épreuve du Baron'], ['revolution', 'Révolution'], ['melange', 'Mélange'], ['blague', 'La blague'], ['pitie', 'Le Baron a pitié']]),
-  { id: 'comete', genre: 'lieu', nom: 'L’étoile', color: '#ffd23f', glyph: '☄', issues: [['riche', 'J’ai les 20 pièces'], ['pauvre', 'Il me manque des pièces']] },
+  { id: 'comete', genre: 'lieu', nom: 'L’étoile', color: '#ffd23f', glyph: '★', issues: [['riche', 'J’ai les 20 pièces'], ['pauvre', 'Il me manque des pièces']] },
   { id: 'duel', genre: 'lieu', nom: 'Rencontre', color: '#ff8e9b', glyph: 'VS', issues: [] },
   lieu('S'), lieu('F'), lieu('O'), lieu('T'),
   lieu('W', [['vente', 'Il me vend un truc'], ['pitie', 'Il a pitié']]),

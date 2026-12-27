@@ -1,7 +1,7 @@
 // L'Étang aux vœux : grenouilles musiciennes, cygnes, canards, libellules, le Baron et sa barrière ; le puits aux vœux et le feu follet.
 import * as THREE from 'three';
 import { LUEUR, ETEINT } from '../paquet.js';
-import { makeComet } from '../../board.js';
+import { makeComet } from '../../etoile.js';
 
 const { PI, sin, cos, min, max, abs, floor } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, doux = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, NAPPE = -0.42;
 

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { COLORS, TEAM_COLORS } from '/shared/content.js';
 import { SCENES } from '/shared/animations.js';
-import { makeComet } from './board.js';
+import { makeComet } from './etoile.js';
 import { ECLAT, canvasTexture } from './geo.js';
 
 const { PI, sin, cos, min, max, abs, exp } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -159,7 +159,7 @@ export class Regie {
     ], comete: (t, dt) => { // position de l’étoile, et son étirement dans le sens de la marche
       C.visible = envol || t > t0 - 0.1; const c = C.userData.core; c.rotation.y += dt * (t < t1 ? 9 : 1.6);
       if (t < t0) { P.copy(A); if (envol) { const k = doux(0, t0, t); P.y -= sin(k * PI * 0.9) * 1.1; P.x += sin(t * 46) * 0.09 * k; C.scale.set(1 + k * 0.35, 1 - k * 0.3, 1 + k * 0.35); this.trainee(P, 1, 1.4); } }
-      else if (t < t1) { const k = (t - t0) / (t1 - t0); arc(envol ? k * k * (0.55 + 0.45 * k) : k ** 1.15, P); vit.copy(P).sub(avant); C.scale.setScalar(2.1); C.rotation.y = Math.atan2(w.eye.x - P.x, w.eye.z - P.z); const cy = cos(C.rotation.y), dx = vit.x * cy - vit.z * sin(C.rotation.y), but = Math.atan2(dx, -vit.y) + 0.55; let ec = (but - C.rotation.z) % (2 * PI); if (ec > PI) ec -= 2 * PI; if (ec < -PI) ec += 2 * PI; C.rotation.z += ec * (t - t0 < 0.1 ? 1 : 1 - exp(-dt * 9)); this.trainee(P, 7, 1.1, 2.4); }
+      else if (t < t1) { const k = (t - t0) / (t1 - t0); arc(envol ? k * k * (0.55 + 0.45 * k) : k ** 1.15, P); vit.copy(P).sub(avant); C.scale.setScalar(2.1); C.rotation.y = Math.atan2(w.eye.x - P.x, w.eye.z - P.z); const cy = cos(C.rotation.y), dx = vit.x * cy - vit.z * sin(C.rotation.y), but = Math.atan2(dx, -vit.y); let ec = (but - C.rotation.z) % (2 * PI); if (ec > PI) ec -= 2 * PI; if (ec < -PI) ec += 2 * PI; C.rotation.z += ec * (t - t0 < 0.1 ? 1 : 1 - exp(-dt * 9)); this.trainee(P, 7, 1.1, 2.4); }
       else { const u = t - t1; P.copy(sol).lerp(B, elastique(max(0, u - 0.12) * 0.75)); for (const r of ['y', 'z']) { C.rotation[r] = Math.atan2(sin(C.rotation[r]), cos(C.rotation[r])) * exp(-dt * 6); } const e = exp(-u * 5) * cos(u * 16) * 0.5; const z = 2.1 - 1.1 * doux(0, 0.8, u); C.scale.set(z + e, z - e, z + e); const o = this.colonne; o.visible = u < 1.5; o.position.set(sol.x, sol.y + 11, sol.z); const k = 1 - doux(0.2, 1.5, u); o.scale.set(1.15 * k, 22, 1.15 * k); }
       avant.copy(P); C.position.copy(P); suivi.lerp(P, 1 - exp(-dt * 9)); this.halo.visible = t > t0 && t < t1; this.halo.position.copy(P); this.halo.scale.setScalar(6); this.halo.material.rotation = t * 1.6;
     }, cadre: (t, look, eye) => {
