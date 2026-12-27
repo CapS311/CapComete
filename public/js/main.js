@@ -33,7 +33,7 @@ import { Chance } from './chance.js';
 import { creerPie } from './pie.js';
 import { creerEcran } from './regie-ecran.js';
 import { chargement } from './chargement.js';
-import { sfx, unlock, toggleMute, isMuted, setMood } from './audio.js';
+import { sfx, unlock, isMuted, setMood } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -369,7 +369,7 @@ function drawClock(s) {
 function finale() { world.panel = 'fin'; return end ? jeu.finale(end) : h('div'); }
 
 const help = buildHelp(h), helpOpen = () => !help.hidden; document.body.append(help);
-const majCoin = menus.coin({ carte: voirCarte, regles: () => help.toggle(st, { onglet: ['intro', 'mini'].includes(screen) ? 'mini' : 'base' }), son: toggleMute, muet: isMuted });
+const majCoin = menus.coin({ carte: voirCarte, regles: () => help.toggle(st, { onglet: ['intro', 'mini'].includes(screen) ? 'mini' : 'base' }), muet: isMuted });
 if (/[?&]vue\b/.test(location.search)) window.monde = world; // réglages de caméra pendant les essais
 compteur(world); render(); await chargement.etape('On allume les lumières…', 0.96); connect(); prechauffer();
 let images = 0, last = performance.now();

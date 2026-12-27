@@ -8,3 +8,28 @@ export const MUSIQUES = {
   action: [{ f: 'cue.mp3', vol: 1.6 }, { f: 'oceanside.mp3', vol: 1.6 }, { f: 'florist.mp3', vol: 1.66 }, { f: 'a-cup-of-tea.mp3', vol: 1.6 }],
   temple: [{ f: 'rainy-forest.mp3', vol: 1.6 }, { f: 'cue.mp3', vol: 1.6 }],
 };
+
+// Ce que le joueur peut choisir dans le panneau du son : tout un style, ou un seul morceau.
+export const STYLES = [
+  { id: 'lofi', nom: 'Lofi', morceaux: [
+    { f: 'a-cup-of-tea.mp3', nom: 'A cup of tea', vol: 1.6 },
+    { f: 'bartender.mp3', nom: 'Bartender', vol: 2.31 },
+    { f: 'cat-caffe.mp3', nom: 'Cat caffe', vol: 2.45 },
+    { f: 'countryside.mp3', nom: 'Countryside', vol: 1.99 },
+    { f: 'cue.mp3', nom: 'Cue', vol: 1.6 },
+    { f: 'florist.mp3', nom: 'Florist', vol: 1.66 },
+    { f: 'morning-rain.mp3', nom: 'Morning rain', vol: 2.78 },
+    { f: 'oceanside.mp3', nom: 'Oceanside', vol: 1.6 },
+    { f: 'rainy-forest.mp3', nom: 'Rainy forest', vol: 1.6 },
+  ] },
+  { id: 'bossa', nom: 'Bossa et jazz', morceaux: [
+    { f: 'lobby-time.mp3', nom: 'Lobby Time', vol: 1.77 },
+    { f: 'bossa-antigua.mp3', nom: 'Bossa Antigua', vol: 2.16 },
+    { f: 'george-street-shuffle.mp3', nom: 'George Street Shuffle', vol: 1.62 },
+  ] },
+  { id: 'ukulele', nom: 'Ukulélé', morceaux: [
+    { f: 'life-of-riley.mp3', nom: 'Life of Riley', vol: 1.6 },
+    { f: 'daily-beetle.mp3', nom: 'Daily Beetle', vol: 1.6 },
+    { f: 'rainbows.mp3', nom: 'Rainbows', vol: 1.6 },
+  ] },
+];

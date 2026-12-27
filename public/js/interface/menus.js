@@ -1,4 +1,5 @@
 // Accueil, salon, casier et boutons du coin de l'écran. La scène en 3D derrière est dans ../salon3d.js.
+import { creerSon } from './son.js';
 import { MAPS } from '/shared/maps.js';
 import { MINI_TYPES, COLORS } from '/shared/content.js';
 import { MIN_TURNS, MAX_TURNS, TEST_TURNS } from '/shared/rules.js';
@@ -95,11 +96,11 @@ export function creerMenus(G) {
   }
 
   // Boutons ronds, toujours au même endroit.
-  function coin({ carte, regles, son, muet }) {
+  function coin({ carte, regles, muet }) {
     const rond = (nom, titre, faire) => { const b = h('button.rond', { onclick: (e) => { e.currentTarget.blur(); faire(); } }, trait(nom), h('span.bulle', {}, titre)); b.nomme = (n, t) => { if (b.vu === n + t) return; b.vu = n + t; b.firstChild.replaceWith(trait(n)); ecrire(b.lastChild, t); b.setAttribute('aria-label', t); }; b.nomme(nom, titre); return b; };
-    const c = rond('carte', 'Carte (M)', carte), r = rond('regles', 'Règles', regles), s = rond('son', 'Couper le son', () => { son(); maj(); }), p = rond('plein', 'Plein écran', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}));
-    function maj() { montrer(c, G.ecran === 'board'); c.nomme('carte', G.world.overview ? 'Retour au plateau (M)' : 'Carte (M)'); c.classList.toggle('actif', !!G.world.overview); s.nomme(muet() ? 'muet' : 'son', muet() ? 'Remettre le son' : 'Couper le son'); p.nomme(document.fullscreenElement ? 'reduire' : 'plein', document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'); }
-    c.classList.add('ouvre-carte'); document.addEventListener('fullscreenchange', maj); document.getElementById('corner').append(c, r, s, p); return maj;
+    const c = rond('carte', 'Carte (M)', carte), r = rond('regles', 'Règles', regles), s = rond('son', 'Son et musique', () => son.ouvrir()), son = creerSon(h, s, () => maj()), p = rond('plein', 'Plein écran', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}));
+    function maj() { montrer(c, G.ecran === 'board'); c.nomme('carte', G.world.overview ? 'Retour au plateau (M)' : 'Carte (M)'); c.classList.toggle('actif', !!G.world.overview); s.nomme(muet() ? 'muet' : 'son', 'Son et musique'); p.nomme(document.fullscreenElement ? 'reduire' : 'plein', document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'); }
+    c.classList.add('ouvre-carte'); document.addEventListener('fullscreenchange', maj); document.getElementById('corner').append(c, r, s, p, son.el); return maj;
   }
   return { accueil, salon, coin, tic, galerie() { ou = G.st.code; vue = 'galerie'; }, casier() { if (G.ecran === 'home' || G.ecran === 'lobby') ouvrir(vue === 'casier' ? null : 'casier'); }, retour() { if (vue) ouvrir(null); }, tourner(x) { if (vue === 'casier' && scene()) scene().tourne += x; } };
 }

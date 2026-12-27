@@ -1,13 +1,14 @@
 // Bruitages : paquets de /sons (table dans banque.js), sinon version calculée ici. Musique : fichiers de /musique (table dans musiques.js), enchaînés en fondu.
 import { TABLE, AMBIANCES } from './banque.js';
-import { MUSIQUES } from './musiques.js';
-let ctx, master, music, noiseBuf, muted = localStorage.getItem('muet') === '1', mood = 'calme', step = 0, next = 0, motif = [];
+import { MUSIQUES, STYLES } from './musiques.js';
+let ctx, master, music, sortie, volMusique, noiseBuf, muted = localStorage.getItem('muet') === '1', mood = 'calme', step = 0, next = 0, motif = [];
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 
 export function unlock() {
   if (ctx) { ctx.resume(); return; }
-  ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = muted ? 0 : 0.5; master.connect(ctx.destination);
-  music = ctx.createGain(); music.gain.value = 0.3; music.connect(master);
+  ctx = new AudioContext(); master = ctx.createGain(); sortie = ctx.createGain(); volMusique = ctx.createGain(); // bruitages et voix → master ; musique → music → volMusique ; tout → sortie
+  const garde = ctx.createDynamicsCompressor(); garde.threshold.value = -4; garde.knee.value = 3; garde.ratio.value = 20; garde.attack.value = 0.002; garde.release.value = 0.12; sortie.connect(garde).connect(ctx.destination); // jamais de saturation, même au maximum
+  master.connect(sortie); music = ctx.createGain(); music.gain.value = 0.3; music.connect(volMusique).connect(sortie); doser(0);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   next = ctx.currentTime + 0.1; setInterval(schedule, 60); setInterval(suivre, 250);
@@ -16,7 +17,20 @@ export function unlock() {
 export const isMuted = () => muted;
 // Pour les mini-jeux qui fabriquent leurs propres sons.
 export const atelierSon = () => (ctx?.state === 'running' ? { ctx, master, music, noiseBuf } : null);
-export function toggleMute() { muted = !muted; localStorage.setItem('muet', muted ? '1' : '0'); if (master) master.gain.value = muted ? 0 : 0.5; }
+export function toggleMute() { muted = !muted; garderReglage('muet', muted ? '1' : '0'); doser(); }
+
+// ——— Réglages du joueur, gardés sur son ordinateur ———
+const NORMAL = 0.7; // position du curseur qui donne le volume prévu ; à fond, deux fois plus fort
+const garderReglage = (k, v) => { try { localStorage.setItem(k, v); } catch { /* stockage plein ou refusé */ } };
+const lu = (k) => { const v = parseFloat(localStorage.getItem(k)); return v >= 0 && v <= 1 ? v : NORMAL; }, volumes = { musique: lu('vol-musique'), bruitages: lu('vol-bruitages') };
+function doser(lissage = 0.03) { if (!ctx) return; const t = ctx.currentTime, regle = (g, v) => { g.gain.cancelScheduledValues(t); if (lissage) g.gain.setTargetAtTime(v, t, lissage); else g.gain.value = v; }; regle(sortie, muted ? 0 : 1); regle(master, 0.5 * (volumes.bruitages / NORMAL) ** 2); regle(volMusique, 0.5 * (volumes.musique / NORMAL) ** 2); }
+export const volume = (quoi) => volumes[quoi];
+export function regleVolume(quoi, v) { volumes[quoi] = Math.min(1, Math.max(0, v)); garderReglage(`vol-${quoi}`, String(volumes[quoi])); if (muted && v > 0) toggleMute(); else doser(); }
+// Musique choisie : 'auto' (selon le lieu), 'style:<id>' ou le nom d'un fichier.
+const valable = (c) => c === 'auto' || STYLES.some((s) => c === `style:${s.id}` || s.morceaux.some((m) => m.f === c)); let choix = localStorage.getItem('musique'); if (!valable(choix)) choix = 'auto';
+export const musiqueChoisie = () => choix;
+export function choisirMusique(c) { if (!valable(c)) return; choix = c; garderReglage('musique', c); suivre(); }
+export const enLecture = () => piste?.f ?? null;
 export function setMood(m, lieu = null) { ici = lieu; if (m !== mood) { mood = m; motif = []; step = 0; suivre(); } }
 
 // ——— Bruitages enregistrés ———
@@ -49,14 +63,16 @@ export function habiller(g, sons) { preparer(g); return Object.fromEntries(Objec
 
 // ——— Musique enregistrée : les morceaux d'une ambiance s'enchaînent en fondu, sans fin ———
 const FONDU = 2.5; let piste = null; const ordre = {};
-const liste = () => { const cle = mood === 'plateau' && MUSIQUES[`plateau-${ici}`] ? `plateau-${ici}` : MUSIQUES[mood] ? mood : 'action'; return [cle, MUSIQUES[cle] ?? []]; };
+const liste = () => {
+  if (choix !== 'auto') { const s = STYLES.find((x) => choix === `style:${x.id}`); return [choix, s ? s.morceaux : [STYLES.flatMap((x) => x.morceaux).find((m) => m.f === choix)]]; }
+  const cle = mood === 'plateau' && MUSIQUES[`plateau-${ici}`] ? `plateau-${ici}` : MUSIQUES[mood] ? mood : 'action'; return [cle, MUSIQUES[cle] ?? []]; };
 function eteindre(p) { const t = ctx.currentTime, v = p.g.gain.value; p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(v, t); p.g.gain.linearRampToValueAtTime(0, t + FONDU); setTimeout(() => { p.a.pause(); p.a.removeAttribute('src'); p.a.load(); p.s.disconnect(); p.g.disconnect(); }, FONDU * 1000 + 300); }
 function suivre() {
   if (ctx?.state !== 'running') return; ambiance(); const [cle, l] = liste(); if (!l.length) { if (piste) { eteindre(piste); piste = null; } return; }
   if (piste?.cle === cle && !(piste.a.duration - piste.a.currentTime < FONDU) && !piste.a.ended && !piste.casse) return;
   if (piste?.casse && performance.now() - piste.ne < 5000) return; // fichier introuvable : on n'insiste pas en boucle
   const i = ordre[cle] = ((ordre[cle] ?? Math.floor(Math.random() * l.length) - 1) + 1) % l.length, m = l[i];
-  const a = new Audio(`/musique/${m.f}`), s = ctx.createMediaElementSource(a), g = ctx.createGain(), p = { cle, a, s, g, ne: performance.now(), casse: false };
+  const a = new Audio(`/musique/${m.f}`), s = ctx.createMediaElementSource(a), g = ctx.createGain(), p = { cle, f: m.f, a, s, g, ne: performance.now(), casse: false };
   g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(m.vol ?? 1.6, ctx.currentTime + (piste ? FONDU : 0.8)); s.connect(g).connect(music); a.addEventListener('error', () => { p.casse = true; }); a.play().catch(() => { p.casse = true; }); if (piste) eteindre(piste); piste = p;
 }
 function ambiance() {
