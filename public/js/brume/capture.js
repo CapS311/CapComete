@@ -26,3 +26,7 @@ export function captureALaPhase(phase, c) {
 }
 // Distance parcourue en un cycle de deux pas, en hauteurs de hanche.
 export const foulee = (c) => { if (!fiche) return 0; const l = (id) => fiche.table[id].vitesse * longueur(id); return l('marche') * (1 - c) + l('course') * c; };
+// Instant dans un passage, pour un personnage qui lit lui-même les animations de son modèle (natif.js) : à t secondes, ou à une phase du pas.
+export const instant = (id, t, phase = null) => (fiche ? (phase === null ? t % longueur(id) : ((phase + fiche.table[id].contact) % 1) * longueur(id)) : 0);
+// Numéro du passage, seulement quand la fin ne rejoint pas le début : le changement est alors fondu.
+export const passage = (id, t) => (CAPTURES[id].raccord && fiche ? Math.floor(t / longueur(id)) : 0);
