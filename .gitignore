@@ -5,3 +5,4 @@ captures/
 .DS_Store
 *.part*de*
 *.encours
+__pycache__/

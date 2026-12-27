@@ -24,7 +24,7 @@ import { loadPersos } from './brume/perso.js';
 import { voix, preparerVoix } from './voix.js';
 import { CACHE } from '/shared/cache.js';
 import { charger, prete, prechauffer } from './arenes/chargement.js';
-import { read, readReady, taps, setInGame, endPoll, lirePads, appareil, tapped } from './input.js';
+import { read, readReady, taps, setInGame, endPoll, lirePads, gachettes, appareil, tapped } from './input.js';
 import { Regie } from './regie.js';
 import { Sort } from './sort.js';
 import { jouerTuto } from './tuto.js';
@@ -259,6 +259,7 @@ function poll(now) {
     else if (g.b.includes(1) && regie.nom === 'tuto') finTuto();
     else if (g.b.includes(3)) voirCarte();
   }
+  const dz = Math.min(50, now - (poll.avant ?? now)); poll.avant = now; if (screen === 'board' && !helpOpen() && !emotes.ouvert) { const y = gachettes(); if (y) world.molette(y * dz * 1.1); } // R2 : plus près ; L2 : plus loin
   for (const pid of mine) {
     const r = read(devs[pid] || 'auto'), p = prev[pid] || { x: 0, z: 0, a: false }, hit = r.a && !p.a;
     const dx = Math.abs(r.x) > 0.5 && Math.abs(p.x) <= 0.5 ? Math.sign(r.x) : 0;

@@ -22,6 +22,8 @@ export function lirePads(now) {
   }
   return out;
 }
+// Gâchettes : R2 zoome (-1), L2 dézoome (1), plus ou moins vite selon l'appui. Seulement les manettes reconnues : sur les autres, ces numéros peuvent être d'autres boutons.
+export function gachettes() { let y = 0; for (const g of navigator.getGamepads?.() ?? []) { if (g?.mapping !== 'standard') continue; const f = (k) => { const b = g.buttons[k], v = Math.max(b?.value || 0, b?.pressed ? 0.3 : 0); return v > 0.12 ? v : 0; }, v = f(6) - f(7); if (Math.abs(v) > Math.abs(y)) y = v; } return y; }
 // Famille de la manette, pour dessiner ses vrais boutons.
 export const famille = (d) => { const id = navigator.getGamepads?.()[+d[1]]?.id ?? ''; return /054c|sony|dualshock|dualsense|playstation|^wireless controller/i.test(id) ? 'ps' : /057e|nintendo|joy-?con|switch|^pro controller/i.test(id) ? 'switch' : 'xbox'; };
 addEventListener('gamepaddisconnected', (e) => { if (dernier === `g${e.gamepad.index}`) signale('clavier'); });

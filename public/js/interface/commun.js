@@ -53,13 +53,13 @@ export function trait(nom) { const NS = 'http://www.w3.org/2000/svg', s = docume
 const MAC = /Mac/.test(navigator.platform), P = 'http://www.w3.org/2000/svg';
 const CLAVIER = {
   bouger: { auto: ['Z', 'Q', 'S', 'D'], k2: ['←', '↑', '↓', '→'] }, choisir: { auto: ['←', '→'], k1: ['Q', 'D'], k2: ['←', '→'] }, action: { auto: ['Espace'], k2: ['Entrée'] },
-  coup: { auto: ['F'], k2: [MAC ? 'Option droite' : 'Ctrl droit'] }, pret: { auto: ['E'], k2: ['Retour arrière'] }, carte: { auto: ['M'] }, emote: { auto: ['T'] }, fleches: { auto: ['Z', 'Q', 'S', 'D'], k2: ['←', '↑', '↓', '→'] }, retour: { auto: ['Échap'] },
+  coup: { auto: ['F'], k2: [MAC ? 'Option droite' : 'Ctrl droit'] }, pret: { auto: ['E'], k2: ['Retour arrière'] }, carte: { auto: ['M'] }, zoom: { auto: ['Molette'] }, emote: { auto: ['T'] }, fleches: { auto: ['Z', 'Q', 'S', 'D'], k2: ['←', '↑', '↓', '→'] }, retour: { auto: ['Échap'] },
 };
-const MANETTE = { bouger: ['stick'], choisir: ['stick'], action: [0], coup: [1], pret: [9], carte: [3], emote: [4], fleches: ['croix', 'stick'], retour: [1] }; // numéros des boutons d'une manette standard
+const MANETTE = { bouger: ['stick'], choisir: ['stick'], action: [0], coup: [1], pret: [9], carte: [3], zoom: [6, 7], emote: [4], fleches: ['croix', 'stick'], retour: [1] }; // numéros des boutons d'une manette standard
 const BOUTONS = {
-  xbox: { 0: ['A', '#2f9e44'], 1: ['B', '#d8344a'], 2: ['X', '#2f7df0'], 3: ['Y', '#c98200'], 4: 'LB', 8: 'Affichage', 9: 'Menu' },
-  ps: { 0: ['M7 7 17 17M17 7 7 17', '#4a78d8', 'Croix'], 1: ['M12 6a6 6 0 1 0 0 12a6 6 0 1 0 0-12', '#d8344a', 'Rond'], 2: ['M7 7h10v10H7z', '#c65fa8', 'Carré'], 3: ['M12 6 18.500 17H5.500z', '#1f9d7a', 'Triangle'], 4: 'L1', 8: 'Create', 9: 'Options' },
-  switch: { 0: ['B', '#4a4468'], 1: ['A', '#4a4468'], 2: ['Y', '#4a4468'], 3: ['X', '#4a4468'], 4: 'L', 8: '−', 9: '+' },
+  xbox: { 0: ['A', '#2f9e44'], 1: ['B', '#d8344a'], 2: ['X', '#2f7df0'], 3: ['Y', '#c98200'], 4: 'LB', 6: 'LT', 7: 'RT', 8: 'Affichage', 9: 'Menu' },
+  ps: { 0: ['M7 7 17 17M17 7 7 17', '#4a78d8', 'Croix'], 1: ['M12 6a6 6 0 1 0 0 12a6 6 0 1 0 0-12', '#d8344a', 'Rond'], 2: ['M7 7h10v10H7z', '#c65fa8', 'Carré'], 3: ['M12 6 18.500 17H5.500z', '#1f9d7a', 'Triangle'], 4: 'L1', 6: 'L2', 7: 'R2', 8: 'Create', 9: 'Options' },
+  switch: { 0: ['B', '#4a4468'], 1: ['A', '#4a4468'], 2: ['Y', '#4a4468'], 3: ['X', '#4a4468'], 4: 'L', 6: 'ZL', 7: 'ZR', 8: '−', 9: '+' },
 };
 const dessin = (d, cls) => { const s = document.createElementNS(P, 'svg'), p = document.createElementNS(P, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; };
 function bouton(b, genre) {
