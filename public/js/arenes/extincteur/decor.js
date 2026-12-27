@@ -4,7 +4,7 @@ import { COLORS } from '/shared/content.js';
 import { OBJETS, PAS, hasard as tirage, autour, FEU, VOITURE, PANNEAU, CANAPE, AUVENT, TRAMPOLINE, HOTDOG } from '/shared/extincteur.js';
 import { packMaterials, packMeshes, bake } from '../../brume/paquet.js';
 import { matieres } from './matieres.js';
-import { effets } from '../prout/effets.js';
+import { effets } from './effets.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = (c, k = 1) => new THREE.Color(c).multiplyScalar(k), TAU = Math.PI * 2, borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k, hasard = (i, k = 0) => tirage(77, i, k);
 export const MOUSSE = ['#ffffff', '#f4fbff', '#e4f4ff'].map((c) => C(c)), FEUX = ['#ffdc5e', '#ffc14d', '#ff8a2a', '#ff5a2a'].map((c) => C(c)), FUMEE = ['#8d8492', '#a89ba2', '#6f6878'].map((c) => C(c));
