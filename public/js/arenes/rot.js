@@ -1,4 +1,5 @@
 // Arène de Rot de Janeiro : du haut d'un char, on rote pour faire s'envoler les chapeaux du défilé (décor : rot/decor.js et blender/rot.py ; titres : rot/ecran.js ; sons : rot/sons.js ; visages : moches/grimaces.js).
+import { avec } from '../brume/capture.js';
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { ROT as K, FILES, COUPS, dore, portee } from '/shared/rot.js';
@@ -19,7 +20,7 @@ const GESTES = {
   rote: (T, i, k) => (m) => { raz(m); m.body.rotation.set(0.42 * k, 0, Math.sin(T * 48) * 0.05 * k); m.head.rotation.set(-0.25 * k, 0, Math.sin(T * 40) * 0.06 * k); m.head.scale.setScalar(1 + 0.45 * k); m.aL.rotation.set(0.7 * k, 0, -0.9 * k - 0.25); m.aR.rotation.set(0.7 * k, 0, 0.9 * k + 0.25); },
   hoquet: (T, i) => (m) => { raz(m); const s = Math.max(0, Math.sin(T * 14)); m.body.position.y = s * 0.28; m.aL.rotation.set(-1.6, 0, -0.6); m.aR.rotation.set(-1.6, 0, 0.6); m.head.rotation.x = -0.25 * s; m.head.scale.setScalar(1.12); },
   sonne: (T, i) => (m) => { raz(m); const w = Math.sin(T * 7 + i); m.body.rotation.set(-0.12, 0, w * 0.2); m.head.rotation.z = w * 0.25; m.aL.rotation.set(0, 0, -1.4 + w * 0.3); m.aR.rotation.set(0, 0, 1.4 + w * 0.3); },
-  joie: (T, i) => (m) => { raz(m); const w = Math.sin(T * 9 + i); m.body.position.y = Math.abs(w) * 0.14; m.aL.rotation.set(0, 0, -2.6 + w * 0.3); m.aR.rotation.set(0, 0, 2.6 + w * 0.3); m.head.rotation.z = w * 0.1; },
+  joie: (T, i) => avec('danse', (m) => { raz(m); const w = Math.sin(T * 9 + i); m.body.position.y = Math.abs(w) * 0.14; m.aL.rotation.set(0, 0, -2.6 + w * 0.3); m.aR.rotation.set(0, 0, 2.6 + w * 0.3); m.head.rotation.z = w * 0.1; }),
 };
 let pack = null, decor = null;
 export const loadRot = async () => { pack ??= await loadPack('rot'); };

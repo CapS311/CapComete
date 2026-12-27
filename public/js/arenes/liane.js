@@ -1,4 +1,5 @@
 // Arène de Lâche pas la liane ! : une jungle vue de côté ; chacun son tour, on se balance et on s'envole (décor : liane/decor.js et blender/liane.py ; pastilles et titres : liane/ecran.js ; sons : liane/sons.js).
+import { avec } from '../brume/capture.js';
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { LIANE as K, attente, corps } from '/shared/liane.js';
@@ -12,8 +13,8 @@ const GRIMPE = 0, PRET = 1, BALANCE = 2, VOL = 3, LIT = 4, FIN = 5, MAINS = 1.85
 // ---------- Gestes ----------
 const raz = (m) => { m.body.position.set(0, 0, 0); m.body.rotation.set(0, 0, 0); m.head.rotation.set(0, 0, 0); m.lL.rotation.set(0, 0, 0); m.lR.rotation.set(0, 0, 0); m.aL.rotation.set(0, 0, -0.25); m.aR.rotation.set(0, 0, 0.25); };
 const GESTES = {
-  attend: (T, i, regard) => (m) => { raz(m); const w = Math.sin(T * 2.2 + i * 1.9); m.body.rotation.z = w * 0.025; m.head.rotation.set(-0.08, regard, 0); m.aL.rotation.set(-0.15 + w * 0.04, 0, -0.22); m.aR.rotation.set(-0.15 - w * 0.04, 0, 0.22); },
-  encourage: (T, i, regard) => (m) => { raz(m); const w = Math.sin(T * 9 + i * 2); m.body.position.y = Math.abs(w) * 0.12; m.head.rotation.set(-0.1, regard, 0); m.aL.rotation.set(0, 0, -2.5 + w * 0.3); m.aR.rotation.set(0, 0, 2.5 + w * 0.3); },
+  attend: (T, i, regard) => avec('repos', (m) => { raz(m); const w = Math.sin(T * 2.2 + i * 1.9); m.body.rotation.z = w * 0.025; m.head.rotation.set(-0.08, regard, 0); m.aL.rotation.set(-0.15 + w * 0.04, 0, -0.22); m.aR.rotation.set(-0.15 - w * 0.04, 0, 0.22); }),
+  encourage: (T, i, regard) => avec('danse', (m) => { raz(m); const w = Math.sin(T * 9 + i * 2); m.body.position.y = Math.abs(w) * 0.12; m.head.rotation.set(-0.1, regard, 0); m.aL.rotation.set(0, 0, -2.5 + w * 0.3); m.aR.rotation.set(0, 0, 2.5 + w * 0.3); }),
   tient: (T) => (m) => { raz(m); const w = Math.sin(T * 3); m.body.rotation.x = 0.05 + w * 0.02; m.head.rotation.x = 0.1; m.aL.rotation.set(-2.5, 0, -0.1); m.aR.rotation.set(-2.65, 0, 0.1); m.lL.rotation.set(0.12, 0, -0.08); m.lR.rotation.set(-0.16, 0, 0.08); },
   // k : jambes, de -1 (derrière) à 1 (devant)
   pend: (T, k) => (m) => { raz(m); const w = Math.sin(T * 7) * 0.06; m.aL.rotation.set(-0.05, 0, -2.95); m.aR.rotation.set(-0.05, 0, 2.95); m.head.rotation.x = -0.1 - k * 0.15; m.lL.rotation.set(-k * 0.95 + w, 0, -0.06); m.lR.rotation.set(-k * 0.8 - w, 0, 0.06); },

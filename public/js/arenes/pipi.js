@@ -1,5 +1,6 @@
 // Arène de Pipi Picasso : un village sous la neige, une toile par joueur, puis le musée (blender/pipi.py).
 // Le serveur donne le moment et l'heure ; toutes les scènes en découlent : arrivée, dessin, musée, victoire. Les personnages restent habillés et de dos.
+import { avec } from '../brume/capture.js';
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { PIPI as K, DESSIN, MUSEE, VICTOIRE, DESSINS, REVELE } from '/shared/pipi.js';
@@ -74,9 +75,9 @@ const POSES = {
   court: (T) => (m) => { const s = Math.sin(T * 24); m.lL.rotation.set(s * 1.0, 0, 0); m.lR.rotation.set(-s * 1.0, 0, 0); m.aL.rotation.set(-0.7, 0, 0.6); m.aR.rotation.set(-0.7, 0, -0.6); m.body.rotation.set(0.25, 0, s * 0.05); m.body.position.y = Math.abs(s) * 0.09; },
   peint: (T, tr) => (m) => { const v = Math.sin(T * 47) * 0.02 * tr; m.body.position.set(v, 0, 0); m.body.rotation.set(-0.11, 0, v * 2); m.lL.rotation.set(0, 0, -0.2); m.lR.rotation.set(0, 0, 0.2); m.aL.rotation.set(-0.62, 0, 0.36); m.aR.rotation.set(-0.62, 0, -0.36); m.head.rotation.set(0.05, 0, Math.sin(T * 1.7) * 0.05 + v * 3); },
   soulage: (T, i) => (m) => { m.body.position.y = Math.abs(Math.sin(T * 5 + i)) * 0.06; m.aL.rotation.set(0, 0, -2.5 + Math.sin(T * 10) * 0.15); m.aR.rotation.set(0, 0, 2.5 - Math.sin(T * 10) * 0.15); m.head.rotation.set(-0.16, 0, 0); },
-  regarde: (T, i) => (m) => { m.head.rotation.set(-0.45, Math.sin(T * 0.9 + i * 2) * 0.35, Math.sin(T * 1.3 + i) * 0.08); m.aL.rotation.set(0.35, 0, 0.18); m.aR.rotation.set(0.35, 0, -0.18); },
+  regarde: (T, i) => avec('repos', (m) => { m.head.rotation.set(-0.45, Math.sin(T * 0.9 + i * 2) * 0.35, Math.sin(T * 1.3 + i) * 0.08); m.aL.rotation.set(0.35, 0, 0.18); m.aR.rotation.set(0.35, 0, -0.18); }),
   honte: (T) => (m) => { m.body.rotation.set(0.2, 0, 0); m.body.position.y = -0.04; m.aL.rotation.set(-2.1, 0, 0.32); m.aR.rotation.set(-2.1, 0, -0.32); m.head.rotation.set(0.3, Math.sin(T * 5) * 0.2, 0); },
-  joie: (T, i) => (m) => { const h = Math.abs(Math.sin(T * 7 + i)); m.body.position.y = h * 0.24; m.aL.rotation.set(0, 0, -2.6 + h * 0.3); m.aR.rotation.set(0, 0, 2.6 - h * 0.3); m.head.rotation.set(-0.15, 0, Math.sin(T * 7) * 0.1); },
+  joie: (T, i) => avec('danse', (m) => { const h = Math.abs(Math.sin(T * 7 + i)); m.body.position.y = h * 0.24; m.aL.rotation.set(0, 0, -2.6 + h * 0.3); m.aR.rotation.set(0, 0, 2.6 - h * 0.3); m.head.rotation.set(-0.15, 0, Math.sin(T * 7) * 0.1); }),
   arrose: (T, i, k) => (m) => { const s = Math.sin(T * 21 + i * 2); m.body.rotation.set(-0.2 * k, s * 0.3, s * 0.12 * k); m.body.position.y = Math.abs(s) * 0.1; m.aL.rotation.set(-2.3 + s * 0.3, 0, 0.35); m.aR.rotation.set(-2.3 - s * 0.3, 0, -0.35); m.lL.rotation.set(s * 0.7, 0, -0.1); m.lR.rotation.set(-s * 0.7, 0, 0.1); m.head.rotation.set(0.25, s * 0.35, 0); },
   peur: (T, i) => (m) => { const v = Math.sin(T * 47 + i) * 0.02; m.body.position.x = v; m.aL.rotation.set(-2.2, 0, 0.35 + v * 3); m.aR.rotation.set(-2.2, 0, -0.35 + v * 3); m.lL.rotation.z = 0.08; m.lR.rotation.z = -0.08; m.head.rotation.set(-0.12, 0, v * 4); },
   hilare: (T) => (m) => { const h = Math.abs(Math.sin(T * 9.5)); m.body.rotation.set(-0.2 + h * 0.08, 0, Math.sin(T * 2.4) * 0.08); m.body.scale.set(1 + h * 0.03, 1 - h * 0.04, 1 + h * 0.03); m.lL.rotation.set(0, 0, -0.26); m.lR.rotation.set(0, 0, 0.26); m.aL.rotation.set(-0.62, 0, 0.36); m.aR.rotation.set(-0.3, 0, 2.5 + Math.sin(T * 11) * 0.3); m.head.rotation.set(-0.3 + h * 0.16, 0, Math.sin(T * 3) * 0.1); },

@@ -1,4 +1,5 @@
 // Arène de Cache-cache à la ferme (blender/cache.py) : on se cache pendant que le rideau du chercheur est fermé, puis il a 3 chances.
+import { avec } from '../brume/capture.js';
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { CACHE as K, CACHER, COURSE, RIDEAU, CHERCHER, FOUILLE, FIN, CACHETTES, CHERCHEUR } from '/shared/cache.js';
@@ -18,16 +19,16 @@ export const cacheReady = () => !!pack;
 // ---------- Poses ----------
 const raz = (m) => { m.body.position.set(0, 0, 0); m.body.rotation.set(0, 0, 0); m.body.scale.setScalar(1); m.head.rotation.set(0, 0, 0); m.aL.rotation.set(0, 0, -0.2); m.aR.rotation.set(0, 0, 0.2); m.lL.rotation.set(0, 0, 0); m.lR.rotation.set(0, 0, 0); m.aL.scale.setScalar(1); m.aR.scale.setScalar(1); m.aL.position.z = m.aR.position.z = 0; };
 const POSES = {
-  attend: (T, i) => (m) => { raz(m); const w = Math.sin(T * 3 + i * 1.7); m.body.position.y = Math.abs(w) * 0.05; m.body.rotation.y = w * 0.12; m.head.rotation.set(0, Math.sin(T * 1.3 + i * 2) * 0.55, 0); m.aL.rotation.x = w * 0.25; m.aR.rotation.x = -w * 0.25; },
+  attend: (T, i) => avec('repos', (m) => { raz(m); const w = Math.sin(T * 3 + i * 1.7); m.body.position.y = Math.abs(w) * 0.05; m.body.rotation.y = w * 0.12; m.head.rotation.set(0, Math.sin(T * 1.3 + i * 2) * 0.55, 0); m.aL.rotation.x = w * 0.25; m.aR.rotation.x = -w * 0.25; }),
   compte: (T) => (m) => { raz(m); const b = Math.max(0, Math.sin(T * Math.PI * 2)) * 0.05; m.body.position.y = b; m.head.rotation.set(0.18 + b, 0, Math.sin(T * 1.6) * 0.06); m.aL.rotation.set(-2.5, 0, 0.2); m.aR.rotation.set(-2.5, 0, -0.2); m.aL.position.z = m.aR.position.z = 0.14; m.aL.scale.y = m.aR.scale.y = 1.4; }, // les mains sur les yeux
-  court: (T, i) => (m) => { raz(m); const s = Math.sin(T * 17 + i); m.body.position.y = Math.abs(Math.cos(T * 17 + i)) * 0.12; m.body.rotation.x = 0.22; m.lL.rotation.x = s; m.lR.rotation.x = -s; m.aL.rotation.set(-s * 1.2, 0, -0.25); m.aR.rotation.set(s * 1.2, 0, 0.25); },
+  court: (T, i) => avec('course', (m) => { raz(m); const s = Math.sin(T * 17 + i); m.body.position.y = Math.abs(Math.cos(T * 17 + i)) * 0.12; m.body.rotation.x = 0.22; m.lL.rotation.x = s; m.lR.rotation.x = -s; m.aL.rotation.set(-s * 1.2, 0, -0.25); m.aR.rotation.set(s * 1.2, 0, 0.25); }),
   plonge: (T, i) => (m) => { raz(m); const w = Math.sin(T * 22 + i); m.aL.rotation.set(0, 0, -2.6 + w * 0.2); m.aR.rotation.set(0, 0, 2.6 - w * 0.2); m.lL.rotation.x = -0.7 + w * 0.3; m.lR.rotation.x = 0.5 - w * 0.3; },
   ecoute: (T) => (m) => { raz(m); const w = Math.sin(T * 1.7); m.body.rotation.y = w * 0.35; m.head.rotation.set(0.05, w * 0.4, 0.12); m.aL.rotation.set(-0.2, 0, -0.95); m.aR.rotation.set(-2.2, 0, -0.35); },
   ouvre: (T, k) => (m) => { raz(m); m.body.rotation.x = 0.2 - k * 0.45; m.aL.rotation.set(-1.4 - k * 1.3, 0, 0.1); m.aR.rotation.set(-1.4 - k * 1.3, 0, -0.1); m.head.rotation.x = -k * 0.15; },
   montre: (T) => (m) => { raz(m); m.body.position.y = Math.abs(Math.sin(T * 8)) * 0.16; m.aR.rotation.set(-1.5, 0, 0.1); m.aL.rotation.set(0, 0, -0.95); m.head.rotation.z = Math.sin(T * 8) * 0.1; },
   bof: (T) => (m) => { raz(m); const w = Math.sin(T * 5) * 0.08; m.aL.rotation.set(-0.5, 0, -0.95 - w); m.aR.rotation.set(-0.5, 0, 0.95 + w); m.head.rotation.set(0.1, Math.sin(T * 4) * 0.45, 0.12); },
   penaud: (T, i) => (m) => { raz(m); m.head.rotation.set(0.42, Math.sin(T * 2 + i) * 0.2, 0); m.body.rotation.x = 0.1; m.aL.rotation.set(-0.15, 0, 0.02); m.aR.rotation.set(-0.15, 0, -0.02); m.lR.rotation.x = Math.max(0, Math.sin(T * 4 + i)) * -0.35; },
-  danse: (T, i) => (m) => { raz(m); const w = Math.sin(T * 7 + i * 0.8); m.body.position.y = Math.abs(w) * 0.32; m.body.rotation.y = w * 0.4; m.aL.rotation.set(0, 0, -2.6 + w * 0.35); m.aR.rotation.set(0, 0, 2.6 + w * 0.35); m.lL.rotation.set(0, 0, -0.15 - Math.max(0, w) * 0.25); m.lR.rotation.set(0, 0, 0.15 + Math.max(0, -w) * 0.25); m.head.rotation.z = w * 0.15; },
+  danse: (T, i) => avec('danse', (m) => { raz(m); const w = Math.sin(T * 7 + i * 0.8); m.body.position.y = Math.abs(w) * 0.32; m.body.rotation.y = w * 0.4; m.aL.rotation.set(0, 0, -2.6 + w * 0.35); m.aR.rotation.set(0, 0, 2.6 + w * 0.35); m.lL.rotation.set(0, 0, -0.15 - Math.max(0, w) * 0.25); m.lR.rotation.set(0, 0, 0.15 + Math.max(0, -w) * 0.25); m.head.rotation.z = w * 0.15; }),
   assis: (T) => (m) => { raz(m); m.body.position.y = -0.4; m.lL.rotation.set(-1.45, 0, -0.3); m.lR.rotation.set(-1.45, 0, 0.3); m.aL.rotation.set(-0.9, 0, 0.35); m.aR.rotation.set(-0.9, 0, -0.35); m.head.rotation.set(0.4, Math.sin(T * 3) * 0.35, 0); m.body.rotation.x = 0.15; },
 };
 

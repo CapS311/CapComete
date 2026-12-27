@@ -1,4 +1,5 @@
 // Arène de Souriez, vous êtes moches ! : on gâche les photos d'un mariage chic (décor : moches/decor.js et blender/moches.py ; têtes : moches/grimaces.js ; titres, photos et album : moches/ecran.js ; sons : moches/sons.js).
+import { avec } from '../brume/capture.js';
 import * as THREE from 'three';
 import { COLORS } from '/shared/content.js';
 import { MOCHES as K, POSE, BILAN, VISEUR, CHARGE, RATE, DOUTE, REGARDE, CACHE, SORTI, COINCE, SONNE, cachettes } from '/shared/moches.js';
@@ -21,7 +22,7 @@ const BRAS = {
 const GESTES = {
   grimace: (T, i, v) => (m) => { raz(m); const w = Math.sin(T * 13 + i), k = v.k, tr = v.rouge * Math.sin(T * 55) * 0.09; BRAS[GRIMACES[v.type].bras](m, w); m.body.rotation.z = Math.sin(T * 4 + i) * 0.06 * k; m.head.rotation.set(0.05, Math.sin(T * 3.1 + i) * 0.16 * k, Math.sin(T * 5 + i * 2) * 0.13 * k + tr); m.head.scale.setScalar(1 + v.k * v.enfle); },
   sonne: (T, i) => (m) => { raz(m); const w = Math.sin(T * 6 + i); m.body.rotation.set(-0.12, 0, w * 0.14); m.head.rotation.set(-0.15, 0, w * 0.22); m.aL.rotation.set(0, 0, -1.3 + w * 0.3); m.aR.rotation.set(0, 0, 1.3 + w * 0.3); m.head.scale.setScalar(1); },
-  danse: (T, i, v) => (m) => { raz(m); const w = Math.sin(T * 9 + i * 1.3); m.body.position.y = Math.abs(w) * 0.16; m.body.rotation.z = w * 0.12; m.head.rotation.z = -w * 0.2; m.aL.rotation.set(0, 0, -2.5 + w * 0.4); m.aR.rotation.set(-0.5, 0, 2.6); m.lL.rotation.x = -Math.max(0, w) * 0.7; m.lR.rotation.x = -Math.max(0, -w) * 0.7; m.head.scale.setScalar(1 + v.k * 0.35); },
+  danse: (T, i, v) => avec('danse', (m) => { raz(m); const w = Math.sin(T * 9 + i * 1.3); m.body.position.y = Math.abs(w) * 0.16; m.body.rotation.z = w * 0.12; m.head.rotation.z = -w * 0.2; m.aL.rotation.set(0, 0, -2.5 + w * 0.4); m.aR.rotation.set(-0.5, 0, 2.6); m.lL.rotation.x = -Math.max(0, w) * 0.7; m.lR.rotation.x = -Math.max(0, -w) * 0.7; m.head.scale.setScalar(1 + v.k * 0.35); }),
 };
 let pack = null, decor = null;
 export const loadMoches = async () => { pack ??= await loadPack('moches'); };
