@@ -148,7 +148,7 @@
 .part { position: absolute; width: 24%; aspect-ratio: 1; translate: -50% -50%; padding: 0; border: 0; border-radius: 50%; background: none; display: grid; place-content: center; justify-items: center; gap: 1cqw; color: var(--ink); cursor: pointer; font: inherit; transition: color .1s, scale .13s var(--ressort); } .part .trait { width: 9.5cqw; height: 9.5cqw; } .part b { font: 400 3.5cqw/1 "Lilita One"; text-align: center; max-width: 21cqw; } .part.vise { color: #fff; scale: 1.1; }
 :root .part kbd { position: absolute; left: 50%; top: -3%; translate: -50% 0; min-width: 22px; height: 22px; font-size: 12px; } .manette .part .au-clavier { display: none; }
 .moyeu { position: absolute; left: 50%; top: 50%; width: 32%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; display: grid; place-items: center; text-align: center; padding: 2cqw; background: var(--violet); color: #fff; font: 400 5cqw/1.05 "Lilita One"; box-shadow: var(--boule), 0 0 0 1cqw #fff; pointer-events: none; }
-:root .casier .roue-emotes { width: min(290px, 100%); margin: 6px auto 10px; } .casier .part b { font-size: 4cqw; } .casier .moyeu { font-size: 5.4cqw; }
+:root .casier .roue-emotes { width: min(290px, 38vh, 100%); margin: 6px auto 10px; } .casier .part b { font-size: 4cqw; } .casier .moyeu { font-size: 5.4cqw; }
 .salon .ouvre-emotes .bulle { right: 0; } .ouvre-emotes .bulle .touches { margin-left: 4px; }
 @media (prefers-reduced-motion: reduce) { .emotes .roue-emotes { animation: none; } }
 /* Casier : onglets et cartes de démarches et d'emotes */

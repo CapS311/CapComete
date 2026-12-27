@@ -6,7 +6,7 @@ import { creerRoue, partVisee } from './roue.js';
 
 const COURT = 260; // appui plus court (ms) : la roue reste ouverte
 export function creerEmotes(G, { bloque }) {
-  let ouvert = false, pour = null, lieu = null, tenu = null, depuis = 0, ferme = -1e9; // pour : le joueur qui choisit, quand plusieurs partagent l'écran ; tenu : 'clavier' ou le numéro de la manette dont la touche est encore enfoncée
+  let ouvert = false, pour = null, lieu = null, tenu = null, depuis = 0, ferme = -1e9, ou = null; // pour : le joueur qui choisit, quand plusieurs partagent l'écran ; tenu : 'clavier' ou le numéro de la manette dont la touche est encore enfoncée
   const roue = creerRoue({ quand: (i) => joue(i), vide: 'Emotes', touches: true }), el = h('div.emotes', { hidden: true }, roue.el);
   const rond = h('button.rond.ouvre-emotes', { 'aria-label': 'Emotes', onclick: (e) => { e.currentTarget.blur(); bascule(); } }, trait('emote'), h('span.bulle', {}, 'Emotes ', TOUCHES.emote('auto')));
   document.getElementById('corner').prepend(rond); document.body.append(el);
@@ -14,7 +14,7 @@ export function creerEmotes(G, { bloque }) {
   const clavier = () => [...G.mine].find((pid) => !/^g/.test(G.dev(pid))) ?? Math.min(...G.mine), manette = (i) => [...G.mine].find((pid) => G.dev(pid) === `g${i}`) ?? [...G.mine].find((pid) => G.dev(pid) === 'auto') ?? null;
   function montre(oui, pid = null, touche = null) {
     if (ouvert && !oui) ferme = performance.now(); ouvert = oui && possible(); pour = ouvert ? pid : null; tenu = ouvert ? touche : null; depuis = performance.now();
-    if (ouvert) { document.activeElement?.blur(); roue.remplir(G.player(pid).style.roue); roue.viser(-1); } montrer(el, ouvert); rond.classList.toggle('actif', ouvert);
+    if (ouvert) { document.activeElement?.blur(); roue.remplir(G.player(pid).style.roue); roue.viser(-1); ou = null; } montrer(el, ouvert); rond.classList.toggle('actif', ouvert);
   }
   const bascule = (pid = clavier(), touche = null) => montre(!ouvert, pid, touche);
   function joue(i) { const id = G.player(pour)?.style.roue[i]; if (ouvert && id) G.say('emote', { pid: pour, nom: id }); montre(false); }
@@ -30,7 +30,7 @@ export function creerEmotes(G, { bloque }) {
   addEventListener('keyup', (e) => { if (e.code === 'KeyT' && ouvert && tenu === 'clavier') relache(e.timeStamp); }); addEventListener('blur', () => { if (ouvert) montre(false); });
   // À la souris, toute la direction compte, même hors de la roue ; un clic au milieu ferme.
   const vise = (e) => { const r = roue.el.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; return Math.hypot(x, y) > r.width * 0.18 ? partVisee(x, y) : -1; };
-  el.addEventListener('pointermove', (e) => roue.viser(vise(e)));
+  el.addEventListener('pointermove', (e) => { const la = `${e.clientX} ${e.clientY}`, bouge = ou !== null && la !== ou; ou = la; if (bouge) roue.viser(vise(e)); }); // la souris qui se trouvait déjà là ne vise rien tant qu'elle ne bouge pas
   el.addEventListener('pointerdown', (e) => e.stopPropagation()); el.addEventListener('click', (e) => { e.stopPropagation(); if (!ouvert || e.target.closest('.part')) return; const r = roue.el.getBoundingClientRect(), i = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width / 2 ? vise(e) : -1; if (i >= 0) joue(i); else montre(false); });
   return {
     get ouvert() { return ouvert; }, possible,

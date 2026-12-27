@@ -324,12 +324,11 @@ export class World {
   // Emote d'un joueur, s'il est là et ne bouge pas.
   emote(pid, nom) { const p = this.people.get(pid); if (!p || !p.h.root.visible || p.moves.length || !dureeEmote(nom)) return false; p.emote = { nom, t: 0, n: (this.nEmote = (this.nEmote ?? 0) + 1) }; return true; }
   // Un gagnant danse son emote favorite, choisie au casier, jusqu'à ce qu'on quitte le décor. attente : secondes avant de commencer (le temps d'un saut de joie).
-  victoire(pid, attente = 0) { const p = this.people.get(pid); if (!p || p.victoire || !dureeEmote(p.favori)) return; p.victoire = { nom: p.favori, t: -attente, n: 'victoire', ici: this.arena }; }
-  fete(p) { const v = p.victoire; if (!v) return null; if (v.ici !== this.arena || !this.arena) return p.victoire = null; return v.t >= 0 && p.h.root.visible && p.h.root.scale.x > 0.5 ? v : null; }
+  victoire(pid, attente = 0) { const p = this.people.get(pid); if (!p || p.victoire || !dureeEmote(p.favori)) return; p.victoire = { nom: p.favori, t: 0, des: performance.now() + attente * 1000, n: 'victoire', ici: this.arena }; }
+  fete(p) { const v = p.victoire; if (!v) return null; if (v.ici !== this.arena || !this.arena) return p.victoire = null; return performance.now() >= v.des && p.h.root.visible && p.h.root.scale.x > 0.5 ? v : null; }
   // Jouée après le décor, pour passer par-dessus les poses propres au mini-jeu. Une emote lancée à la main passe devant.
   joueFete(p, dt) { const v = p.victoire; v.t += dt; if (v.t >= dureeEmote(v.nom)) v.t = 0; p.h.update(dt, { emote: p.emote ?? v }); }
   movePerson(p, dt) {
-    if (p.victoire?.t < 0) p.victoire.t = Math.min(0, p.victoire.t + dt);
     const o = p.h.root; if (p.haut) o.position.y -= p.haut; if (p.vire) o.rotation.y -= p.vire; p.haut = p.vire = 0; // geste de scène de l'image d'avant
     if (this.regie?.s?.place?.(p, dt)) return; // voyage du début
     if (this.sort?.place(p, dt)) return; // coup du sort : la scène place elle-même les personnages
