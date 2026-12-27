@@ -1,5 +1,5 @@
 // Bruitages du Fût du hasard, entièrement calculés : bois, glissades, sauts, roulement de tambour, ressort et rire du poulpe.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -20,4 +20,5 @@ const SONS = {
   doigt: () => { note(110, { vol: 0.4, dur: 0.7, to: 420 }); for (let i = 0; i < 6; i++) note(300 + (i % 2) * 130, { type: 'triangle', vol: 0.15 - i * 0.02, dur: 0.12, dans: 0.08 + i * 0.08 }); [311, 294, 277].forEach((f, i) => note(f, { type: 'sawtooth', vol: 0.08, dur: 0.26, to: f * 0.94, dans: 0.55 + i * 0.27 })); note(262, { type: 'sawtooth', vol: 0.09, dur: 0.95, to: 215, dans: 1.36 }); }, // boïng, puis le trombone qui se moque
   rire: () => { for (let i = 0; i < 7; i++) note(300 - i * 13, { type: 'sawtooth', vol: 0.07, dur: 0.11, to: 215 - i * 8, dans: i * 0.15 }); }, plouf: () => { bruit(800, { vol: 0.3, dur: 0.6, to: 250, q: 0.5 }); note(140, { vol: 0.25, dur: 0.4, to: 480 }); },
 };
-export const son = (nom, k = 0) => SONS[nom]?.(k);
+const JOUES = habiller('tonneaux', SONS);
+export const son = (nom, k = 0) => JOUES[nom]?.(k);

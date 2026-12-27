@@ -1,5 +1,5 @@
 // Bruitages de Fiente alors !, entièrement calculés : roucoulements, lâchers, éclaboussures, fil qui vibre et fanfare.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -23,4 +23,5 @@ const SONS = {
   grogne: () => { note(110, { type: 'sawtooth', vol: 0.05, dur: 0.12, to: 150 }); }, pouet: (i) => { const f = [262, 330, 392, 330, 262, 392, 523, 392][i % 8]; note(f, { type: 'square', vol: 0.022, dur: 0.16 }); if (i % 2) bruit(160, { vol: 0.07, dur: 0.07 }); }, tic: (k) => { note(900 + k * 300, { type: 'square', vol: 0.045, dur: 0.05 }); },
   fin: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.19, dur: 0.5, dans: 0.2 + i * 0.1 })); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('fiente', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);

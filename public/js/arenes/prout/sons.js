@@ -1,5 +1,5 @@
 // Bruitages de Gaz à tous les étages, entièrement calculés : prouts sur mesure, sirène, bombe, tonnerre, chœur de Poséidon.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 let sortie = null, bus = null, vivants = [];
 const pret = () => {
@@ -45,7 +45,7 @@ export function prout(f, dur, { graine = 1, ralenti = 1, vol = 1 } = {}) {
 }
 // Son d'ensemble pour une ambiance tenue (siffle, gronde) : plusieurs oscillateurs dans un filtre.
 const accord = (l, o) => l.forEach((f, i) => note(f, { ...o, dans: (o.dans || 0) + i * (o.pas || 0) }));
-export const sons = {
+const SONS = {
   croc: () => { bruit(2300 + Math.random() * 900, { vol: 0.34, dur: 0.05 }); bruit(900, { vol: 0.3, dur: 0.07, dans: 0.03 }); note(300 + Math.random() * 80, { type: 'triangle', vol: 0.14, dur: 0.06, to: 170 }); },
   burger: () => { note(660, { type: 'square', vol: 0.09, dur: 0.09 }); note(990, { type: 'square', vol: 0.09, dur: 0.14, dans: 0.07 }); note(140, { vol: 0.3, dur: 0.12, to: 80 }); },
   hoquet: () => { note(330, { type: 'sawtooth', vol: 0.16, dur: 0.13, to: 720 }); note(180, { type: 'square', vol: 0.1, dur: 0.2, dans: 0.12, to: 110 }); },
@@ -122,3 +122,4 @@ export const sons = {
   'raté': () => { for (let i = 0; i < 3; i++) { bruit(900, { vol: 0.7, dur: 0.05, dans: i * 0.09 }); note(150 - i * 25, { type: 'square', vol: 0.24, dur: 0.06, dans: i * 0.09 }); } },
   sonne: (dur = 2.4) => note(3150, { vol: 0.045, dur, att: 0.05 }),
 };
+export const sons = habiller('prout', SONS);

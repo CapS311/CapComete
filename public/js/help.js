@@ -1,4 +1,5 @@
 // Aide en jeu. Les cases, lieux, objets et prix viennent directement des fichiers partagés.
+import { CREDITS } from './credits.js';
 import { MAPS } from '/shared/maps.js';
 import { ITEMS, SPACES, PLACES, SHOPS, MINIS, FORMATS } from '/shared/content.js';
 import { BONUS } from '/shared/rules.js';
@@ -25,6 +26,7 @@ export function buildHelp(h) {
       mini: ['Mini-jeux', () => [list('Quand tout le monde a joué, la couleur des panneaux décide : chacun pour soi, un contre tous ou équipes.', 'Chacun pour soi : 10 pièces au 1er, 3 au 2e, 2 au 3e, rien ensuite.', 'En équipe ou seul contre tous : 10 pièces par gagnant, rien pour les perdants.', 'Mini-jeu à pièces : tu gardes ce que tu ramasses.', 'Tous les 5 tours, les gains sont doublés, sauf au dernier tour.'),
         ...Object.entries(FORMATS).map(([k, l]) => { const games = Object.values(MINIS).filter((m) => (m.coins ? 'pieces' : m.format) === k); return games.length ? h('details', {}, h('summary', {}, `${l} (${games.length})`), h('dl', {}, games.flatMap((m) => [h('dt', {}, m.name), h('dd', {}, m.desc)]))) : null; }).filter(Boolean)]],
       fin: ['Fin de partie', () => [h('h2', {}, 'Les 5 derniers tours'), list('La Voyante prédit un vainqueur et lui offre un objet, 10 ou 20 pièces.', 'Cases bleues et rouges : 6 pièces au lieu de 3.', 'S’arrêter sur la case d’un adversaire déclenche un duel.', 'La banque prend 5 pièces.'), h('h2', {}, 'Le dernier tour'), list('Boutiques fermées.', 'Cases Objet sans effet.', 'Pas d’objet sur les cases Chance.')]],
+      credits: ['Crédits', () => [h('h2', {}, 'Musiques'), list(...CREDITS.musiques), h('h2', {}, 'Bruitages'), list(...CREDITS.bruitages)]],
     };
     const corps = h('div.texte', { tabIndex: 0 }), nav = h('div.onglets', { role: 'tablist' }, Object.entries(onglets).map(([k, [l]]) => { const b = h('button.pick', { role: 'tab', onclick: () => ouvrir(k) }, l); b.k = k; return b; }));
     const ouvrir = (k) => { page = k; for (const b of nav.children) b.setAttribute('aria-selected', b.k === k); corps.replaceChildren(...onglets[k][1]()); corps.scrollTop = 0; };

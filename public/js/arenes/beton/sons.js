@@ -1,5 +1,5 @@
 // Bruitages de Laisse béton, entièrement calculés : pattes dans le béton, laisses qui claquent, aboiements et chute à plat ventre.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -16,4 +16,5 @@ const SONS = {
   penche: () => { note(420, { type: 'triangle', vol: 0.09, dur: 0.1, to: 560 }); }, platventre: () => { note(700, { type: 'triangle', vol: 0.2, dur: 0.22, to: 180 }); bruit(300, { vol: 0.5, dur: 0.4, to: 110, dans: 0.18 }); note(100, { vol: 0.4, dur: 0.25, to: 45, dans: 0.18 }); }, plouf: () => { bruit(480, { vol: 0.3, dur: 0.35, to: 160, dans: 0.24 }); },
   tic: (k) => { note(900 + k * 300, { type: 'square', vol: 0.045, dur: 0.05 }); }, fin: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.19, dur: 0.5, dans: 0.4 + i * 0.1 })); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('beton', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);

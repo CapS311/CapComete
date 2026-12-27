@@ -1,5 +1,5 @@
 // Bruitages de File-moi le fromage, entièrement calculés : pain trempé, fil qui grince, fil aspiré et fil qui claque.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -18,4 +18,5 @@ const SONS = {
   coucou: () => { [0, 0.55].forEach((d) => { note(784, { type: 'triangle', vol: 0.24, dur: 0.22, dans: d }); note(622, { type: 'triangle', vol: 0.24, dur: 0.28, dans: d + 0.22 }); }); }, tic: (k) => { note(900 + k * 300, { type: 'square', vol: 0.045, dur: 0.05 }); },
   fin: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.19, dur: 0.5, dans: 0.5 + i * 0.1 })); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('fromage', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);

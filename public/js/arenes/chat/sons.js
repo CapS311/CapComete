@@ -1,5 +1,5 @@
 // Bruitages de Gardien de la comète, entièrement calculés : étoile perdue, souffle, charge, plongeon, planète et envol de la comète.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -24,4 +24,5 @@ const SONS = {
   file: () => { bruit(600, { vol: 0.4, dur: 1.6, to: 5000, q: 0.5 }); GAMME.forEach((f, i) => note(f * 1.5, { vol: 0.1, dur: 0.6, dans: 0.1 + i * 0.09 })); },
   hou: () => { note(520, { vol: 0.12, dur: 0.16, to: 440 }); note(470, { vol: 0.13, dur: 0.4, to: 380, dans: 0.24 }); },
 };
-export const son = (nom) => SONS[nom]?.();
+const JOUES = habiller('chat', SONS);
+export const son = (nom) => JOUES[nom]?.();

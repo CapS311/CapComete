@@ -1,5 +1,5 @@
 // Bruitages de Vent de face, entièrement calculés : crachats, impacts, vagues, mouettes, ronflements et souffle du vent en continu.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 let sortie = null, bus = null, vivants = [], souffle = null;
 const pret = () => {
@@ -24,7 +24,7 @@ function bruit(freq, { vol = 0.4, dur = 0.4, to = null, q = 0.8, dans = 0, att =
   const s = pret(); if (!s) return; const { ctx, noiseBuf } = s, t = ctx.currentTime + dans, n = garder(ctx.createBufferSource()), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf; n.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t); if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); n.connect(f).connect(g).connect(sortie); n.start(t); n.stop(t + dur + 0.05);
 }
-export const sons = {
+const SONS = {
   crache: (v = 1) => { bruit(2600, { vol: 0.5 * v, dur: 0.05 }); bruit(1500, { vol: 0.55 * v, dur: 0.16, to: 4200, dans: 0.03 }); note(240, { type: 'triangle', vol: 0.22 * v, dur: 0.1, to: 700 }); },
   racle: () => { for (let i = 0; i < 7; i++) bruit(420 + i * 45, { vol: 0.5, dur: 0.06, dans: i * 0.065, q: 3 }); },
   splat: (v = 1) => { bruit(900, { vol: 0.75 * v, dur: 0.12, to: 260 }); bruit(3000, { vol: 0.3 * v, dur: 0.05 }); note(300, { vol: 0.35 * v, dur: 0.14, to: 90 }); for (let i = 0; i < 3; i++) note(700 + Math.random() * 500, { vol: 0.07 * v, dur: 0.06, dans: 0.1 + i * 0.06, to: 400 }); },
@@ -44,3 +44,4 @@ export const sons = {
   rire: (n = 2) => { for (let v = 0; v < n; v++) { const b = [310, 420, 260, 520][v % 4]; for (let i = 0; i < 9; i++) { const f = b * (1.15 - (i % 5) * 0.06); note(f, { type: 'sawtooth', vol: 0.13, dur: 0.1, to: f * 0.8, dans: v * 0.1 + i * 0.14, att: 0.015 }); } } },
   fin: () => { note(98, { vol: 0.4, dur: 1.4 }); note(392, { type: 'square', vol: 0.12, dur: 0.16 }); note(523, { type: 'square', vol: 0.12, dur: 0.5, dans: 0.16 }); },
 };
+export const sons = habiller('vent', SONS);

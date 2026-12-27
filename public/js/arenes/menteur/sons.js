@@ -1,5 +1,5 @@
 // Bruitages de Menteur !, entièrement calculés : métal, pièces, panneau, mèche et explosion.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -22,4 +22,5 @@ const SONS = {
   pieces: () => { for (let i = 0; i < 7; i++) note(1500 + Math.random() * 1300, { type: 'triangle', vol: 0.09, dur: 0.16, dans: i * 0.05 }); },
   tresor: () => { for (let i = 0; i < 34; i++) note(1400 + Math.random() * 1600, { type: 'triangle', vol: 0.06, dur: 0.16, dans: i * 0.07 }); [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.2, dur: 0.5, dans: i * 0.11 })); }, suie: () => { bruit(300, { vol: 0.45, dur: 0.5, to: 90 }); note(500, { vol: 0.15, dur: 0.4, to: 150, dans: 0.1 }); },
 };
-export const son = (nom) => SONS[nom]?.();
+const JOUES = habiller('menteur', SONS);
+export const son = (nom) => JOUES[nom]?.();

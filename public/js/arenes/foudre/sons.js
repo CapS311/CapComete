@@ -1,5 +1,5 @@
 // Bruitages de Coup de foudre, entièrement calculés : tonnerre, étincelles, leurres, ronflement et bisou de la Nuée.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -27,4 +27,5 @@ const SONS = {
   amour: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.17, dur: 0.6, dans: i * 0.1 })); },
   bisou: () => { bruit(2400, { vol: 0.35, dur: 0.07, to: 900, q: 2 }); note(1300, { vol: 0.25, dur: 0.12, to: 2400 }); [1568, 2093, 2637].forEach((f, i) => note(f, { vol: 0.12, dur: 0.5, dans: 0.08 + i * 0.07 })); },
 };
-export const son = (nom) => SONS[nom]?.();
+const JOUES = habiller('foudre', SONS);
+export const son = (nom) => JOUES[nom]?.();

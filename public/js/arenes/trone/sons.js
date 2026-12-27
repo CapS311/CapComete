@@ -1,5 +1,5 @@
 // Bruitages de Game of Trône, entièrement calculés : prouts, ventouses, chocs et chasse d’eau.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -24,4 +24,5 @@ const SONS = {
   choc: () => { note(150, { vol: 0.45, dur: 0.16, to: 60 }); note(1900, { type: 'triangle', vol: 0.07, dur: 0.25 }); }, pousse: () => { note(92 + Math.random() * 18, { type: 'sawtooth', vol: 0.035, dur: 0.3, to: 130 }); },
   chasse: () => { note(900, { type: 'square', vol: 0.05, dur: 0.08 }); bruit(1400, { vol: 0.5, dur: 2.2, to: 300, q: 0.5, dans: 0.1 }); for (let i = 0; i < 6; i++) note(260 + i * 40, { vol: 0.14, dur: 0.16, to: 130, dans: 0.5 + i * 0.22 }); [523, 659, 784, 1047].forEach((f, i) => note(f, { type: 'triangle', vol: 0.2, dur: 0.5, dans: 0.3 + i * 0.12 })); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('trone', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);

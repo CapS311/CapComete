@@ -79,7 +79,7 @@ const handle = (m) => ({
     if (m.phase === 'lobby' && veutCouleur && mine.size) { veutCouleur = false; const o = m.players.find((p) => p.color === maCouleur); if (!o || o.bot) say('color', { pid: Math.min(...mine), color: maCouleur }); } // sa couleur habituelle, si elle est libre
     document.body.classList.toggle('en-tuto', !!m.tuto); document.body.classList.toggle('en-voyage', !!m.voyage); if (m.tuto) world.overview = false; assignDevices(); world.setState(m, mine); preparerVoix(m.players);
     if (was !== m.phase) { if (m.phase === 'lobby') { mini = ask = end = null; regie.arreter(); } if (m.phase === 'board' ? !m.essai : m.phase !== 'intro' && m.phase !== 'mini') ecran.ouvrir(0.6); if (m.phase === 'board') { mini = null; seenResults = null; } document.activeElement?.blur(); }
-    if (m.phase !== 'board') { world.sort.quitter(); world.gains.vide(); } setMood(world.sort.actif ? 'action' : { lobby: 'calme', end: 'calme', board: 'plateau' }[m.phase] || world.arena?.musique || 'action'); screen = m.phase; render();
+    if (m.phase !== 'board') { world.sort.quitter(); world.gains.vide(); } setMood(world.sort.actif ? 'action' : { lobby: 'calme', end: 'calme', board: 'plateau' }[m.phase] || world.arena?.musique || 'action', m.settings?.map); screen = m.phase; render();
   },
   ask() { ask = m; if (m.kind === 'path') world.fleches.ranger(m); cur = Math.max(0, m.options.findIndex((o) => !o.off)); askAt = performance.now(); if (m.des) world.des.attendre(m.pid, m.des); if (mine.has(m.pid)) sfx('ok'); render(); },
   asked() { if (ask?.id === m.id) { ask = null; world.point(null); render(); } },

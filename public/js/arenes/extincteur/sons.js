@@ -1,5 +1,5 @@
 // Bruitages d'Extincteur Express, entièrement calculés.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 let sortie = null, bus = null, vivants = [], jetSon = null;
 const pret = () => {
@@ -23,7 +23,7 @@ function bruit(freq, { vol = 0.4, dur = 0.4, to = null, q = 0.8, dans = 0, att =
   const s = pret(); if (!s) return; const { ctx, noiseBuf } = s, t = ctx.currentTime + dans, n = garder(ctx.createBufferSource()), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf; n.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t); if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); n.connect(f).connect(g).connect(sortie); n.start(t); n.stop(t + dur + 0.05);
 }
-export const sons = {
+const SONS = {
   secoue: (v = 1, c = 0) => { bruit(700 + c * 900, { vol: 0.3 * v, dur: 0.07, q: 2 }); note(150 + c * 260, { type: 'triangle', vol: 0.22 * v, dur: 0.08, to: 110 + c * 200 }); },
   grince: () => note(180, { type: 'sawtooth', vol: 0.1, dur: 0.9, to: 620, att: 0.2 }),
   boum: (v = 1) => { note(130, { vol: 0.95 * v, dur: 0.9, to: 30 }); bruit(400, { vol: 0.9 * v, dur: 0.7, type: 'lowpass', to: 90 }); bruit(2400, { vol: 0.55 * v, dur: 1.4, to: 700 }); },
@@ -46,3 +46,4 @@ export const sons = {
   victoire: () => { for (const [d, f] of [[0, 523], [0.12, 659], [0.24, 784], [0.42, 1047], [0.62, 784], [0.74, 1047], [0.98, 1319]]) { note(f, { type: 'square', vol: 0.1, dur: 0.32, dans: d }); note(f / 2, { type: 'triangle', vol: 0.2, dur: 0.32, dans: d }); } },
   rire: () => { for (let v = 0; v < 3; v++) { const b = [310, 420, 260][v]; for (let i = 0; i < 9; i++) { const f = b * (1.15 - (i % 5) * 0.06); note(f, { type: 'sawtooth', vol: 0.11, dur: 0.1, to: f * 0.8, dans: v * 0.1 + i * 0.14, att: 0.015 }); } } },
 };
+export const sons = habiller('extincteur', SONS);

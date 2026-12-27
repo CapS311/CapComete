@@ -1,5 +1,5 @@
 // Bruitages de Pleine volée, entièrement calculés : le pélican, les frappes, les arrivées et la foule.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 let sortie = null, bus = null, vivants = [];
 const pret = () => {
@@ -18,7 +18,7 @@ function bruit(freq, { vol = 0.4, dur = 0.4, to = null, q = 0.8, dans = 0, att =
   const s = pret(); if (!s) return; const { ctx, noiseBuf } = s, t = ctx.currentTime + dans, n = garder(ctx.createBufferSource()), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf; n.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t); if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); n.connect(f).connect(g).connect(sortie); n.start(t); n.stop(t + dur + 0.05);
 }
-export const sons = {
+const SONS = {
   // Le pélican : il gonfle, hoquette, puis crache.
   gonfle: () => { note(150, { type: 'triangle', vol: 0.32, dur: 0.72, to: 420, att: 0.08 }); bruit(320, { vol: 0.3, dur: 0.7, to: 900, att: 0.3, q: 2 }); },
   hoquet: () => { note(330, { type: 'square', vol: 0.14, dur: 0.09, to: 700 }); note(720, { type: 'square', vol: 0.1, dur: 0.12, to: 300, dans: 0.09 }); },
@@ -49,3 +49,4 @@ export const sons = {
   fanfare: () => { for (const [d, f, l] of [[0, 392, 0.13], [0.14, 392, 0.13], [0.28, 523, 0.3], [0.6, 659, 0.13], [0.74, 784, 0.55]]) { note(f, { type: 'square', vol: 0.1, dur: l, dans: d }); note(f / 2, { type: 'triangle', vol: 0.2, dur: l, dans: d }); } },
   victoire: () => { for (const [d, f] of [[0, 523], [0.13, 523], [0.26, 523], [0.4, 698], [0.66, 880], [0.86, 784], [1, 880], [1.14, 1047]]) { note(f, { type: 'square', vol: 0.1, dur: 0.32, dans: d }); note(f / 2, { type: 'triangle', vol: 0.2, dur: 0.32, dans: d }); } },
 };
+export const sons = habiller('volee', SONS);

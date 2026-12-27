@@ -1,5 +1,5 @@
 // Bruitages de Chasse aux lucioles, entièrement calculés : prise, filet, dépôt, coassement, langue, reine et nuée.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -26,4 +26,5 @@ const SONS = {
   arrive: () => { for (let i = 0; i < 9; i++) note(1300 + 500 * Math.sin(i * 1.9), { vol: 0.07, dur: 0.3, dans: i * 0.27 }); for (const d of [0.5, 1.7]) bruit(420, { vol: 0.2, dur: 0.14, q: 5, dans: d }); },
   eclot: () => { note(262, { type: 'triangle', vol: 0.3, dur: 0.6, to: 784 }); GAMME.forEach((f, i) => note(f, { vol: 0.13, dur: 0.6, dans: 0.12 + i * 0.05 })); },
 };
-export const son = (nom, n) => SONS[nom]?.(n);
+const JOUES = habiller('lucioles', SONS);
+export const son = (nom, n) => JOUES[nom]?.(n);

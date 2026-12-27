@@ -1,5 +1,5 @@
 // Bruitages de La machine à pince, entièrement calculés : chaîne, moteur, pièce, chocs, explosion et tickets.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -25,4 +25,5 @@ const SONS = {
   neons: () => { for (let i = 0; i < 12; i++) note(330 * 1.105 ** i, { type: 'triangle', vol: 0.1, dur: 0.16, dans: i * 0.09 }); bruit(4200, { vol: 0.05, dur: 1.1, q: 4 }); }, salut: () => { for (let i = 0; i < 3; i++) { note(170, { type: 'sawtooth', vol: 0.05, dur: 0.2, to: 290, dans: i * 0.3 }); tic(i * 0.3 + 0.15); tic(i * 0.3 + 0.2); } },
   tickets: () => { for (let i = 0; i < 26; i++) tic(i * 0.075, 1500 + (i % 3) * 260, 0.1); [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.22, dur: 0.5, dans: 0.1 + i * 0.12 })); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('peluches', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);

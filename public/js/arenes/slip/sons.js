@@ -1,5 +1,5 @@
 // Bruitages de Ça va partir en slip, entièrement calculés : élastique, envol, parachute, chocs et atterrissages.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -25,4 +25,5 @@ const SONS = {
   or: () => { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => note(f, { type: 'triangle', vol: 0.17, dur: 0.55, dans: i * 0.06 })); },
   fin: () => { [523, 659, 784, 1047].forEach((f, i) => note(f, { type: 'triangle', vol: 0.2, dur: 0.5, dans: i * 0.11 })); bruit(400, { vol: 0.35, dur: 1.1, to: 2000, dans: 0.3 }); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('slip', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);

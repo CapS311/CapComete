@@ -1,5 +1,5 @@
 // Bruitages de Souriez, vous êtes moches !, entièrement calculés : flash, grimaces, bouquets et photographe.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -23,4 +23,5 @@ const SONS = {
   points: () => { [784, 988, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.17, dur: 0.28, dans: 0.25 + i * 0.07 })); },
   fin: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.19, dur: 0.5, dans: i * 0.1 })); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('moches', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);

@@ -1,5 +1,5 @@
 // Bruitages de Sprint final, entièrement calculés : pas sur la gaufrette, grille-pain, bonbon pétillant, caramel, plongeon et crème.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -21,4 +21,5 @@ const SONS = {
   sort: () => { note(240, { vol: 0.34, dur: 0.2, to: 780 }); bruit(700, { vol: 0.4, dur: 0.14 }); },
   epaule: () => { bruit(500, { vol: 0.35, dur: 0.08 }); note(170, { vol: 0.3, dur: 0.1, to: 90 }); },
 };
-export const son = (n) => SONS[n]?.();
+const JOUES = habiller('course', SONS);
+export const son = (n) => JOUES[n]?.();

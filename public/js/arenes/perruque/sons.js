@@ -1,5 +1,5 @@
 // Bruitages de Perruque-toi de là !, entièrement calculés : plongeons, perruques arrachées, flash et jury.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -17,4 +17,5 @@ const SONS = {
   bravo: () => { [784, 988, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.18, dur: 0.35, dans: i * 0.06 })); }, bof: () => { note(330, { type: 'triangle', vol: 0.16, dur: 0.3, to: 240 }); }, zero: () => { note(240, { type: 'sawtooth', vol: 0.08, dur: 0.5, to: 90 }); },
   fin: () => { [523, 659, 784, 1047].forEach((f, i) => note(f, { type: 'triangle', vol: 0.2, dur: 0.45, dans: i * 0.1 })); bruit(3000, { vol: 0.16, dur: 1.4, to: 5000, q: 0.4, dans: 0.3 }); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('perruque', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);

@@ -1,4 +1,6 @@
-// Bruitages et musique originale, générés par le navigateur (aucun fichier audio).
+// Bruitages : paquets de /sons (table dans banque.js), sinon version calculée ici. Musique : fichiers de /musique (table dans musiques.js), enchaînés en fondu.
+import { TABLE, AMBIANCES } from './banque.js';
+import { MUSIQUES } from './musiques.js';
 let ctx, master, music, noiseBuf, muted = localStorage.getItem('muet') === '1', mood = 'calme', step = 0, next = 0, motif = [];
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 
@@ -8,13 +10,60 @@ export function unlock() {
   music = ctx.createGain(); music.gain.value = 0.3; music.connect(master);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  next = ctx.currentTime + 0.1; setInterval(schedule, 60);
+  next = ctx.currentTime + 0.1; setInterval(schedule, 60); setInterval(suivre, 250);
+  for (const g of attente) preparer(g);
 }
 export const isMuted = () => muted;
 // Pour les mini-jeux qui fabriquent leurs propres sons.
 export const atelierSon = () => (ctx?.state === 'running' ? { ctx, master, music, noiseBuf } : null);
 export function toggleMute() { muted = !muted; localStorage.setItem('muet', muted ? '1' : '0'); if (master) master.gain.value = muted ? 0 : 0.5; }
-export function setMood(m) { if (m !== mood) { mood = m; motif = []; step = 0; } }
+export function setMood(m, lieu = null) { ici = lieu; if (m !== mood) { mood = m; motif = []; step = 0; suivre(); } }
+
+// ——— Bruitages enregistrés ———
+const tampons = new Map(), attente = new Set(['base']), quand = new Map(), fileAttente = []; let ici = null, enCharge = 0, appel = performance.now() + 9000;
+const couches = {}; // texte de la table → couches prêtes à jouer
+for (const [g, sons] of Object.entries(TABLE)) for (const [n, e] of Object.entries(sons)) couches[`${g}/${n}`] = [e].flat().map((c) => { const [f, vol, h, d, l, ...o] = c.split(' '), k = o.find((x) => x.startsWith('k=')); return { f: f.split('|'), vol: +(vol ?? 0.5), h: +(h ?? 1), d: +(d ?? 0), l: +(l ?? 0), k: k ? +k.slice(2) : 0, v: o.includes('v'), der: -1 }; });
+const paquets = {}; // base.bin et mini.bin : un index, puis les mp3 bout à bout (outils/sons.mjs)
+const paquet = (n) => paquets[n] ??= fetch(`/sons/${n}.bin`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => { const l = new DataView(b).getUint32(0, true); return { b, o: 4 + l, index: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))) }; }).catch(() => { setTimeout(() => { delete paquets[n]; }, 10000); return null; });
+async function lire(f) { for (const n of ['base', 'mini']) { const p = await paquet(n), i = p?.index[f]; if (i) return p.b.slice(p.o + i[0], p.o + i[0] + i[1]); } return null; }
+function pomper() {
+  while (enCharge < 4 && fileAttente.length) { const f = fileAttente.shift(); enCharge++; lire(f).then((b) => { if (!b) throw new Error(f); return ctx.decodeAudioData(b); }).then((b) => tampons.set(f, b)).catch(() => { tampons.delete(f); }).finally(() => { enCharge--; pomper(); }); }
+}
+const demander = (f) => { if (!tampons.has(f)) { tampons.set(f, null); fileAttente.push(f); } };
+// Charge les bruitages d'un groupe (« base » ou un mini-jeu) ; avant le premier clic, la demande attend.
+export function preparer(g) { attente.add(g); if (!ctx || !TABLE[g]) return; for (const n of Object.keys(TABLE[g])) for (const c of couches[`${g}/${n}`]) c.f.forEach(demander); if (g === 'base') for (const l of Object.values(AMBIANCES)) for (const c of l) demander(c.split(' ')[0]); pomper(); }
+function lancer(b, vol, h, d, l) {
+  const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + d; s.buffer = b; s.playbackRate.value = h; s.connect(g).connect(master); g.gain.setValueAtTime(vol, t); s.start(t);
+  if (l && l < b.duration / h) { g.gain.setValueAtTime(vol, t + l * 0.7); g.gain.linearRampToValueAtTime(0, t + l); s.stop(t + l + 0.02); }
+}
+// Joue un son enregistré. Répond faux s'il n'existe pas (ou pas encore) : l'appelant joue alors sa version calculée.
+export function joue(g, n, val) {
+  const L = couches[`${g}/${n}`]; if (!L || ctx?.state !== 'running' || !L.every((c) => c.f.some((f) => tampons.get(f)))) return false;
+  if (muted) return true; const t = performance.now(), cle = `${g}/${n}`; if (t - (quand.get(cle) ?? -1e9) < 28) return true; quand.set(cle, t); // deux fois le même son au même instant : un seul suffit
+  const x = typeof val === 'number' && Number.isFinite(val) ? val : null;
+  for (const c of L) { const prets = c.f.filter((f) => tampons.get(f)); let i = Math.floor(Math.random() * prets.length); if (prets.length > 1 && i === c.der) i = (i + 1) % prets.length; c.der = i; lancer(tampons.get(prets[i]), c.vol * (c.v && x !== null ? Math.min(1.3, Math.max(0, x)) : 1), Math.min(3, Math.max(0.4, c.h * (1 + c.k * (x ?? 0)) * (c.k ? 1 : 0.97 + Math.random() * 0.06))), c.d, c.l); }
+  return true;
+}
+// Donne à un mini-jeu ses bruitages enregistrés, par-dessus ses sons calculés.
+export function habiller(g, sons) { preparer(g); return Object.fromEntries(Object.entries(sons).map(([n, f]) => [n, (...a) => { if (!joue(g, n, a[0])) f(...a); }])); }
+
+// ——— Musique enregistrée : les morceaux d'une ambiance s'enchaînent en fondu, sans fin ———
+const FONDU = 2.5; let piste = null; const ordre = {};
+const liste = () => { const cle = mood === 'plateau' && MUSIQUES[`plateau-${ici}`] ? `plateau-${ici}` : MUSIQUES[mood] ? mood : 'action'; return [cle, MUSIQUES[cle] ?? []]; };
+function eteindre(p) { const t = ctx.currentTime, v = p.g.gain.value; p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(v, t); p.g.gain.linearRampToValueAtTime(0, t + FONDU); setTimeout(() => { p.a.pause(); p.a.removeAttribute('src'); p.a.load(); p.s.disconnect(); p.g.disconnect(); }, FONDU * 1000 + 300); }
+function suivre() {
+  if (ctx?.state !== 'running') return; ambiance(); const [cle, l] = liste(); if (!l.length) { if (piste) { eteindre(piste); piste = null; } return; }
+  if (piste?.cle === cle && !(piste.a.duration - piste.a.currentTime < FONDU) && !piste.a.ended && !piste.casse) return;
+  if (piste?.casse && performance.now() - piste.ne < 5000) return; // fichier introuvable : on n'insiste pas en boucle
+  const i = ordre[cle] = ((ordre[cle] ?? Math.floor(Math.random() * l.length) - 1) + 1) % l.length, m = l[i];
+  const a = new Audio(`/musique/${m.f}`), s = ctx.createMediaElementSource(a), g = ctx.createGain(), p = { cle, a, s, g, ne: performance.now(), casse: false };
+  g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(m.vol ?? 1.6, ctx.currentTime + (piste ? FONDU : 0.8)); s.connect(g).connect(music); a.addEventListener('error', () => { p.casse = true; }); a.play().catch(() => { p.casse = true; }); if (piste) eteindre(piste); piste = p;
+}
+function ambiance() {
+  const t = performance.now(); if (mood !== 'plateau' || muted || document.hidden || t < appel) return; appel = t + 7000 + Math.random() * 9000;
+  const l = AMBIANCES[ici]; if (!l) return; const [f, vol] = l[Math.floor(Math.random() * l.length)].split(' '), b = tampons.get(f); if (b) lancer(b, +vol, 0.95 + Math.random() * 0.1, 0, 0);
+}
+
 
 function tone(f, at, dur, { type = 'triangle', vol = 0.3, to = null, out = master } = {}) {
   const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, at);
@@ -35,7 +84,7 @@ const MOODS = {
   action: { bpm: 152, chords: [[45, 48, 52, 55], [41, 45, 48, 52], [50, 53, 57, 60], [52, 56, 59, 62]] },
 };
 function schedule() {
-  if (!ctx || ctx.state !== 'running') return;
+  if (!ctx || ctx.state !== 'running' || liste()[1].length) return;
   if (next < ctx.currentTime - 0.3) next = ctx.currentTime + 0.05;
   const m = MOODS[mood], six = 60 / m.bpm / 4;
   while (next < ctx.currentTime + 0.18) {
@@ -127,4 +176,4 @@ const SFX = {
   go: () => tone(1046, ctx.currentTime, 0.45, { type: 'square', vol: 0.13 }),
   win: () => seq([67, 71, 74, 79, 74, 79, 83], 0.11, { type: 'square', vol: 0.12 }),
 };
-export function sfx(n) { if (ctx?.state === 'running' && !muted) SFX[n]?.(); }
+export function sfx(n) { if (ctx?.state === 'running' && !muted && !joue('base', n)) SFX[n]?.(); }

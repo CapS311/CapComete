@@ -1,5 +1,5 @@
 // Bruitages de Pipi Picasso, calculés : jet dans la neige, glouglous, rot, révélation des pourcentages, fanfare.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0, att = 0.01 } = {}) {
@@ -26,7 +26,7 @@ export function couper() { if (!jetA) return; try { jetA.n.stop(); jetA.l.stop()
 // Musique du jeu plus ou moins forte pendant les scènes.
 export function musique(v, dur = 0.6) { const s = atelierSon(); if (s) { s.music.gain.cancelScheduledValues(s.ctx.currentTime); s.music.gain.setTargetAtTime(0.3 * v, s.ctx.currentTime, dur / 3); } }
 
-export const sons = {
+const SONS = {
   perd: () => { note(300, { type: 'square', vol: 0.09, dur: 0.11, to: 190 }); note(150, { type: 'triangle', vol: 0.22, dur: 0.13, to: 95 }); }, // à côté de la ligne
   rot: () => { for (let i = 0; i < 16; i++) note(120 - i * 2 + Math.random() * 24, { type: 'sawtooth', vol: 0.3 * (1 - i / 22), dur: 0.055, to: 70, dans: i * 0.042 }); bruit(420, { vol: 0.35, dur: 0.65, to: 220, q: 2 }); },
   gargouille: (v = 1) => { for (let i = 0; i < 7; i++) note(70 + Math.random() * 70, { vol: 0.28 * v, dur: 0.16, dans: i * 0.13 + Math.random() * 0.05, to: 120 + Math.random() * 90 }); },
@@ -42,3 +42,4 @@ export const sons = {
   fanfare: () => { [[0, 523], [0.13, 523], [0.26, 523], [0.39, 698], [0.62, 659], [0.75, 698], [0.88, 880]].forEach(([d, f], i, L) => { for (const m of [1, 1.26, 1.5]) note(f * m, { type: 'sawtooth', vol: 0.09, dur: i === L.length - 1 ? 0.8 : 0.16, dans: d, att: 0.015 }); }); bruit(5200, { vol: 0.16, dur: 0.7, dans: 0.88 }); },
   touche: () => { bruit(1900, { vol: 0.16, dur: 0.16, to: 900 }); note(620, { type: 'sawtooth', vol: 0.09, dur: 0.16, to: 930 }); },
 };
+export const sons = habiller('pipi', SONS);

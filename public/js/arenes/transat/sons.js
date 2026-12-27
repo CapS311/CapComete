@@ -1,5 +1,5 @@
 // Bruitages de Transat en commun, entièrement calculés : toile qui grince, clac, sandwich, peau qui grille et plouf.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -19,4 +19,5 @@ const SONS = {
   cuit: () => { note(520, { type: 'triangle', vol: 0.26, dur: 0.85, to: 1250 }); bruit(3600, { vol: 0.2, dur: 0.9, to: 5200, q: 0.6 }); }, plouf: () => { bruit(700, { vol: 0.42, dur: 0.4, to: 220 }); bruit(4600, { vol: 0.26, dur: 1.1, to: 2400, q: 0.5, dans: 0.1 }); },
   fin: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.19, dur: 0.5, dans: 0.4 + i * 0.1 })); [1.3, 1.5].forEach((d) => note(2100, { vol: 0.12, dur: 0.3, dans: d })); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('transat', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);

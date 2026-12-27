@@ -1,5 +1,5 @@
 // Bruitages de Cache-cache à la ferme, entièrement calculés.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 function note(f, { type = 'triangle', vol = 0.2, dur = 0.15, to = f, dans = 0 } = {}) {
   const s = atelierSon(); if (!s || isMuted()) return; const { ctx } = s, t = ctx.currentTime + dans, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
@@ -9,7 +9,7 @@ function souffle(freq, { vol = 0.3, dur = 0.2, to = freq, dans = 0, q = 0.8 } = 
   const s = atelierSon(); if (!s || isMuted()) return; const { ctx, noiseBuf } = s, t = ctx.currentTime + dans, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf; n.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); n.connect(f).connect(g).connect(s.master); n.start(t); n.stop(t + dur + 0.05);
 }
-export const sons = {
+const SONS = {
   cot: () => { for (const d of [0, 0.13, 0.26]) note(620, { type: 'square', vol: 0.05, dur: 0.07, to: 420, dans: d }); note(560, { type: 'square', vol: 0.07, dur: 0.26, to: 980, dans: 0.42 }); },
   cocorico: () => { for (const [d, f, l, to] of [[0, 520, 0.14, 640], [0.17, 700, 0.14, 760], [0.34, 640, 0.18, 900], [0.55, 960, 0.6, 520]]) note(f, { type: 'sawtooth', vol: 0.09, dur: l, to, dans: d }); },
   // Une cachette remue : un bruissement, plus un petit bruit propre à chacune.
@@ -21,3 +21,4 @@ export const sons = {
   rideau: () => souffle(500, { vol: 0.5, dur: 0.9, to: 1800, q: 0.5 }),
   rate: () => { for (const [d, f] of [[0, 392], [0.22, 370], [0.44, 349]]) note(f, { type: 'square', vol: 0.07, dur: 0.2, to: f, dans: d }); note(330, { type: 'square', vol: 0.08, dur: 0.6, to: 290, dans: 0.66 }); },
 };
+export const sons = habiller('cache', SONS);

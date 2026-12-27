@@ -1,5 +1,5 @@
 // Bruitages de Caddie qui rit, entièrement calculés : roulettes, roue qui couine, mamies, conserves et tonnerre.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -21,4 +21,5 @@ const SONS = {
   gagne: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.19, dur: 0.45, dans: i * 0.09 })); }, rate: () => { bruit(180, { vol: 0.6, dur: 0.8, to: 50 }); note(1600, { type: 'sawtooth', vol: 0.09, dur: 0.25, to: 90 }); [330, 294, 262, 196].forEach((f, i) => note(f, { type: 'triangle', vol: 0.15, dur: 0.3, dans: 0.5 + i * 0.2 })); },
   dingdong: () => { note(784, { vol: 0.2, dur: 0.5 }); note(622, { vol: 0.2, dur: 0.7, dans: 0.35 }); }, envol: () => { for (let i = 0; i < 5; i++) bruit(1500, { vol: 0.07, dur: 0.05, to: 900, dans: i * 0.07 }); },
 };
-export const son = (nom, k = 0) => SONS[nom]?.(k);
+const JOUES = habiller('caddie', SONS);
+export const son = (nom, k = 0) => JOUES[nom]?.(k);

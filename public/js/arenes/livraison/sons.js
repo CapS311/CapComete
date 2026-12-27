@@ -1,5 +1,5 @@
 // Bruitages de Livraison Express, entièrement calculés : cartons, portes, gong, ventilateur et explosions.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -20,4 +20,5 @@ const SONS = {
   tapis: () => { note(330, { type: 'square', vol: 0.035, dur: 0.08 }); }, gong: () => { [98, 147, 196.5, 262, 331].forEach((f, i) => note(f, { vol: 0.26 / (1 + i * 0.6), dur: 2.2 - i * 0.25 })); bruit(900, { vol: 0.2, dur: 0.5, to: 300 }); },
   tic: (k) => { note(900 + k * 300, { type: 'square', vol: 0.045, dur: 0.05 }); }, fin: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.19, dur: 0.5, dans: 0.3 + i * 0.1 })); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('livraison', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);

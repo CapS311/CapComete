@@ -1,5 +1,5 @@
 // Bruitages d'Ascenseur pour les gros gaz, entièrement calculés : prouts de papy, éventails, sonnette et coups de botte.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -23,4 +23,5 @@ const SONS = {
   portes: () => { bruit(260, { vol: 0.16, dur: 0.4, to: 160 }); }, tic: (k) => { note(900 + k * 300, { type: 'square', vol: 0.045, dur: 0.05 }); }, touche: () => { note(210, { type: 'triangle', vol: 0.12, dur: 0.16, to: 130 }); },
   fin: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.19, dur: 0.5, dans: 0.2 + i * 0.1 })); bruit(1200, { vol: 0.1, dur: 1.8, to: 2600, q: 0.4 }); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('ascenseur', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);

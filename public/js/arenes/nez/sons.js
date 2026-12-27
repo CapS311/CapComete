@@ -1,5 +1,5 @@
 // Bruitages de Ça me monte au nez, entièrement calculés : reniflements, éternuement, prises gluantes et plouf dans le mouchoir.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -19,4 +19,5 @@ const SONS = {
   menace: () => { [0, 0.16, 0.32].forEach((d) => note(150, { type: 'square', vol: 0.07, dur: 0.09, dans: d })); }, colle: () => { bruit(330, { vol: 0.34, dur: 0.24, to: 140 }); note(180, { vol: 0.24, dur: 0.18, to: 90 }); }, splat: () => { bruit(520, { vol: 0.4, dur: 0.22, to: 150 }); note(120, { vol: 0.28, dur: 0.14, to: 60 }); },
   fin: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.19, dur: 0.5, dans: 0.5 + i * 0.1 })); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('nez', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);

@@ -1,5 +1,5 @@
 // Bruitages de L'ascenseur en panne, entièrement calculés : métal qui grince, câbles qui claquent, poids qui s'écrasent.
-import { atelierSon, isMuted } from '../../audio.js';
+import { atelierSon, isMuted, habiller } from '../../audio.js';
 
 const pret = () => { const s = atelierSon(); return s && !isMuted() ? s : null; };
 function note(f, { type = 'sine', vol = 0.3, dur = 0.3, to = null, dans = 0 } = {}) {
@@ -21,4 +21,5 @@ const SONS = {
   repare: () => { [0, 0.07, 0.14, 0.21].forEach((d, i) => bruit(1300 + i * 260, { vol: 0.12, dur: 0.05, dans: d })); note(520, { type: 'triangle', vol: 0.14, dur: 0.22, to: 790, dans: 0.24 }); }, tombe: () => { note(980, { type: 'sine', vol: 0.18, dur: 1.0, to: 150 }); }, ressort: () => { note(170, { type: 'triangle', vol: 0.24, dur: 0.45, to: 720 }); },
   tic: (k) => { note(900 + k * 300, { type: 'square', vol: 0.045, dur: 0.05 }); }, fin: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, { type: 'triangle', vol: 0.19, dur: 0.5, dans: 0.4 + i * 0.1 })); },
 };
-export const son = (nom, k) => SONS[nom]?.(k);
+const JOUES = habiller('panne', SONS);
+export const son = (nom, k) => JOUES[nom]?.(k);
