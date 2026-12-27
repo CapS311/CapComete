@@ -1,7 +1,7 @@
 # Skin Meshy importé tel quel (« natif ») : python3 outils/natif.py <modele_Meshy.glb> <id>
 # Écrit public/brume3d/perso_<id>.glb : points, poids, squelette et animations d'origine ; seules les images sont compressées.
 # Les animations de shared/captures.js absentes du modèle sont reprises de Costume : mêmes gestes, sur les os de ce skin (squelette Mixamo des deux côtés). Le modèle garde celles qu'il a déjà.
-# Avec --decolle : pour un modèle dont les manches sont soudées aux flancs. Sous l'aisselle, chaque point suit soit le bras, soit le corps, et les triangles qui les reliaient sont retirés ; sans cela, une toile s'étire quand les bras se lèvent.
+# Avec --decolle : pour un modèle dont les manches sont soudées aux flancs. Sous l'aisselle, chaque point suit soit le bras, soit le corps, et les triangles qui les reliaient sont retirés et les trous refermés ; sans cela, une toile s'étire quand les bras se lèvent.
 # Avec --mains : pour un modèle aux mains dans les poches, donc sans mains. Il reçoit celles de Lenny, à sa couleur de peau, ce qui dépassait des poches est retiré, et toutes ses animations viennent de Costume.
 # Demande numpy et Pillow.
 import io, json, re, struct, sys
@@ -99,18 +99,22 @@ G = maillage(M); neuves = {}  # neuves : images refaites
 # Manches soudées aux flancs. Hauteurs en part de la taille du modèle, sous l'épaule.
 def decolle():
     P, W, I = G['P'], G['W'], G['I']; bras = np.array([bool(re.match('(Left|Right)(Arm|ForeArm|Hand)', n)) for n in G['os']])[G['J']]; w = (W * bras).sum(1); bas = M.ou('LeftArm')[1] - P[:, 1]
-    t = np.clip((bas / G['haut'] - 0.08) / 0.03, 0, 1); but = w + (np.where(w > 0.5, 1.0, 0.0) - w) * t  # part du bras voulue pour chaque point
+    t = np.clip((bas / G['haut'] - 0.06) / 0.03, 0, 1); but = w + (np.where(w > 0.5, 1.0, 0.0) - w) * t  # part du bras voulue pour chaque point
     W = W * np.where(bras, (but / np.maximum(w, 1e-6))[:, None], ((1 - but) / np.maximum(1 - w, 1e-6))[:, None]); G['W'] = (W / W.sum(1, keepdims=True)).astype('<f4')
     garde = ~((np.ptp(but[I], axis=1) > 0.5) & (t[I].max(1) > 0)); G['I'] = I[garde]; print(f'manches décollées : {int((~garde).sum())} triangles retirés sur {len(I)}')
+
+# Bouts de main qui dépassaient des poches.
+def vide_poches():
+    peau, _ = est_peau(G, np.asarray(ouvre(M, images_de(M)['couleur']))); y = G['P'][G['I'], 1].mean(1) / G['haut']; corps = part(G, '(Left|Right)(Arm|ForeArm)')[G['I']].max(1) < 0.5
+    G['I'] = G['I'][~(peau & (y > 0.35) & (y < 0.62) & (corps | (y < 0.6)))]
 
 # Mains de Lenny, posées au bout des avant-bras, tenues par le seul os de la main. Leurs morceaux d'image sont ajoutés sous ceux du modèle.
 def mains():
     D = Glb(JEU / 'public/brume3d/perso_lenny.glb'); d = maillage(D); ech = G['haut'] / d['haut']; di, mi = images_de(D), images_de(M); src = {k: np.asarray(ouvre(D, i)) for k, i in di.items()}; dst = {k: ouvre(M, i) for k, i in mi.items()}
-    peauD, xd = est_peau(d, src['couleur']); peauM, xm = est_peau(G, np.asarray(dst['couleur'])); y = G['P'][G['I'], 1].mean(1) / G['haut']; corps = part(G, '(Left|Right)(Arm|ForeArm)')[G['I']].max(1) < 0.5
-    reste = peauM & (y > 0.35) & (y < 0.62); gain = np.median(xm[peauM & ~reste], 0) / np.median(xd[peauD], 0); G['I'] = G['I'][~(reste & (corps | (y < 0.6)))]
+    peauD, xd = est_peau(d, src['couleur']); peauM, xm = est_peau(G, np.asarray(dst['couleur'])); gain = np.median(xm[peauM], 0) / np.median(xd[peauD], 0)
     blocs = []
     for c in ('Left', 'Right'):
-        bout = (d['P'][:, 1] < 1e9) & (part(d, f'{c}(Hand|ForeArm)') > 0.5); t = d['I'][peauD & bout[d['I']].all(1) & (part(d, f'{c}(Hand|ForeArm)')[d['I']].max(1) > 0.5)]; ids, t = np.unique(t, return_inverse=True); t = t.reshape(-1, 3)
+        bout = (part(d, f'{c}(Hand|ForeArm)') > 0.5); t = d['I'][peauD & bout[d['I']].all(1) & (part(d, f'{c}(Hand|ForeArm)')[d['I']].max(1) > 0.5)]; m = morceaux_de(t, d['P']); t = t[m == np.bincount(m).argmax()]; ids, t = np.unique(t, return_inverse=True); t = t.reshape(-1, 3)
         sens = lambda g: entre(norme(g.ou(f'{c}Hand') - g.ou(f'{c}ForeArm')), np.array([0, -1., 0])); R = mul(inv(sens(M)), sens(D)); aligne[f'{c}Hand'] = mul(entre(norme(D.ou(f'{c}Hand') - D.ou(f'{c}HandMiddle1')), norme(C.ou(f'{c}Hand') - C.ou(f'{c}HandMiddle1'))), inv(R))
         for n in noms:
             if n.startswith(f'{c}Hand'): aligne[n] = aligne[f'{c}Hand']
@@ -146,8 +150,8 @@ def mains():
         for c, x in zip('PNUJW', (P, N, U, J, W)): G[c] = np.concatenate([G[c], x.astype(G[c].dtype)])
     assert len(G['P']) < 65536 or G['I'].dtype != np.dtype('<u2')
 # Miettes laissées par les coupes : petits morceaux de moins de 40 triangles qui n'existaient pas à part dans le modèle.
-def morceaux_de(I):
-    _, soude = np.unique(np.round(G['P'], 5), axis=0, return_inverse=True); t = soude.reshape(-1)[I]; chef = np.arange(soude.max() + 1)
+def morceaux_de(I, P=None):
+    _, soude = np.unique(np.round(G['P'] if P is None else P, 5), axis=0, return_inverse=True); t = soude.reshape(-1)[I]; chef = np.arange(soude.max() + 1)
     while True:
         bas = chef.copy(); m = chef[t].min(1)
         for k in range(3): np.minimum.at(bas, t[:, k], m)
@@ -157,10 +161,65 @@ def morceaux_de(I):
 def balaie(avant):
     a, b = morceaux_de(avant), morceaux_de(G['I']); taille = np.bincount(b); entier = {tuple(x): n for x, n in zip(avant.tolist(), np.bincount(a)[a])}
     garde = np.array([taille[c] >= 40 or entier.get(tuple(x), 0) == taille[c] for x, c in zip(G['I'].tolist(), b)]); print(f'miettes : {int((~garde).sum())} triangles retirés'); G['I'] = G['I'][garde]
+# Bords ouverts, points confondus réunis : (de, vers) -> triangle.
+def bords(I, soude):
+    t = soude[I]; a = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]).tolist(); tri = np.tile(np.arange(len(I)), 3).tolist(); vus = {}
+    for (x, y), k in zip(a, tri):
+        if x != y: vus.setdefault((x, y), []).append(k)
+    return {e: l[0] for e, l in vus.items() if len(vus.get((e[1], e[0]), [])) < len(l)}
+# Triangles les plus petits possibles pour fermer un contour.
+def ferme(X):
+    n = len(X); cout, choix = np.zeros((n, n)), np.zeros((n, n), int)
+    for d in range(2, n):
+        i = np.arange(n - d); k = i[:, None] + np.arange(1, d); a, b, c = X[i][:, None], X[k], X[i + d][:, None]
+        aire = np.linalg.norm(np.cross(b - a, c - a), axis=-1); v = cout[i[:, None], k] + cout[k, (i + d)[:, None]] + aire; m = v.argmin(1); cout[i, i + d] = v[i, m]; choix[i, i + d] = k[i, m]
+    pile, t = [(0, n - 1)], []
+    while pile:
+        i, l = pile.pop()
+        if l - i >= 2: k = choix[i, l]; t.append((i, k, l)); pile += [(i, k), (k, l)]
+    return t
+# Trous laissés par les coupes : la manche d'un côté, le flanc de l'autre, refermés séparément, dans la couleur du tissu voisin.
+def rebouche(avant):
+    _, premier, soude = np.unique(np.round(G['P'], 5), axis=0, return_index=True, return_inverse=True); soude = soude.reshape(-1); anciens = bords(avant, soude); ouverts = bords(G['I'], soude); suite = {}
+    for (a, b), k in ouverts.items(): suite.setdefault(a, []).append((b, k))
+    boucles = []
+    while suite:
+        chemin, tris = [next(iter(suite))], []
+        while True:
+            a = chemin[-1]
+            if a not in suite: break
+            b, k = suite[a].pop()
+            if not suite[a]: del suite[a]
+            tris.append(k)
+            if b in chemin: i = chemin.index(b); boucles.append((chemin[i:], tris[i:])); chemin, tris = chemin[:i + 1], tris[:i]; continue
+            chemin.append(b)
+    couleur = np.asarray(ouvre(M, images_de(M)['couleur'])).astype(float); bras = part(G, '(Left|Right)(Arm|ForeArm|Hand)')[premier] > 0.5; P0 = G['P'][premier]; n0 = len(G['I']); nb = 0
+    relief = np.asarray(ouvre(M, images_de(M)['relief']).resize(couleur.shape[1::-1])).astype(float); h, l = couleur.shape[:2]; R = 20; toutes = G['U'][G['I']].mean(1); toutes = toutes[:: max(1, len(toutes) // 1500)]
+    carre = lambda im, u: im[max(0, int(u[1] * h) - R):int(u[1] * h) + R, max(0, int(u[0] * l) - R):int(u[0] * l) + R].reshape(-1, 3)
+    unis = [(u, carre(couleur, u).mean(0), carre(couleur, u).std(0).max() + abs(carre(relief, u) - [128, 128, 255]).mean(0).max()) for u in toutes if R < u[0] * l < l - R and R < u[1] * h < h - R]
+    def tissu(uv, X): # un coin uni de l'image, de la couleur du bord, assez large pour y poser toute la pièce
+        ton = np.median([couleur[int(u[1] * h) % h, int(u[0] * l) % l] for u in uv], 0); u = min(unis, key=lambda x: np.abs(x[1] - ton).sum() + 2 * x[2])[0]; _, _, axes = np.linalg.svd(X - X.mean(0)); q = (X - X.mean(0)) @ axes[:2].T; return u, q / np.abs(q).max() * (R - 4) / l
+    normales = np.zeros((len(premier), 3)); np.add.at(normales, soude, G['N']); normales = normales / np.maximum(np.linalg.norm(normales, axis=1, keepdims=True), 1e-9)
+    for v, tris in boucles:
+        aretes = [(a, v[(i + 1) % len(v)]) for i, a in enumerate(v)]
+        if len(v) < 3 or all(e in anciens for e in aretes): continue
+        v = np.array(v)[::-1]; cote = bras[v]; change = cote != np.roll(cote, 1); tours = [v]
+        if change.any(): tours = [v[cote], v[~cote], v[change | np.roll(change, -1)]] # les bouts de chaque côté ferment l'aisselle
+        voisins = G['I'][tris]; uv = G['U'][voisins].mean(1); lieu = P0[soude[voisins[:, 0]]]
+        for rang, c in enumerate(tours):
+            if len(c) < 3: continue
+            X = P0[c].astype(float); t = np.array(ferme(X)); proches = np.argsort(np.linalg.norm(lieu[:, None] - X[None], axis=-1).min(1))[:max(5, len(c))]; centre, plan = tissu(uv[proches], X)
+            plat = np.zeros((len(c), 3)); g = np.cross(X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]])
+            for q in range(3): np.add.at(plat, t[:, q], g)
+            plat /= np.maximum(np.linalg.norm(plat, axis=1, keepdims=True), 1e-12); N = (0.1 if rang == 2 else 0.7) * plat + normales[c]; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); o = premier[c]; base = len(G['P'])
+            for q, x in (('P', G['P'][o]), ('N', N), ('U', centre + plan), ('J', G['J'][o]), ('W', G['W'][o])): G[q] = np.concatenate([G[q], x.astype(G[q].dtype)])
+            G['I'] = np.concatenate([G['I'], (t + base).astype(G['I'].dtype)]); nb += 1
+    print(f'trous refermés : {nb} pièces, {len(G["I"]) - n0} triangles')
 refait, depart = {}, G['I']
 if '--decolle' in sys.argv: decolle()
+if '--mains' in sys.argv: vide_poches()
+if '--decolle' in sys.argv or '--mains' in sys.argv: balaie(depart); rebouche(depart)
 if '--mains' in sys.argv: mains()
-if '--decolle' in sys.argv or '--mains' in sys.argv: balaie(depart)
 if '--decolle' in sys.argv or '--mains' in sys.argv:
     for c, i in G['rang'].items():
         a = M.j['accessors'][i]; x = G[c]; a['count'] = x.size if c == 'I' else len(x); refait[a['bufferView']] = x.tobytes()
