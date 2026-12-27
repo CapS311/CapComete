@@ -9,8 +9,14 @@ export const CREDITS = {
     "“Florist”, TAD, extrait de lofi Compilation, opengameart.org/content/lofi-compilation (CC0)",
     "“Morning rain”, TAD, extrait de lofi Compilation, opengameart.org/content/lofi-compilation (CC0)",
     "“Oceanside”, TAD, extrait de lofi Compilation, opengameart.org/content/lofi-compilation (CC0)",
-    "“Rainy forest”, TAD, extrait de lofi Compilation, opengameart.org/content/lofi-compilation (CC0)"
-],
+    "“Rainy forest”, TAD, extrait de lofi Compilation, opengameart.org/content/lofi-compilation (CC0)",
+    "“Lobby Time” Kevin MacLeod (incompetech.com), licence Creative Commons Attribution 4.0, creativecommons.org/licenses/by/4.0. Volume ajusté, fichier recompressé.",
+    "“Bossa Antigua” Kevin MacLeod (incompetech.com), licence Creative Commons Attribution 4.0, creativecommons.org/licenses/by/4.0. Volume ajusté, fichier recompressé.",
+    "“George Street Shuffle” Kevin MacLeod (incompetech.com), licence Creative Commons Attribution 4.0, creativecommons.org/licenses/by/4.0. Volume ajusté, fichier recompressé.",
+    "“Life of Riley” Kevin MacLeod (incompetech.com), licence Creative Commons Attribution 4.0, creativecommons.org/licenses/by/4.0. Volume ajusté, fichier recompressé.",
+    "“Daily Beetle” Kevin MacLeod (incompetech.com), licence Creative Commons Attribution 4.0, creativecommons.org/licenses/by/4.0. Volume ajusté, fichier recompressé.",
+    "“Rainbows” Kevin MacLeod (incompetech.com), licence Creative Commons Attribution 4.0, creativecommons.org/licenses/by/4.0. Volume ajusté, fichier recompressé."
+  ],
   bruitages: [
     'Kenney (kenney.nl) : coups, pas, dés, pièces, interface et jingles. Domaine public (CC0).',
     'SFX Kit de Wyzowl (github.com/wyzowl/sfx-kit). Domaine public (CC0).',

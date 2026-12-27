@@ -37,7 +37,7 @@ export class World {
     this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04;
     Object.assign(this.sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 });
     this.scene.add(this.hemi, this.sun, this.sun.target);
-    this.look = V(); this.eye = V(0, 30, 45); this.people = new Map(); this.time = 0; this.mode = 'lobby'; this.shake = 0;
+    this.look = V(); this.eye = V(0, 30, 45); this.people = new Map(); this.time = 0; this.mode = 'lobby'; this.shake = 0; this.zoom = this.zoomBut = 1;
     this.makeSea(); this.makeClouds(); this.makeParticles(); this.des = new Des(this); this.fleches = new Fleches(this); this.gains = new Gains(this); this.atelier = new Atelier(this, makeHuman);
     for (const c of COMETES) { this[c] = makeComet(); this[c].visible = false; this.scene.add(this[c]); } this.auSol = {}; this.prise = null; // auSol : case de chaque étoile, prise : celle qu'un joueur vient d'attraper
     this.pointer = solid([part(new THREE.ConeGeometry(0.55, 1.1, 5), '#fff', { r: [Math.PI, 0, 0] })], { emissive: '#ffb81c', emissiveIntensity: 0.8 });
@@ -78,7 +78,7 @@ export class World {
   setMap(id) {
     if (this.board?.map.id === id) return;
     if (this.board) { this.board.quitter?.(); dispose(this.board.root); }
-    this.board = buildBoard(id, this.renderer); if (this.board.ctx) this.board.ctx.monde = this; this.board.gens = () => this.people.values(); this.scene.add(this.board.root);
+    this.zoom = this.zoomBut = 1; this.board = buildBoard(id, this.renderer); if (this.board.ctx) this.board.ctx.monde = this; this.board.gens = () => this.people.values(); this.scene.add(this.board.root);
     const { sky, sea, sun } = this.board.theme;
     if (this.stage?.on) this.stage.leave();
     this.scene.background?.dispose?.();
@@ -256,7 +256,7 @@ export class World {
     this.des.avance(dt); this.fleches.avance(dt); this.gains.avance(); this.atelier.avance(dt); this.moveParticles(dt); this.moveCamera(dt);
     if (this.arena?.id === 'salon' && (this.board?.etalonne || this.board?.complet) && !this.board.chaud) this.chauffe();
     if (this.staged) {
-      const plan = this.overview && this.mode === 'board'; this.stage.update(dt, this.time, plan); if (this.regie?.s?.net?.()) Object.assign(this.stage.fog, { near: 300, far: 600 }); if (!this.arena) this.board.regard?.copy(this.look); if (this.sort?.actif) this.sort.eclaire(); else if (!this.arena) this.board.update(this.time, dt, this.stage.night, COMETES.map((c) => (this[c].visible ? this[c].position : null)), this.stage.pointScale); this.degager(dt, plan); this.atelier.vignettes(); if (!this.partage()) this.stage.render(plan ? this.mapCamera() : this.camera, plan && this.board.optim?.carte && !this.parts.length ? this.state : null);
+      const plan = this.overview && this.mode === 'board'; this.stage.update(dt, this.time, plan); if (this.regie?.s?.net?.()) Object.assign(this.stage.fog, { near: 300, far: 600 }); if (this.zoom > 1 && !plan) { const d = this.camera.position.distanceTo(this.look) * (1 - 1 / this.zoom); this.stage.fog.near += d; this.stage.fog.far += d; } if (!this.arena) this.board.regard?.copy(this.look); if (this.sort?.actif) this.sort.eclaire(); else if (!this.arena) this.board.update(this.time, dt, this.stage.night, COMETES.map((c) => (this[c].visible ? this[c].position : null)), this.stage.pointScale); this.degager(dt, plan); this.atelier.vignettes(); if (!this.partage()) this.stage.render(plan ? this.mapCamera() : this.camera, plan && this.board.optim?.carte && !this.parts.length ? this.state : null);
     } else { if (this.sort?.actif) this.sort.eclaire(); this.renderer.render(this.scene, this.camera); }
     this.placeTags();
   }
@@ -394,7 +394,7 @@ export class World {
     }
     const film = this.atelier.film() ?? this.sort?.film() ?? this.regie?.camera(look, eye) ?? this.arena?.film?.(), fov = film?.fov ?? this.arena?.fov ?? 42; if (film) { look.copy(film.look); eye.copy(film.eye); } if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
     const k = film ? 1 : damp(this.mode === 'lobby' ? 2 : this.board?.vaste ? 7 : 4, dt); this.look.lerp(look, k); this.eye.lerp(eye, k);
-    this.camera.position.copy(this.eye);
+    this.camera.position.copy(this.eye); this.zoomer(dt);
     if (this.shake > 0) { this.shake -= dt; this.camera.position.x += (Math.random() - 0.5) * this.shake; this.camera.position.y += (Math.random() - 0.5) * this.shake; }
     this.camera.lookAt(this.look); if (film?.roulis) this.camera.rotateZ(film.roulis);
     // Un panneau est affiché : la scène se place dans la partie libre. z : recul, cx et cy : centre voulu dans l'image.
@@ -402,9 +402,18 @@ export class World {
     const f = this.frame3 ??= [1, 0.5, 0.5], ease = damp(5, dt); for (let i = 0; i < 3; i++) f[i] += (to[i] - f[i]) * ease;
     if (Math.abs(f[0] - 1) + Math.abs(f[1] - 0.5) + Math.abs(f[2] - 0.5) > 0.004) this.camera.setViewOffset(innerWidth, innerHeight, innerWidth * (0.5 - f[1] * f[0]), innerHeight * (0.5 - f[2] * f[0]), innerWidth * f[0], innerHeight * f[0]); else if (this.camera.view?.enabled) this.camera.clearViewOffset();
     this.sun.target.position.copy(this.look); this.sun.position.copy(this.look).add(V(16, 34, 14));
-    const o = this.arena ? null : this.board.ombre, plan = o && this.overview && this.mode === 'board', large = this.mode === 'lobby' || this.overview || this.intro > performance.now(), big = this.arena?.ombre ?? (plan ? o.carte : this.regie?.s?.net?.() ? 66 : large ? o?.large ?? 44 : o?.demi ?? 26); // o : ombres propres au plateau (Roquettes) ; sur la carte, elles couvrent toute la map
+    const o = this.arena ? null : this.board.ombre, plan = o && this.overview && this.mode === 'board', large = this.mode === 'lobby' || this.overview || this.intro > performance.now(), big = this.arena?.ombre ?? (plan ? o.carte : this.regie?.s?.net?.() ? 66 : large || this.zoom > 1.6 ? o?.large ?? 44 : o?.demi ?? 26); // o : ombres propres au plateau (Roquettes) ; sur la carte, elles couvrent toute la map
     if (plan) this.sun.target.position.copy(this.board.milieu); const loin = plan ? o.loinCarte : o?.loin ?? 120; if (this.sun.shadow.camera.far !== loin) { this.sun.shadow.camera.far = loin; this.sun.shadow.camera.updateProjectionMatrix(); }
     if (this.sun.shadow.camera.right !== big) { Object.assign(this.sun.shadow.camera, { left: -big, right: big, top: big, bottom: -big }); this.sun.shadow.camera.updateProjectionMatrix(); }
+  }
+  // Zoom à la molette : il s'ajoute à la caméra du moment, quelle que soit la scène, et reste réglé d'un tour à l'autre.
+  get zoomable() { return this.mode === 'board' && !this.arena && !this.overview && !this.atelier.on && !this.sort?.actif && !this.state?.tuto && !this.state?.voyage && !(this.intro > performance.now()); }
+  molette(delta) { if (this.zoomable) this.zoomBut = Math.min(this.board.vaste ? 7 : 4, Math.max(0.55, this.zoomBut * Math.exp(delta * 0.0018))); }
+  zoomer(dt) {
+    if (!this.zoomable) { if (!this.overview) this.zoom = 1; return; } // scènes à part et mini-jeux : leur propre cadre
+    this.zoom *= Math.exp(Math.log(this.zoomBut / this.zoom) * damp(9, dt)); if (Math.abs(this.zoom - 1) < 0.002) return;
+    const v = this.camera.position.clone().sub(this.look), d = v.length(), z = Math.max(this.zoom, Math.min(1, 4.5 / d)), plat = Math.hypot(v.x, v.z), h = Math.atan2(v.y, plat); // de près, elle n'entre pas dans le personnage
+    const haut = h + Math.max(0, 1.05 - h) * Math.min(1, Math.max(0, z - 1) / 3), k = Math.cos(haut) * d * z / Math.max(plat, 0.001); this.camera.position.set(this.look.x + v.x * k, this.look.y + Math.sin(haut) * d * z, this.look.z + v.z * k); // de loin, elle monte pour passer au-dessus des toits
   }
   // Direction de la caméra pour la case d'un joueur, en radians : 0 (vers le nord) sauf en ville.
   azimut(p) { return p?.kart && p.conduit === p.pid ? p.h.root.rotation.y + Math.PI : this.board.nodes[p?.node]?.azimut ?? 0; } // en kart, elle suit la conduite
