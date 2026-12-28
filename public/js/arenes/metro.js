@@ -79,8 +79,8 @@ export function buildMetro(renderer) {
     else {
       const p = Math.max(0, Math.floor((T ?? 0) / N / 8)), k = (T ?? 0) < 0 ? 0 : ((T ?? 0) / N / 8) % 1; let c = PLANS[(p * 1) % PLANS.length]; if (c[0] === 'm' && ![...vus.values()].some((w) => w.inst === c[1])) c = PLANS[[0, 3, 5, 7][p % 4]]; plan = p;
       if (c[0] === 'm') { const g = [...vus.values()].filter((w) => w.inst === c[1]), w = g[p % g.length]; e = [w.x + c[2][0] + c[5][0] * k, c[2][1] + c[5][1] * k, w.z + c[2][2] + c[5][2] * k]; l = [w.x, c[3], w.z - 0.2]; fov = c[4]; } else { e = c[0].map((v, i) => v + c[3][i] * k); l = c[1]; fov = c[2]; }
-      // Partition à gauche : le sujet est poussé dans la partie libre de l'image.
-      const nb = [...vus.keys()].filter(mien).length; if (nb === 1 && vraie()) { const d = Math.hypot(e[0] - l[0], e[2] - l[2]), s = d * Math.tan(fov * PI / 360) * format() * 0.24, ux = (l[2] - e[2]) / d, uz = -(l[0] - e[0]) / d; e = [e[0] + ux * s, e[1], e[2] + uz * s]; l = [l[0] + ux * s, l[1], l[2] + uz * s]; }
+      // Partition au milieu : le musicien filmé de près est poussé sur le côté, dans la partie libre de l'image.
+      const nb = [...vus.keys()].filter(mien).length; if (nb === 1 && vraie() && c[0] === 'm') { const d = Math.hypot(e[0] - l[0], e[2] - l[2]), s = d * Math.tan(fov * PI / 360) * format() * 0.5, ux = (l[2] - e[2]) / d, uz = -(l[0] - e[0]) / d; e = [e[0] + ux * s, e[1], e[2] + uz * s]; l = [l[0] + ux * s, l[1], l[2] + uz * s]; }
     }
     const serre = Math.max(1, 1.5 / format()); film.look.set(...l); film.eye.set(l[0] + (e[0] - l[0]) * serre, l[1] + (e[1] - l[1]) * serre, l[2] + (e[2] - l[2]) * serre); film.fov = fov;
   }
