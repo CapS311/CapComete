@@ -11,7 +11,7 @@ let dernier = -1; // le même morceau ne sort pas deux fois de suite
 export const metro = {
   time: 90, fixed: true, scored: true, fine: true, prelude: K.ARRIVEE,
   init(w) {
-    const l = MORCEAUX.map((m, i) => i).filter((i) => present(MORCEAUX[i])), dispo = l.length ? l : [0], neufs = dispo.filter((i) => i !== dernier), choix = neufs.length ? neufs : dispo;
+    const la = MORCEAUX.map((m, i) => i).filter((i) => present(MORCEAUX[i])), vrais = la.filter((i) => !MORCEAUX[i].secours), l = vrais.length ? vrais : la, dispo = l.length ? l : [0], neufs = dispo.filter((i) => i !== dernier), choix = neufs.length ? neufs : dispo;
     w.m = dernier = choix[Math.floor(Math.random() * choix.length)]; w.etape = CHOIX; w.depuis = 0; w.T = -K.AVANT; w.pret = -1;
     const o = [0, 1, 2, 3].sort(() => Math.random() - 0.5); w.players.forEach((p, i) => Object.assign(p, { inst: o[i % NB], pret: false, juge: null, vu: -9, plan: null, z: 0, x: i }));
     w.limit = K.CHOIX + K.AVANT + MORCEAUX[w.m].duree + K.QUEUE + K.FIN + 4;
