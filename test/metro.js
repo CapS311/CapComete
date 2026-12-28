@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Mini } from '../game/minigames.js';
 import { BIEN, FAUSSE, INSTRUMENTS, Juge, METRO as K, MORCEAUX, MOYEN, PARFAIT, RATE, VOIE, partition } from '../shared/metro.js';
 
-const DT = 1 / 30, N = +process.argv[2] || 40, make = (n, auto = false, level = 1, opts = {}) => new Mini('metro', Array.from({ length: n }, (_, i) => ({ pid: i + 1, auto })), level, opts), DIR = Object.fromEntries(Object.entries(VOIE).map(([d, v]) => [v, +d]));
+const CHOIX = 0, JEU = 1, FIN = 2, DT = 1 / 30, N = +process.argv[2] || 24, make = (n, auto = false, level = 1, opts = {}) => new Mini('metro', Array.from({ length: n }, (_, i) => ({ pid: i + 1, auto })), level, opts), DIR = Object.fromEntries(Object.entries(VOIE).map(([d, v]) => [v, +d]));
 const jusque = (w, e) => { let n = 0; while (w.etape !== e) { w.step(DT); assert(++n < 6000); } };
 for (const m of MORCEAUX) for (const [i, { id }] of INSTRUMENTS.entries()) { // partitions jouables : dans l'ordre, trois voies, jamais deux appuis trop proches
   const l = partition(MORCEAUX.indexOf(m), i); assert(l.length > 40, `${m.id} ${id}`); let av = -1, avant = {};
@@ -16,15 +16,19 @@ for (const m of MORCEAUX) for (const [i, { id }] of INSTRUMENTS.entries()) { // 
   const g = new Juge(partition(0, 0)); for (let t = 0; t < MORCEAUX[0].duree; t += 0.09) for (const v of [0, 1, 2]) g.frappe(v, t); assert(g.score < K.TOTAL * 0.3, `tout marteler ne paie pas : ${g.score}`);
 }
 { // choix de l'instrument, puis un sans-faute malgré une connexion lente (200 ms), et un joueur qui ne fait rien
-  const w = make(2), [p, q] = w.players, d = p.inst; w.touche(1, 1); assert.notEqual(p.inst, d); w.touche(1, 3); assert.equal(p.inst, d); w.touche(1, 2); w.touche(1, 1); assert.equal(p.inst, d, 'choix validé'); assert(p.pret && !q.pret); jusque(w, 1); assert(w.t > K.CHOIX);
+  const w = make(2), [p, q] = w.players, d = p.inst; jusque(w, CHOIX); w.touche(1, 1); assert.notEqual(p.inst, d); w.touche(1, 3); assert.equal(p.inst, d); w.touche(1, 2); w.touche(1, 1); assert.equal(p.inst, d, 'choix validé'); assert(p.pret && !q.pret); jusque(w, 1); assert(w.t > K.CHOIX);
   const l = [...p.juge.notes]; while (w.etape === 1) { w.step(DT); while (l.length && w.T > l[0].t + 0.2) { const n = l.shift(); w.touche(1, DIR[n.v], n.t); } }
   assert.equal(p.score, K.TOTAL); assert.equal(q.score, 0); assert.equal(q.juge.n[4], q.juge.notes.length); jusque(w, 2); while (!w.over) w.step(DT); assert.deepEqual(w.results().map((r) => r.place), [1, 2]); assert(w.t < w.limit);
 }
+{ // la roulette : elle s'arrête sur une chanson présente, jamais deux fois la même de suite, et ne tourne pas à l'entraînement
+  let av = -1; for (let i = 0; i < 40; i++) { const w = make(2), x = w.snap().x; if (x.e !== 3) { assert(w.possibles.length < 2); break; } assert(x.l.includes(x.m) && x.m !== av && x.r >= 0 && x.r <= 1); av = x.m; } const w = make(1), d = w.players[0].inst; if (w.etape === 3) { w.touche(1, 1); assert.equal(w.players[0].inst, d); jusque(w, CHOIX); assert(w.t >= K.TIRAGE); assert.equal(w.snap().x.l, undefined); }
+  assert.equal(make(2, true, 0, { entrainement: true }).etape, CHOIX);
+}
 { // un écran ne peut pas annoncer un instant trop loin de l'horloge du serveur
-  const w = make(1); w.touche(1, 2); jusque(w, 1); const p = w.players[0], n = p.juge.notes[8]; w.touche(1, DIR[n.v], n.t); assert.equal(p.juge.n[1], 0);
+  const w = make(1); jusque(w, CHOIX); w.touche(1, 2); jusque(w, 1); const p = w.players[0], n = p.juge.notes[8]; w.touche(1, DIR[n.v], n.t); assert.equal(p.juge.n[1], 0);
 }
 { // deux musiciens par instrument au plus ; à l'entraînement, on enchaîne sans tableau
-  const w = make(8), c = [0, 0, 0, 0]; for (const p of w.players) { w.touche(p.pid, 1); w.touche(p.pid, 1); } for (const p of w.players) c[p.inst]++; assert.deepEqual(c, [2, 2, 2, 2]);
+  const w = make(8), c = [0, 0, 0, 0]; jusque(w, CHOIX); for (const p of w.players) { w.touche(p.pid, 1); w.touche(p.pid, 1); } for (const p of w.players) c[p.inst]++; assert.deepEqual(c, [2, 2, 2, 2]);
   const e = make(2, true, 0, { entrainement: true }); while (!e.over) { e.step(DT); e.fx = []; } assert.equal(e.etape, 2); assert(e.depuis < 0.1);
 }
 { // écran arrivé en cours de route

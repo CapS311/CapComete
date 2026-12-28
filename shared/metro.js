@@ -2,10 +2,10 @@
 // Le rythme se juge sur l'écran du joueur, à l'instant où il entend la musique ; le serveur refait le même calcul avec cet instant : une connexion lente ne coûte aucun point.
 import { MORCEAUX } from './morceaux/index.js';
 
-// ARRIVEE : ouverture, depuis le tunnel ; CHOIX : temps pour choisir son instrument ; AVANT : secondes entre le choix et le début du morceau ; FIN : tableau des scores ; QUEUE : temps laissé aux derniers appuis.
+// ARRIVEE : ouverture, depuis le tunnel ; TIRAGE : roulette qui choisit la chanson, dont TOURNE secondes à tourner ; CHOIX : temps pour choisir son instrument ; AVANT : secondes entre le choix et le début du morceau ; FIN : tableau des scores ; QUEUE : temps laissé aux derniers appuis.
 // PARFAIT, BIEN, MOYEN : écart accepté, en secondes ; DESCENTE : temps qu'une note met à descendre ; TOTAL : points d'un sans-faute, quel que soit l'instrument ; PALIERS : combo à partir duquel chaque note compte double, triple, quadruple.
 // RETARD, AVANCE : décalage accepté entre l'instant annoncé par un écran et l'horloge du serveur ; PLACES : musiciens par instrument.
-export const METRO = { ARRIVEE: 5.2, CHOIX: 9, AVANT: 3.4, FIN: 7, QUEUE: 0.7, PARFAIT: 0.055, BIEN: 0.1, MOYEN: 0.15, DESCENTE: 1.55, TOTAL: 20000, PALIERS: [10, 20, 35], RETARD: 0.65, AVANCE: 0.25, PLACES: 2 };
+export const METRO = { ARRIVEE: 5.2, TIRAGE: 6, TOURNE: 4.2, CHOIX: 9, AVANT: 3.4, FIN: 7, QUEUE: 0.7, PARFAIT: 0.055, BIEN: 0.1, MOYEN: 0.15, DESCENTE: 1.55, TOTAL: 20000, PALIERS: [10, 20, 35], RETARD: 0.65, AVANCE: 0.25, PLACES: 2 };
 export const INSTRUMENTS = [
   { id: 'guitare', nom: 'Guitare' }, { id: 'batterie', nom: 'Batterie' }, { id: 'basse', nom: 'Contrebasse' }, { id: 'chant', nom: 'Mégaphone' },
 ];

@@ -8,10 +8,11 @@ import { V, construire } from './metro/decor.js';
 import { ecran } from './metro/ecran.js';
 import { horloge } from './metro/horloge.js';
 import { place } from './metro/places.js';
+import { roulette } from './metro/roulette.js';
 import { son } from './metro/sons.js';
 
 const PI = Math.PI, borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), doux = (k) => { k = borne(k); return k * k * (3 - 2 * k); };
-const CHOIX = 0, JEU = 1, FIN = 2, GUITARE = 0, BATTERIE = 1, BASSE = 2, CHANT = 3, TAILLE = 1.22, SOL = 0.19, FETE = ['#ffd93b', '#ff5fa2', '#38d1ff', '#8be04e', '#ffffff', '#a678ff'];
+const CHOIX = 0, JEU = 1, FIN = 2, TIRAGE = 3, GUITARE = 0, BATTERIE = 1, BASSE = 2, CHANT = 3, TAILLE = 1.22, SOL = 0.19, FETE = ['#ffd93b', '#ff5fa2', '#38d1ff', '#8be04e', '#ffffff', '#a678ff'];
 let pack = null, decor = null;
 export const loadMetro = async () => { pack ??= await loadPack('metro'); };
 export const metroReady = () => !!pack;
@@ -28,7 +29,7 @@ const GESTES = [
 const FETES = [(T, i) => avec('danse', (m) => { raz(m); const w = Math.sin(T * 9 + i * 2); m.body.position.y = Math.abs(w) * 0.12; m.head.rotation.x = -0.15; m.aL.rotation.set(0, 0, -2.6 + w * 0.3); m.aR.rotation.set(0, 0, 2.6 + w * 0.3); }), (T, i) => avec('repos', (m) => { raz(m); const w = Math.sin(T * 2 + i); m.head.rotation.x = 0.14; m.body.rotation.z = w * 0.03; m.aL.rotation.set(-0.1, 0, -0.15); m.aR.rotation.set(-0.1, 0, 0.15); })];
 
 export function buildMetro(renderer) {
-  decor ??= construire(pack, renderer); const D = decor, root = new THREE.Group(), hud = ecran(), h = horloge(); root.add(D.root);
+  decor ??= construire(pack, renderer); const D = decor, root = new THREE.Group(), hud = ecran(), tirage = roulette(son), h = horloge(); root.add(D.root);
   const vus = new Map(), bouts = [], mg = new THREE.Matrix4(), mr = new THREE.Matrix4(), pt = V(), dir = V(), haut = V(0, 1, 0), qt = new THREE.Quaternion(), ech = V(); // vus : ce qu'on sait de chaque joueur, à l'écran
   let x = null, monde = null, image = -1, temps = 0, arrivee = -1, T = null, etape = -1, pouls = 0, temps4 = 0, clic = 99, joie = 0.3, rang = [], plan = -1, dtVu = 1 / 60, fini = 0;
   const feux = [0, 0, 0, 0], mien = (pid) => !!monde?.mine?.has(pid), vraie = () => monde?.panel !== 'essai', morceau = () => MORCEAUX[x?.m ?? 0] ?? MORCEAUX[0];
@@ -43,13 +44,13 @@ export function buildMetro(renderer) {
     const m = multiple(etat(w).combo); if (m > w.mult && moi) { son('palier', m); jette(w.x, 1.6, w.z, 26, FETE, { force: 1.6, taille: 0.17, haut: 6 }); if (vraie() && [...monde.mine].length === 1) hud.titre(['', '', 'Ça groove ! ×2', 'En feu ! ×3', 'Légendaire ! ×4'][m], '', 1); } w.mult = m;
   }
   function suivre(world, dt) { // une fois par image
-    if (image === world.time) return; image = world.time; temps += dt; dtVu = dt; monde = world; const s = world.snap; if (!s?.x) return; x = s.x; hud.cote(!vraie()); if (arrivee >= 0) arrivee = x.t > 0 || x.e > 0 || arrivee > K.ARRIVEE + 0.05 ? -1 : arrivee + dt;
+    if (image === world.time) return; image = world.time; temps += dt; dtVu = dt; monde = world; const s = world.snap; if (!s?.x) return; x = s.x; hud.cote(!vraie()); if (arrivee >= 0) arrivee = x.t > 0 || x.e === JEU || x.e === FIN || arrivee > K.ARRIVEE + 0.05 ? -1 : arrivee + dt;
     if (x.e !== etape) { etape = x.e; if (etape === FIN) { h.finit(); fini = 0; son('public'); son('fin'); } }
     h.prepare(morceau()); T = h.avance(s, x.e === JEU ? x.t : null, dt); const N = 60 / morceau().bpm;
     for (const [pid, inst, pret, brut = 0, combo = 0, max = 0, a = 0, b = 0, c = 0, d = 0, f = 0] of x.j) {
       let w = vus.get(pid); if (!w) { vus.set(pid, w = nouveau()); w.inst = inst; w.neuf = true; }
       const r = x.j.filter((p) => p[1] === inst && p[0] < pid).length, [px, pz] = place(inst, r); if (w.neuf) { w.neuf = false; w.x = px; w.z = pz; w.but = [px, pz]; } else if (w.but[0] !== px || w.but[1] !== pz) { w.de = [w.x, w.z]; w.but = [px, pz]; w.bond = 0; } w.inst = inst; w.pret = pret;
-      const moi = mien(pid), n = a + b + c, rates = d + f; if (x.e !== CHOIX) {
+      const moi = mien(pid), n = a + b + c, rates = d + f; if (x.e === JEU || x.e === FIN) {
         if (moi && x.e === JEU && !w.juge) { w.juge = new Juge(partition(x.m, inst)); if (n + rates > 0 || x.t > 1) w.juge.reprend(x.t + 0.2, brut, combo, max, [a, b, c, d]); }
         if (!w.juge && (n > w.touches || rates > (w.rates ?? 0))) { Object.assign(w, { brut, combo, max }); if (n > w.touches) joue(pid, w, Math.floor(Math.random() * 3), 1, false); else joue(pid, w, 0, RATE, false); }
         Object.assign(w, { brut, combo, max, touches: n, rates }); w.n = [a, b, c, d]; if (x.e === FIN) w.juge = null;
@@ -75,7 +76,7 @@ export function buildMetro(renderer) {
     if (arrivee >= 0) { // sortie du tunnel, au ras des rails, puis la station en grand
       const a = arrivee / (K.ARRIVEE - 0.4), q = doux((a - 0.45) / 0.55), px = -36 + 27 * Math.min(1, a / 0.62) ** 0.9; e = [px + (1.5 - px) * q, 1.5 + 1.1 * q + Math.sin(q * PI) * 2.2, -8.2 + 21.6 * q]; const r = doux((a - 0.32) / 0.6); l = [px + 12 - (px + 12) * r, 1.6 + 0.5 * r, -8.2 + 5.2 * r]; fov = 58 - 16 * q;
     } else if (x.e === FIN) { const w = vus.get(rang[0]) ?? { x: 0, z: 0 }, k = doux(fini / 1.2); e = [w.x * 0.8 + 1.2, 2.0 + 2.4 * (1 - k), w.z + 9.4 + 4 * (1 - k)]; l = [w.x, 0.05, w.z]; fov = 40; }
-    else if (x.e === CHOIX) { e = [0, 2.9, 14.2]; l = [0, 1.0, -2]; fov = 42; }
+    else if (x.e === CHOIX || x.e === TIRAGE) { e = [0, 2.9, 14.2]; l = [0, 1.0, -2]; fov = 42; }
     else {
       const p = Math.max(0, Math.floor((T ?? 0) / N / 8)), k = (T ?? 0) < 0 ? 0 : ((T ?? 0) / N / 8) % 1; let c = PLANS[(p * 1) % PLANS.length]; if (c[0] === 'm' && ![...vus.values()].some((w) => w.inst === c[1])) c = PLANS[[0, 3, 5, 7][p % 4]]; plan = p;
       if (c[0] === 'm') { const g = [...vus.values()].filter((w) => w.inst === c[1]), w = g[p % g.length]; e = [w.x + c[2][0] + c[5][0] * k, c[2][1] + c[5][1] * k, w.z + c[2][2] + c[5][2] * k]; l = [w.x, c[3], w.z - 0.2]; fov = c[4]; } else { e = c[0].map((v, i) => v + c[3][i] * k); l = c[1]; fov = c[2]; }
@@ -106,8 +107,8 @@ export function buildMetro(renderer) {
   const api = {
     id: 'metro', root, modele: true, sansAnneau: true, mist: new THREE.Group(), fov: 42, cam: [0, 3, 14], vise: [0, 1.4, -2], ombre: 30, recul: 1.2,
     mood: { sun: '#fff0d8', sunI: 1.5, dir: [5, 24, 13], sky: '#ffe9d6', ground: '#d99a7a', hemi: 1.2, env: 0.35, expo: 0.82, bloom: 0, fog: '#d99a96', near: 60, far: 160, top: '#e9b0a4', low: '#d08f92' },
-    reset(msg) { vus.clear(); bouts.length = 0; x = msg?.snap?.x ?? null; image = etape = -1; T = null; clic = 99; fini = 0; rang = []; plan = -1; joie = 0.3; h.zero(); hud.titre(); hud.tableau(null); hud.choix(null); hud.autres(null); uN.value = 0; arrivee = msg?.lead ? 0 : -1; if (x) h.prepare(morceau()); if (msg?.lead) { hud.titre('Métro, boulot, solo !', morceau().titre, 4.6); son('rame'); } },
-    quitte(world) { h.ferme(); hud.fin(); for (const p of (world ?? monde)?.people.values() ?? []) { p.pose = null; p.h.root.scale.setScalar(1); } },
+    reset(msg) { vus.clear(); bouts.length = 0; x = msg?.snap?.x ?? null; image = etape = -1; T = null; clic = 99; fini = 0; rang = []; plan = -1; joie = 0.3; h.zero(); tirage.range(); hud.titre(); hud.tableau(null); hud.choix(null); hud.autres(null); uN.value = 0; arrivee = msg?.lead ? 0 : -1; if (x) h.prepare(morceau()); if (msg?.lead) { hud.titre('Métro, boulot, solo !', 'Le concert va commencer', 4.6); son('rame'); } },
+    quitte(world) { h.ferme(); tirage.range(); hud.fin(); for (const p of (world ?? monde)?.people.values() ?? []) { p.pose = null; p.h.root.scale.setScalar(1); } },
     // Appui sur une flèche : jugé tout de suite, à l'heure de la musique entendue. Rend ce qu'il faut envoyer au serveur.
     touche(pid, d) {
       const w = vus.get(pid); if (!x || !w || arrivee >= 0) return false; if (x.e === CHOIX) { if (!w.pret) son(d === 1 || d === 3 ? 'bouge' : 'choisi'); return {}; }
@@ -128,7 +129,8 @@ export function buildMetro(renderer) {
       for (const [pid, w] of vus) { const p = people.get(pid); if (!p?.goal) continue; const c = COLORS[p.color]; pris.add(w.inst * 10); mains(p, w); estrade.makeTranslation(w.but[0], 0, w.but[1]); D.metM(D.jeu.estrade, estrade); D.metM(D.jeu.estradec, estrade, c); estrade.makeTranslation(w.x, SOL, w.z); if (x.e !== FIN) instrument(w.inst, estrade, w, p, c); else if (w.inst === BATTERIE || w.inst === BASSE) instrument(w.inst, estrade, w, null, c); else instrument(w.inst, estrade, w, p, c); }
       for (let i = 0; i < 4; i++) if (!pris.has(i * 10)) { const [px, pz] = place(i, 0); estrade.makeTranslation(px, 0, pz); D.metM(D.jeu.estrade, estrade); D.metM(D.jeu.estradec, estrade, '#cfc4e6'); estrade.makeTranslation(px, SOL, pz); instrument(i, estrade, null, null, '#ff7a3c'); }
       D.anime(temps + 1.2, pouls, joie, feux, x.e === JEU ? () => {} : son, force);
-      // Partitions, choix, pastilles, tableau
+      // Roulette, partitions, choix, pastilles, tableau
+      if (x.e === TIRAGE && x.l && vraie() && (arrivee < 0 || x.t > 0)) tirage.montre(x.l, x.m, x.r, x.t, dt); else tirage.range();
       const miens = x.j.filter(([pid]) => mien(pid)); hud.choix(x.e === CHOIX && arrivee < 0 ? x.j : null, mien, world, K.CHOIX - x.t);
       hud.partitions(x.e === JEU ? miens.slice(0, 4).map(([pid]) => { const w = vus.get(pid), q = w.juge; return { juge: q, couleur: COLORS[people.get(pid)?.color ?? 0], score: points(w), combo: etat(w).combo, flash: w.flash, mot: w.mot, secoue: w.secoue, bond: w.bondC }; }) : [], T, pouls);
       const liste = x.j.map(([pid]) => { const w = vus.get(pid); return [pid, w.inst, points(w), etat(w).combo]; }).sort((a, b) => b[2] - a[2]); hud.autres(x.e === JEU && arrivee < 0 && x.j.length > 1 && miens.length < 3 ? liste.filter((l) => miens.length !== 2 || !mien(l[0])) : null, world, miens.length === 2);

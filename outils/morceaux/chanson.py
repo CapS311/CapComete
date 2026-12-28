@@ -1,4 +1,4 @@
-# Fabrique les partitions de Métro, boulot, solo ! à partir d'une chanson enregistrée à tempo régulier.
+# Fabrique les partitions de Métro, boulot, solo ! à partir d'une chanson enregistrée, même si son tempo bouge un peu.
 # python3 outils/morceaux/chanson.py <chanson.mp3> <id> <titre> <auteur> <début s> <fin s> [bpm approché]
 # début et fin : premier temps de la première et de la dernière mesure du passage ; une mesure de plus est gardée avant, en fondu, pour entrer dans le rythme.
 # L'extrait va dans public/musique/perso (jamais envoyé sur GitHub), les notes dans shared/morceaux/<id>.js. Demande numpy et ffmpeg.
@@ -18,14 +18,22 @@ def attaque(X, a, b, g=30):
 instant = lambda t: int(round((t * SR - FEN / 2) / PAS)) + 1 # le haut d'une attaque se lit une trame après son début
 tout = sum(attaque(A, a, b) for a, b in ((40, 200), (200, 1500), (1500, 6000), (6000, 15000)))
 
-# ---------- Grille : période et décalage qui tombent le mieux sur les attaques ----------
-def note_grille(p, d): t = np.arange(DEBUT + d, FIN, p); i = ((t * SR - FEN / 2) / PAS + 1).round().astype(int); return tout[i].mean()
-P = max((note_grille(60 / b, d), 60 / b, d) for b in np.arange(BPM - .6, BPM + .61, .05) for d in np.arange(-.06, .061, .004))[1:]; D = max((note_grille(P[0], d), d) for d in np.arange(P[1] - .02, P[1] + .021, .001))[1]; P = P[0]
-T0 = DEBUT + D; MES = round((FIN - DEBUT) / P / 4); TEMPS = MES * 4
-# Écart local : la grille suit le jeu des musiciens, lissé sur deux mesures.
-t = T0 + np.arange(TEMPS) * P; e = np.array([np.average(np.arange(-8, 9), weights=np.maximum(0, tout[instant(x) - 8:instant(x) + 9] - 1) ** 2 + 1e-6) * PAS / SR for x in t])
-noyau = np.hanning(11)[1:-1]; e = np.convolve(np.pad(e, 4, 'edge'), noyau / noyau.sum(), 'valid'); heure = lambda q: T0 + q * P + np.interp(q, np.arange(TEMPS), e)
-print(f'{60 / P:.2f} bpm, début {T0:.3f} s, {MES} mesures, écart local de {1000 * e.min():.0f} à {1000 * e.max():.0f} ms')
+# ---------- Grille : les temps sont suivis un par un, la chanson peut donc accélérer ou ralentir ----------
+IPS = SR / PAS; vers = lambda i: (np.asarray(i) - 1) / IPS + FEN / 2 / SR; net = np.maximum(0, tout - np.convolve(tout, np.ones(200) / 200, 'same')); net /= net.std()
+def suivre(bpm): # chaîne de temps qui tombe sur les attaques les plus fortes en gardant un tempo régulier
+    p = 60 * IPS / bpm; ecarts = np.arange(int(p * .9), int(p * 1.1) + 1); peine = -1200 * np.log(ecarts / p) ** 2; C = net.copy(); avant = np.full(len(net), -1)
+    for k in range(ecarts[-1], len(net)): c = C[k - ecarts] + peine; j = c.argmax(); C[k] += c[j]; avant[k] = k - ecarts[j]
+    k = len(net) - int(8 * p) + C[-int(8 * p):-int(6 * p)].argmax(); l = []
+    while k > 0: l.append(k); k = avant[k]
+    return np.array(l[::-1])
+suite = suivre(BPM); brut = vers(suite); i0 = np.abs(brut - DEBUT).argmin(); TEMPS = int(round((np.abs(brut - FIN).argmin() - i0) / 4)) * 4; MES = TEMPS // 4
+def lisser(i, l=6): # droite ajustée aux temps voisins, pondérée par la force des attaques
+    k = np.arange(max(0, i - l), min(len(brut), i + l + 1)); w = np.sqrt((1 - (np.abs(k - i) / (l + 1)) ** 2) * (.05 + net[suite[k]])); return np.polyval(np.polyfit(k - i, brut[k], 1, w=w), 0)
+temps = np.array([lisser(i) for i in range(i0 - 4, min(len(brut), i0 + TEMPS + 5))]); heure = lambda q: float(np.interp(q + 4, np.arange(len(temps)), temps)); P = (heure(TEMPS) - heure(0)) / TEMPS; d = np.diff(temps)
+print(f'{60 / P:.2f} bpm (de {60 / np.percentile(d, 98):.1f} à {60 / np.percentile(d, 2):.1f}), de {heure(0):.2f} à {heure(TEMPS):.2f} s, {MES} mesures')
+# Chaque note se cale sur l'attaque entendue la plus proche, si elle est nette.
+seuil = np.percentile(net, 90)
+def caler(q): t = heure(q); i = instant(t); z = net[i - 8:i + 9] * np.hanning(21)[2:-2]; j = z.argmax(); return t + (float(vers(i - 8 + j)) - t) * min(1, net[i - 8 + j] / seuil / 1.5) if net[i - 8 + j] > seuil * .6 else t
 
 # ---------- Force de chaque croche, par instrument ----------
 N = TEMPS * 2; pic = lambda d: np.array([d[max(0, instant(heure(k / 2)) - 5):instant(heure(k / 2)) + 6].max() for k in range(N)]); bruit = lambda v: (v - np.median(v)) / (np.percentile(v, 90) - np.median(v))
@@ -55,10 +63,10 @@ for m in range(MES):
 notes['basse'] = contour(kb, np.array(ligne)); notes['chant'] = contour(kc, np.array([v[0] for v in voix]))
 
 # ---------- Extrait et fichier ----------
-COUPE = heure(0) - 4 * P; DUREE = heure(TEMPS - .001) + P - COUPE + 1.2; sortie = os.path.join(RACINE, 'public', 'musique', 'perso', f'{ID}.mp3'); os.makedirs(os.path.dirname(sortie), exist_ok=True)
+COUPE = max(0, heure(0) - 4 * P); DUREE = heure(TEMPS) - COUPE + 1.7; sortie = os.path.join(RACINE, 'public', 'musique', 'perso', f'{ID}.mp3'); os.makedirs(os.path.dirname(sortie), exist_ok=True)
 X = S[int(COUPE * SR):int((COUPE + DUREE) * SR)].copy(); n = int(1.4 * SR); X[:n] *= np.linspace(0, 1, n)[:, None] ** 2; n = int(1.1 * SR); X[-n:] *= np.linspace(1, 0, n)[:, None]; COUPE = int(COUPE * SR) / SR
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-', '-map_metadata', '-1', '-b:a', '192k', sortie], input=(X * 32767).astype('<i2').tobytes(), check=True)
-L = {i: [(round(1000 * (heure(k / 2) - COUPE)), v) for k, v in l] for i, l in notes.items()}
+L = {i: [(round(1000 * (caler(k / 2) - COUPE)), v) for k, v in l] for i, l in notes.items()}
 for i, l in L.items(): t = [a for a, _ in l]; print(i, len(l), 'notes, écart minimum', min(np.diff(t)), 'ms, voies', [sum(v == q for _, v in l) for q in range(3)])
 print('niveau', round(float(np.sqrt((X ** 2).mean())), 3), 'durée', round(DUREE, 2))
 corps = ',\n'.join(f"    {i}: [{', '.join(f'{a}, {b}' for a, b in l)}]" for i, l in L.items()); vol = round(2.4 * .19 / float(np.sqrt((X ** 2).mean())), 2)
