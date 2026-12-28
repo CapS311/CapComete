@@ -3,14 +3,16 @@
 import { MORCEAUX } from './morceaux/index.js';
 
 // ARRIVEE : ouverture, depuis le tunnel ; TIRAGE : roulette qui choisit la chanson, dont TOURNE secondes à tourner ; CHOIX : temps pour choisir son instrument ; AVANT : secondes entre le choix et le début du morceau ; FIN : tableau des scores ; QUEUE : temps laissé aux derniers appuis.
-// PARFAIT, BIEN, MOYEN : écart accepté, en secondes ; DESCENTE : temps qu'une note met à descendre ; TOTAL : points d'un sans-faute, quel que soit l'instrument ; PALIERS : combo à partir duquel chaque note compte double, triple, quadruple.
+// PARFAIT, BIEN, MOYEN : écart accepté, en secondes ; DESCENTE : temps qu'une note met à descendre, au début puis à la fin du morceau ; TOTAL : points d'un sans-faute, quel que soit l'instrument ; PALIERS : combo à partir duquel chaque note compte double, triple, quadruple.
 // RETARD, AVANCE : décalage accepté entre l'instant annoncé par un écran et l'horloge du serveur ; PLACES : musiciens par instrument.
-export const METRO = { ARRIVEE: 5.2, TIRAGE: 6, TOURNE: 4.2, CHOIX: 9, AVANT: 3.4, FIN: 7, QUEUE: 0.7, PARFAIT: 0.055, BIEN: 0.1, MOYEN: 0.15, DESCENTE: 1.55, TOTAL: 20000, PALIERS: [10, 20, 35], RETARD: 0.65, AVANCE: 0.25, PLACES: 2 };
+export const METRO = { ARRIVEE: 5.2, TIRAGE: 6, TOURNE: 4.2, CHOIX: 9, AVANT: 3.4, FIN: 7, QUEUE: 0.7, PARFAIT: 0.045, BIEN: 0.085, MOYEN: 0.125, DESCENTE: [1.45, 0.78], TOTAL: 20000, PALIERS: [10, 20, 35], RETARD: 0.65, AVANCE: 0.25, PLACES: 2 };
 export const INSTRUMENTS = [
   { id: 'guitare', nom: 'Guitare' }, { id: 'batterie', nom: 'Batterie' }, { id: 'basse', nom: 'Contrebasse' }, { id: 'chant', nom: 'Mégaphone' },
 ];
 export const VOIES = 3, VOIE = { 3: 0, 2: 1, 1: 2 }; // direction appuyée (voir Mini.touche) → voie : gauche, bas, droite
 export const PARFAIT = 1, BIEN = 2, MOYEN = 3, RATE = 4, FAUSSE = 5, POIDS = [0, 100, 60, 25, 0];
+// Les notes tombent de plus en plus vite ; la musique, elle, garde sa vitesse.
+export const descente = (T, duree) => { const k = Math.max(0, Math.min(1, T / (duree * 0.88))), [a, b] = METRO.DESCENTE; return a + (b - a) * k; };
 export const multiple = (combo) => 1 + METRO.PALIERS.filter((n) => combo >= n).length;
 export const partition = (m, i) => { const l = MORCEAUX[m].notes[INSTRUMENTS[i].id], out = []; for (let k = 0; k < l.length; k += 2) out.push({ t: l[k] / 1000, v: l[k + 1] }); return out; };
 

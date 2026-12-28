@@ -1,6 +1,6 @@
 // Affichage de Métro, boulot, solo ! : choix de l'instrument, partitions des joueurs de cet écran, pastilles des autres, titres et tableau final.
 import { COLORS } from '/shared/content.js';
-import { BIEN, FAUSSE, INSTRUMENTS, METRO as K, MOYEN, PARFAIT, RATE, VOIES, multiple } from '/shared/metro.js';
+import { BIEN, FAUSSE, INSTRUMENTS, METRO as K, descente, MOYEN, PARFAIT, RATE, VOIES, multiple } from '/shared/metro.js';
 
 const CSS = `
 #metro { position: fixed; inset: 0; overflow: hidden; pointer-events: none; font-family: "Lilita One", sans-serif; color: #fff8e6; text-align: center; }
@@ -44,10 +44,11 @@ export function ecran() {
   const pierre = new Map(); // chaque note est dessinée une fois, puis recopiée
   const galet = (v, s) => { const n = `${v}/${Math.round(s)}`; if (!pierre.has(n)) { if (pierre.size > 24) pierre.clear(); const o = document.createElement('canvas'), k = Math.ceil(s * 1.5); o.width = o.height = k; const c = o.getContext('2d'), m = k / 2, r = s / 2; c.fillStyle = 'rgba(20,10,40,.45)'; boite(c, m - r, m - r + s * 0.1, s, s, s * 0.3); c.fill(); const d = c.createLinearGradient(0, m - r, 0, m + r); d.addColorStop(0, '#ffffff'); d.addColorStop(0.22, TEINTES[v]); d.addColorStop(1, TEINTES[v]); c.fillStyle = d; boite(c, m - r, m - r, s, s, s * 0.3); c.fill(); c.lineWidth = s * 0.075; c.strokeStyle = '#fff'; c.stroke(); fleche(c, m, m, s * 0.66, TOUR[v]); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(40,16,70,.75)'; c.lineWidth = s * 0.11; c.lineJoin = 'round'; c.stroke(); c.fill(); pierre.set(n, o); } return pierre.get(n); };
   // l : un par joueur de cet écran, { juge, couleur, score, combo, flash: [par voie, secondes et jugement], mot, secoue, bond } ; T : instant du morceau
-  function partitions(l, T, battement) {
+  function partitions(l, T, battement, duree) {
     base.classList.toggle('seul', l.length === 1 && T !== null && !essai);
     const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; if (toile.width !== Math.round(W * dpr) || toile.height !== Math.round(H * dpr)) { toile.width = Math.round(W * dpr); toile.height = Math.round(H * dpr); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); if (!l.length || T === null) return;
     const large = essai && W >= 1000 ? W * 0.6 : W, n = l.length, w = Math.min(H * 0.42, large * (n > 2 ? 0.215 : n > 1 ? 0.27 : 0.32), 360), bord = Math.max(14, large * 0.02), haut = essai ? H * 0.09 : 0;
+    const chute = descente(T, duree);
     l.forEach((p, i) => {
       const gauche = Math.ceil(n / 2), seul = n === 1 && !essai, x0 = seul ? (W - w) / 2 : essai ? bord + i * (w + bord * 0.6) : i < gauche ? bord + i * (w + bord * 0.6) : W - bord - (n - i) * w - (n - i - 1) * bord * 0.6, pas = w / VOIES, s = Math.min(pas * 0.74, H * 0.105), yB = H * 0.74, x = x0 + Math.sin(p.secoue * 60) * p.secoue * 26, c = p.couleur, mult = multiple(p.combo);
       const f = g.createLinearGradient(0, haut, 0, H); f.addColorStop(0, 'rgba(26,14,58,.12)'); f.addColorStop(0.3, `rgba(26,14,58,${seul ? 0.5 : 0.62})`); f.addColorStop(1, `rgba(26,14,58,${seul ? 0.78 : 0.86})`); g.fillStyle = f; boite(g, x, haut - 30, w, H - haut + 60, 24); g.fill(); g.lineWidth = mult > 1 ? 5 : 3; g.strokeStyle = c; g.globalAlpha = 0.55 + 0.45 * (mult > 1 ? battement : 0); g.stroke(); g.globalAlpha = 1;
@@ -58,7 +59,7 @@ export function ecran() {
       }
       // Notes à venir ; une note ratée continue de descendre, pâlie.
       const q = p.juge?.notes ?? [], k0 = p.juge?.i ?? 0; let a = k0; while (a > 0 && q[a - 1].t > T - 0.45) a--;
-      for (let k = a; k < q.length && q[k].t < T + K.DESCENTE; k++) { const e = p.juge.etat[k]; if (e && e !== RATE) continue; const u = (q[k].t - T) / K.DESCENTE, y = yB - u * (yB - haut + s), cx = x + pas * (q[k].v + 0.5), im = galet(q[k].v, s); g.globalAlpha = e === RATE ? 0.3 : borne((1 - u) * 5); g.drawImage(im, cx - im.width / 2, y - im.height / 2); g.globalAlpha = 1; }
+      for (let k = a; k < q.length && q[k].t < T + chute; k++) { const e = p.juge.etat[k]; if (e && e !== RATE) continue; const u = (q[k].t - T) / chute, y = yB - u * (yB - haut + s), cx = x + pas * (q[k].v + 0.5), im = galet(q[k].v, s); g.globalAlpha = e === RATE ? 0.3 : borne((1 - u) * 5); g.drawImage(im, cx - im.width / 2, y - im.height / 2); g.globalAlpha = 1; }
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const ecrit = (mot, px, py, t, coul, tour = '#2a1050') => { g.font = `${t}px "Lilita One", sans-serif`; g.lineWidth = t * 0.24; g.strokeStyle = tour; g.strokeText(mot, px, py); g.fillStyle = coul; g.fillText(mot, px, py); };
       if (p.mot && p.mot.t < 0.55) { const [m, coul] = MOTS[p.mot.j], k = p.mot.t / 0.55; g.globalAlpha = borne((1 - k) * 3); ecrit(m, x + w / 2, yB - s * 1.15 - k * 18, w * 0.13 * (1 + 0.35 * borne(1 - p.mot.t / 0.09)), coul); g.globalAlpha = 1; }
       const y1 = yB + s * 0.6 + (H - yB - s * 0.6) * 0.3, y2 = yB + s * 0.6 + (H - yB - s * 0.6) * 0.72, t = Math.min(w * 0.13, H * 0.046); ecrit(`Combo ${p.combo}`, x + w * (mult > 1 ? 0.38 : 0.5), y1, t * (1 + 0.3 * p.bond), '#7fe3ff'); if (mult > 1) ecrit(`×${mult}`, x + w * 0.83, y1, t * 1.45 * (1 + 0.12 * battement), ['', '', '#ffe07a', '#ffa640', '#ff6fb0'][mult]); ecrit(p.score.toLocaleString('fr-FR'), x + w / 2, y2, t * 1.4, '#ffffff', c);

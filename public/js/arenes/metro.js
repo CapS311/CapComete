@@ -11,6 +11,7 @@ import { place } from './metro/places.js';
 import { roulette } from './metro/roulette.js';
 import { son } from './metro/sons.js';
 
+const PALIERS_VITESSE = [0.35, 0.6, 0.8]; // annoncés à l'écran ; mêmes paliers dans outils/morceaux/chanson.py
 const PI = Math.PI, borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), doux = (k) => { k = borne(k); return k * k * (3 - 2 * k); };
 const CHOIX = 0, JEU = 1, FIN = 2, TIRAGE = 3, GUITARE = 0, BATTERIE = 1, BASSE = 2, CHANT = 3, TAILLE = 1.22, SOL = 0.19, FETE = ['#ffd93b', '#ff5fa2', '#38d1ff', '#8be04e', '#ffffff', '#a678ff'];
 let pack = null, decor = null;
@@ -31,7 +32,7 @@ const FETES = [(T, i) => avec('danse', (m) => { raz(m); const w = Math.sin(T * 9
 export function buildMetro(renderer) {
   decor ??= construire(pack, renderer); const D = decor, root = new THREE.Group(), hud = ecran(), tirage = roulette(son), h = horloge(); root.add(D.root);
   const vus = new Map(), bouts = [], mg = new THREE.Matrix4(), mr = new THREE.Matrix4(), pt = V(), dir = V(), haut = V(0, 1, 0), qt = new THREE.Quaternion(), ech = V(); // vus : ce qu'on sait de chaque joueur, à l'écran
-  let x = null, monde = null, image = -1, temps = 0, arrivee = -1, T = null, etape = -1, pouls = 0, temps4 = 0, clic = 99, joie = 0.3, rang = [], plan = -1, dtVu = 1 / 60, fini = 0;
+  let x = null, monde = null, image = -1, temps = 0, arrivee = -1, T = null, etape = -1, pouls = 0, temps4 = 0, clic = 99, joie = 0.3, rang = [], plan = -1, vitesse = 0, dtVu = 1 / 60, fini = 0;
   const feux = [0, 0, 0, 0], mien = (pid) => !!monde?.mine?.has(pid), vraie = () => monde?.panel !== 'essai', morceau = () => MORCEAUX[x?.m ?? 0] ?? MORCEAUX[0];
   const nouveau = () => ({ inst: 0, de: null, bond: 9, x: 0, z: 0, juge: null, brut: 0, combo: 0, max: 0, n: [0, 0, 0, 0], touches: 0, coup: 9, voie: 1, rate: 9, flash: Array.from({ length: VOIES }, () => [9, 0]), mot: null, secoue: 0, bondC: 0, mult: 1, main: [V(), V()] });
   const jette = (px, py, pz, n, cs, { force = 1, taille = 0.16, haut: up = 3.5, vie = 0.9, poids = 13, note = false } = {}) => { for (let i = 0; i < n && bouts.length < 280; i++) { const g = Math.random() * PI * 2, f = Math.random() * 3 * force; bouts.push({ x: px, y: py, z: pz, vx: Math.cos(g) * f, vy: up * (0.5 + Math.random() * 0.8), vz: Math.sin(g) * f, t: vie * (0.7 + Math.random() * 0.6), s: taille * (0.6 + Math.random() * 0.8), p: poids, c: cs[Math.floor(Math.random() * cs.length)], f: note, r: Math.random() * 6 }); } };
@@ -59,6 +60,7 @@ export function buildMetro(renderer) {
       w.bond += dt; w.coup += dt; w.rate += dt; w.secoue = Math.max(0, w.secoue - dt * 1.2); w.bondC = Math.max(0, w.bondC - dt * 7); for (const q of w.flash) q[0] += dt; if (w.mot) w.mot.t += dt;
       const k = borne(w.bond / 0.42); if (w.de && k < 1) { w.x = w.de[0] + (w.but[0] - w.de[0]) * doux(k); w.z = w.de[1] + (w.but[1] - w.de[1]) * doux(k); } else [w.x, w.z] = w.but;
     }
+    if (x.e === JEU && T !== null && vraie()) { const n = PALIERS_VITESSE.filter((p) => T / morceau().duree > p).length; if (n > vitesse) hud.titre(['', 'Ça accélère !', 'Plus vite !', 'Dernière ligne droite !'][n], '', 1.4); vitesse = n; } else vitesse = 0;
     const battements = x.e === JEU && T !== null ? T / N : temps / N; temps4 = battements; pouls = (1 - (((battements % 1) + 1) % 1)) ** 2;
     if (x.e === JEU && T !== null && T < 0) { const c = Math.ceil(-T / N); if (c !== clic) { clic = c; if (c <= 4 && c > 0) { son('clic', c === 4); if (vraie() || true) hud.titre(`${c}`, '', N * 0.9); } } } else clic = 99;
     const combos = [...vus.values()].map((w) => borne(etat(w).combo / 35)); joie += ((x.e === FIN ? 1 : x.e === JEU ? 0.25 + 0.75 * combos.reduce((a, b) => a + b, 0) / Math.max(1, combos.length) : 0.25) - joie) * Math.min(1, dt * 1.5);
@@ -130,9 +132,9 @@ export function buildMetro(renderer) {
       for (let i = 0; i < 4; i++) if (!pris.has(i * 10)) { const [px, pz] = place(i, 0); estrade.makeTranslation(px, 0, pz); D.metM(D.jeu.estrade, estrade); D.metM(D.jeu.estradec, estrade, '#cfc4e6'); estrade.makeTranslation(px, SOL, pz); instrument(i, estrade, null, null, '#ff7a3c'); }
       D.anime(temps + 1.2, pouls, joie, feux, x.e === JEU ? () => {} : son, force);
       // Roulette, partitions, choix, pastilles, tableau
-      if (x.e === TIRAGE && x.l && vraie() && (arrivee < 0 || x.t > 0)) tirage.montre(x.l, x.m, x.r, x.t, dt); else tirage.range();
+      if (x.e === TIRAGE && x.l && vraie() && x.t > 0) tirage.montre(x.l, x.m, x.r, x.t, dt); else tirage.range();
       const miens = x.j.filter(([pid]) => mien(pid)); hud.choix(x.e === CHOIX && arrivee < 0 ? x.j : null, mien, world, K.CHOIX - x.t);
-      hud.partitions(x.e === JEU ? miens.slice(0, 4).map(([pid]) => { const w = vus.get(pid), q = w.juge; return { juge: q, couleur: COLORS[people.get(pid)?.color ?? 0], score: points(w), combo: etat(w).combo, flash: w.flash, mot: w.mot, secoue: w.secoue, bond: w.bondC }; }) : [], T, pouls);
+      hud.partitions(x.e === JEU ? miens.slice(0, 4).map(([pid]) => { const w = vus.get(pid), q = w.juge; return { juge: q, couleur: COLORS[people.get(pid)?.color ?? 0], score: points(w), combo: etat(w).combo, flash: w.flash, mot: w.mot, secoue: w.secoue, bond: w.bondC }; }) : [], T, pouls, morceau().duree);
       const liste = x.j.map(([pid]) => { const w = vus.get(pid); return [pid, w.inst, points(w), etat(w).combo]; }).sort((a, b) => b[2] - a[2]); hud.autres(x.e === JEU && arrivee < 0 && x.j.length > 1 && miens.length < 3 ? liste.filter((l) => miens.length !== 2 || !mien(l[0])) : null, world, miens.length === 2);
       if (x.e === FIN && fini > 0.8 && world.panel !== 'resultats') hud.tableau(x.j.map(([pid]) => { const w = vus.get(pid), v = w.n.reduce((a, b) => a + b, 0); return { pid, inst: w.inst, score: points(w), max: w.max, n: w.n, precision: v ? Math.round((w.n[0] * 100 + w.n[1] * 70 + w.n[2] * 35) / v) : 0 }; }).sort((a, b) => b.score - a.score), world);
       if (x.e === FIN && Math.random() < dt * 30) { const w = vus.get(rang[Math.floor(Math.random() * rang.length)]); if (w) jette(w.x + (Math.random() - 0.5) * 7, 6.6, w.z + (Math.random() - 0.5) * 4, 2, FETE, { force: 0.5, haut: 0.5, poids: 3, taille: 0.2, vie: 2.3 }); }

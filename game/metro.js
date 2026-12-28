@@ -44,7 +44,7 @@ export const metro = {
     // Il vise juste, plus ou moins ; de temps en temps il perd le fil quelques notes de suite.
     const g = p.plan, s = clamp(p.skill, 0, 1.1), notes = p.juge.notes; if (g.i > notes.length) return;
     while (g.i < notes.length) {
-      if (g.q === null) { if (notes[g.i].t < w.T - 0.05) { g.i++; continue; } if (g.trou <= 0 && Math.random() < 0.035 - 0.022 * s) g.trou = 1 + Math.floor(Math.random() * 4); g.q = g.trou-- > 0 || Math.random() < 0.09 - 0.07 * s ? Infinity : notes[g.i].t + normal() * (0.07 - 0.037 * s) + 0.008; }
+      if (g.q === null) { if (notes[g.i].t < w.T - 0.05) { g.i++; continue; } if (g.trou <= 0 && Math.random() < 0.028 - 0.018 * s) g.trou = 1 + Math.floor(Math.random() * 4); g.q = g.trou-- > 0 || Math.random() < 0.09 - 0.07 * s ? Infinity : notes[g.i].t + normal() * (0.056 - 0.032 * s) + 0.006; }
       if (g.q === Infinity) { if (w.T < notes[g.i].t) return; } else { if (w.T < g.q) return; const v = notes[g.i].v; p.juge.frappe(Math.random() < 0.02 * (1.2 - s) ? (v + 1) % 3 : v, g.q); }
       g.i++; g.q = null;
     }

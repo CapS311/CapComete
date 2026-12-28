@@ -5,12 +5,12 @@ import { BIEN, FAUSSE, INSTRUMENTS, Juge, METRO as K, MORCEAUX, MOYEN, PARFAIT, 
 
 const CHOIX = 0, JEU = 1, FIN = 2, DT = 1 / 30, N = +process.argv[2] || 24, make = (n, auto = false, level = 1, opts = {}) => new Mini('metro', Array.from({ length: n }, (_, i) => ({ pid: i + 1, auto })), level, opts), DIR = Object.fromEntries(Object.entries(VOIE).map(([d, v]) => [v, +d]));
 const jusque = (w, e) => { let n = 0; while (w.etape !== e) { w.step(DT); assert(++n < 6000); } };
-for (const m of MORCEAUX) for (const [i, { id }] of INSTRUMENTS.entries()) { // partitions jouables : dans l'ordre, trois voies, jamais deux appuis trop proches
+for (const m of MORCEAUX) for (const [i, { id }] of INSTRUMENTS.entries()) { // partitions jouables : dans l'ordre, trois voies, jamais deux touches à la fois ni deux appuis trop proches
   const l = partition(MORCEAUX.indexOf(m), i); assert(l.length > 40, `${m.id} ${id}`); let av = -1, avant = {};
-  for (const { t, v } of l) { assert(t >= av && t < m.duree && [0, 1, 2].includes(v), `${m.id} ${id} ${t}`); assert(t === av || t - av > 0.12, `${m.id} ${id} : trop serré à ${t}`); assert(!(t - avant[v] < 0.12), `${m.id} ${id} : même voie à ${t}`); av = t; avant[v] = t; }
+  for (const { t, v } of l) { assert(t >= av && t < m.duree && [0, 1, 2].includes(v), `${m.id} ${id} ${t}`); assert(m.secours && t === av || t - av > 0.1, `${m.id} ${id} : trop serré à ${t}`); assert(!(t - avant[v] < 0.2), `${m.id} ${id} : même voie à ${t}`); av = t; avant[v] = t; }
 }
 { // le juge : écarts, combo, multiplicateur, notes ratées et appuis dans le vide
-  const l = [1, 2, 3, 4, 5].map((t) => ({ t, v: 0 })), j = new Juge(l); assert.equal(j.frappe(0, 1.03), PARFAIT); assert.equal(j.frappe(0, 1.92), BIEN); assert.equal(j.frappe(0, 3.13), MOYEN); assert.equal(j.combo, 3); assert.equal(j.frappe(1, 4), FAUSSE); assert.equal(j.combo, 0);
+  const l = [1, 2, 3, 4, 5].map((t) => ({ t, v: 0 })), j = new Juge(l); assert.equal(j.frappe(0, 1.03), PARFAIT); assert.equal(j.frappe(0, 1.93), BIEN); assert.equal(j.frappe(0, 3.11), MOYEN); assert.equal(j.combo, 3); assert.equal(j.frappe(1, 4), FAUSSE); assert.equal(j.combo, 0);
   assert.equal(j.frappe(0, 4), PARFAIT); assert.equal(j.frappe(0, 4.05), FAUSSE, 'une note ne se joue qu’une fois'); j.avance(6); assert.equal(j.etat[4], RATE); assert.deepEqual(j.n, [0, 2, 1, 1, 1]); assert.equal(j.max, 3);
   const f = new Juge(partition(0, 0)); for (const n of f.notes) f.frappe(n.v, n.t); assert.equal(f.score, K.TOTAL); assert.equal(f.precision, 100);
   const g = new Juge(partition(0, 0)); for (let t = 0; t < MORCEAUX[0].duree; t += 0.09) for (const v of [0, 1, 2]) g.frappe(v, t); assert(g.score < K.TOTAL * 0.3, `tout marteler ne paie pas : ${g.score}`);
