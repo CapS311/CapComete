@@ -4,6 +4,7 @@ import { LOT1 } from './lot1.js';
 import { foudre } from './foudre.js';
 import { slip } from './slip.js';
 import { liane } from './liane.js';
+import { metro } from './metro.js';
 import { moches } from './moches.js';
 import { rot } from './rot.js';
 import { trone } from './trone.js';
@@ -95,6 +96,7 @@ const DEFS = {
   foudre,
   slip,
   liane,
+  metro,
   moches,
   rot,
   trone,
@@ -149,8 +151,8 @@ export class Mini {
     if (p.alive) this.def.turn?.(this, p); // directions lues une à une, même si deux messages arrivent ensemble
   }
 
-  // Touche d'un mini-jeu à touches affichées (0 haut, 1 droite, 2 bas, 3 gauche).
-  touche(pid, d) { const p = this.players.find((q) => q.pid === pid); if (p && !p.auto && p.alive && [0, 1, 2, 3].includes(d)) this.def.touche?.(this, p, d); }
+  // Touche d'un mini-jeu à touches affichées (0 haut, 1 droite, 2 bas, 3 gauche). q : instant de l'appui dans le morceau, pour les jeux de rythme.
+  touche(pid, d, q) { const p = this.players.find((q) => q.pid === pid); if (p && !p.auto && p.alive && [0, 1, 2, 3].includes(d)) this.def.touche?.(this, p, d, q); }
 
   // Mini-jeu où l'on désigne un endroit, à la souris ou au clavier.
   choix(pid, n) { const p = this.players.find((q) => q.pid === pid); if (p && !p.auto && p.alive && Number.isInteger(n) && n >= 0 && n < 5) this.def.choix?.(this, p, n); }

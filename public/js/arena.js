@@ -23,6 +23,7 @@ import { buildChat, chatReady } from './arenes/chat.js';
 import { buildFoudre, foudreReady } from './arenes/foudre.js';
 import { buildSlip, slipReady } from './arenes/slip.js';
 import { buildLiane, lianeReady } from './arenes/liane.js';
+import { buildMetro, metroReady } from './arenes/metro.js';
 import { buildMoches, mochesReady } from './arenes/moches.js';
 import { buildRot, rotReady } from './arenes/rot.js';
 import { buildTrone, troneReady } from './arenes/trone.js';
@@ -206,6 +207,7 @@ export function buildArena(id, renderer) {
   if (id === 'lucioles' && luciolesReady()) return buildLucioles(renderer);
   if (id === 'foudre' && foudreReady()) return buildFoudre(renderer);
   if (id === 'slip' && slipReady()) return buildSlip(renderer);
+  if (id === 'metro' && metroReady()) return buildMetro(renderer);
   if (id === 'liane' && lianeReady()) return buildLiane(renderer);
   if (id === 'moches' && mochesReady()) return buildMoches(renderer);
   if (id === 'rot' && rotReady()) return buildRot(renderer);

@@ -206,7 +206,7 @@ wss.on('connection', (ws) => {
     extend(m) { if (room.host === cid) room.extend(m.n); },
     answer(m) { room.answer(cid, m.id, m.v); },
     sortVa(m) { if (room.pending?.msg.kind === 'sort' && room.byId(room.pending.pid)?.cid === cid) room.sousBloc(m.b); }, // coup du sort : le joueur change de bloc
-    touche(m) { if (['intro', 'mini'].includes(room.phase) && room.byId(m.pid)?.cid === cid) room.mini?.touche(m.pid, m.d); },
+    touche(m) { if (['intro', 'mini'].includes(room.phase) && room.byId(m.pid)?.cid === cid) room.mini?.touche(m.pid, m.d, Number.isFinite(m.q) ? m.q : undefined); },
     choix(m) { if (['intro', 'mini'].includes(room.phase) && room.byId(m.pid)?.cid === cid) room.mini?.choix(m.pid, m.n); },
     // Emote : montrée à tous les écrans, sans effet sur la partie ; une par seconde et par joueur.
     emote(m) {

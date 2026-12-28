@@ -15,7 +15,8 @@ export const CREDITS = {
     "“George Street Shuffle” Kevin MacLeod (incompetech.com), licence Creative Commons Attribution 4.0, creativecommons.org/licenses/by/4.0. Volume ajusté, fichier recompressé.",
     "“Life of Riley” Kevin MacLeod (incompetech.com), licence Creative Commons Attribution 4.0, creativecommons.org/licenses/by/4.0. Volume ajusté, fichier recompressé.",
     "“Daily Beetle” Kevin MacLeod (incompetech.com), licence Creative Commons Attribution 4.0, creativecommons.org/licenses/by/4.0. Volume ajusté, fichier recompressé.",
-    "“Rainbows” Kevin MacLeod (incompetech.com), licence Creative Commons Attribution 4.0, creativecommons.org/licenses/by/4.0. Volume ajusté, fichier recompressé."
+    "“Rainbows” Kevin MacLeod (incompetech.com), licence Creative Commons Attribution 4.0, creativecommons.org/licenses/by/4.0. Volume ajusté, fichier recompressé.",
+    '“Direct au terminus” (Métro, boulot, solo !) : composé pour le jeu.'
   ],
   bruitages: [
     'Kenney (kenney.nl) : coups, pas, dés, pièces, interface et jingles. Domaine public (CC0).',

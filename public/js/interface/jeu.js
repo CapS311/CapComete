@@ -4,8 +4,8 @@ import { ffaCoins, TEAM_WIN, BARON_MINI } from '/shared/rules.js';
 import { comet, image } from '../icones.js';
 import { h, medaille, ecrire, montrer, rang, rejouer, couleur, TOUCHES } from './commun.js';
 
-const DEBOUT = ['bousculade', 'dalles', 'rayon', 'couleur', 'boule', 'page', 'carillon', 'canonnier', 'ascenseur', 'transat', 'nez'], POINTS = ['vent', 'volee', 'prout', 'pluie', 'foudre', 'slip', 'moches', 'rot', 'trone', 'perruque', 'fromage', 'fiente', 'peluches', 'crabes', 'mouettes'], BUTS = ['lucioles', 'ballon', 'hockey', 'livraison'];
-const SANS_RAPPEL = ['prout', 'extincteur', 'cache']; // ces mini-jeux montrent déjà leurs touches
+const DEBOUT = ['bousculade', 'dalles', 'rayon', 'couleur', 'boule', 'page', 'carillon', 'canonnier', 'ascenseur', 'transat', 'nez'], POINTS = ['vent', 'volee', 'prout', 'pluie', 'foudre', 'slip', 'moches', 'rot', 'trone', 'perruque', 'fromage', 'fiente', 'peluches', 'crabes', 'mouettes', 'metro'], BUTS = ['lucioles', 'ballon', 'hockey', 'livraison'];
+const SANS_RAPPEL = ['prout', 'extincteur', 'cache', 'metro']; // ces mini-jeux montrent déjà leurs touches
 const SANS_BOUGER = ['moches', 'volee', 'foudre', 'haies', 'rameurs', 'pince']; // un seul bouton suffit
 const TITRES = { vs: 'VS', duel: 'Duel', baron: 'Épreuve du Baron', objet: 'Case Objet' };
 const gain = (n) => h('span.gagne.num', {}, `+${n}`, h('i.coin'));
@@ -46,7 +46,7 @@ export function creerJeu(G) {
     else if (mini.kind !== 'turn') return null; else if (g.coins) m.append(h('b', {}, k > 1 ? 'Pièces ramassées doublées' : 'Tu gardes les pièces ramassées')); else if (['equipes', 'seul'].includes(g.format)) m.append(h('b', {}, 'Chaque gagnant'), gain(TEAM_WIN * k)); else m.append(...[1, 2, 3].slice(0, mini.who.length).map((n) => h('span', {}, h('b', {}, rang(n)), gain(ffaCoins(n) * k)))); if (mini.double) m.append(h('span.double', {}, 'Doublés !')); return m;
   }
   const commandes = (g, d) => {
-    if (g.qte) return h('span', {}, TOUCHES.fleches(d), 'la direction affichée'); if (g.touches) return g.touches.map(([t, l]) => h('span', {}, TOUCHES[t](d), l)); const seul = /seulement|^Gauche et droite/.test(g.action); // rien d'autre que les directions
+    if (g.qte && !g.touches) return h('span', {}, TOUCHES.fleches(d), 'la direction affichée'); if (g.touches) return g.touches.map(([t, l]) => h('span', {}, TOUCHES[t](d), l)); const seul = /seulement|^Gauche et droite/.test(g.action); // rien d'autre que les directions
     return [SANS_BOUGER.some((id) => MINIS[id] === g) ? null : h('span', {}, g === MINIS.page ? TOUCHES.choisir(d) : TOUCHES.bouger(d), seul ? g.action.toLowerCase() : 'bouger'), seul ? null : h('span', {}, TOUCHES.action(d), g.action.toLowerCase()), g.coup ? h('span', {}, TOUCHES.coup(d), g.coup.toLowerCase()) : null];
   };
   function essai({ regle, retard }) { // regle : réglages du lien d'essai ; retard : le panneau attend l'ouverture du rideau

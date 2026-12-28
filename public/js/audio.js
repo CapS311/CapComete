@@ -67,8 +67,10 @@ const liste = () => {
   if (choix !== 'auto') { const s = STYLES.find((x) => choix === `style:${x.id}`); return [choix, s ? s.morceaux : [STYLES.flatMap((x) => x.morceaux).find((m) => m.f === choix)]]; }
   const cle = mood === 'plateau' && MUSIQUES[`plateau-${ici}`] ? `plateau-${ici}` : MUSIQUES[mood] ? mood : 'action'; return [cle, MUSIQUES[cle] ?? []]; };
 function eteindre(p, FONDU_FIN = FONDU) { const t = ctx.currentTime, v = p.g.gain.value; p.g.gain.cancelScheduledValues(t); p.g.gain.setValueAtTime(v, t); p.g.gain.linearRampToValueAtTime(0, t + FONDU_FIN); setTimeout(() => { p.a.pause(); p.a.removeAttribute('src'); p.a.load(); p.s.disconnect(); p.g.disconnect(); }, FONDU_FIN * 1000 + 300); }
+// Un mini-jeu qui joue son propre morceau (metro) : la musique du lieu se tait, puis revient.
+let reservee = false; export function reserver(oui) { if (reservee === !!oui) return; reservee = !!oui; if (reservee && piste && ctx) { eteindre(piste, 0.8); piste = null; } if (!reservee) suivre(); }
 function suivre() {
-  if (ctx?.state !== 'running') return; ambiance(); if (scene) return; const [cle, l] = liste(); if (!l.length) { if (piste) { eteindre(piste); piste = null; } return; }
+  if (ctx?.state !== 'running') return; ambiance(); if (scene || reservee) return; const [cle, l] = liste(); if (!l.length) { if (piste) { eteindre(piste); piste = null; } return; }
   if (piste?.cle === cle && !(piste.a.duration - piste.a.currentTime < FONDU) && !piste.a.ended && !piste.casse) return;
   if (piste?.casse && performance.now() - piste.ne < 5000) return; // fichier introuvable : on n'insiste pas en boucle
   const i = ordre[cle] = ((ordre[cle] ?? Math.floor(Math.random() * l.length) - 1) + 1) % l.length, m = l[i];

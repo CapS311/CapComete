@@ -280,7 +280,7 @@ function poll(now) {
     if (hit && regie.active && !helpOpen() && !pie.tape(pid)) passer();
     const go = !repos[pid] && pret; if (screen === 'intro' && go && !was[pid] && !(regie.nom === 'annonce') && !helpOpen() && !st.ready?.includes(pid)) { sfx('ok'); say('ready', { pid }); } was[pid] = go;
     if (world.arena?.commande && !helpOpen() && (screen === 'mini' || (screen === 'intro' && mini?.practice))) { const dz = Math.abs(r.z) > 0.5 && Math.abs(p.z) <= 0.5 ? Math.sign(r.z) : 0; if (dx || dz || hit) world.arena.commande(pid, dx, dz, hit); }
-    if (MINIS[mini?.id]?.qte && (screen === 'mini' || (screen === 'intro' && mini.practice))) { for (const d of fleches) if (!repos[pid] && !helpOpen() && world.arena?.touche?.(pid, d)) say('touche', { pid, d }); }
+    if (MINIS[mini?.id]?.qte && (screen === 'mini' || (screen === 'intro' && mini.practice))) { for (const d of fleches) { const ok = !repos[pid] && !helpOpen() && world.arena?.touche?.(pid, d); if (ok) say('touche', { pid, d, q: ok.q }); } } // q : instant de l'appui, pour les jeux de rythme
     else if (screen === 'mini' || (screen === 'intro' && mini?.practice)) {
       const q = (v) => Math.round(v * 8) / 8, s = sent[pid] || { at: 0 }, x = q(r.x), z = q(r.z), deux = !!MINIS[mini?.id]?.coup, a = deux ? r.saut : r.a, b = deux && r.b, e = MINIS[mini?.id]?.equilibre && r.e ? r.e.map(q) : undefined, penche = e?.join(); // deux boutons : sauter et frapper ; e : stick droit des jeux d'équilibre
       if (a && !s.a) { world.appui(pid); if (/saut/i.test(MINIS[mini?.id]?.action)) voix(player(pid), 'saut', { chance: 0.3 }); } if (a !== s.a || b !== s.b || ((x !== s.x || z !== s.z || penche !== s.penche) && now - s.at > 40)) { say('in', { pid, x, z, a, b, e }); sent[pid] = { x, z, a, b, penche, at: now }; }
@@ -369,6 +369,7 @@ function drawClock(s) {
   if (mini.id === 'trone') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
   if (mini.id === 'rot') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
   if (mini.id === 'moches') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
+  if (mini.id === 'metro') clock.hidden = true; // le combo et les points sont sur la partition
   if (mini.id === 'liane') clock.hidden = true; // les pastilles des joueurs prennent sa place
   if (mini.id === 'slip') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
   if (mini.id === 'foudre') clock.hidden = s.x.g >= 0 || !!world.arena?.arrive;
