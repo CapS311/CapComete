@@ -36,7 +36,6 @@ import { loadPanne } from './panne.js';
 import { loadLucioles } from './lucioles.js';
 import { loadCache } from './cache.js';
 import { loadPipi } from './pipi.js';
-import { loadPage } from './page.js';
 
 // identifiant du mini-jeu : [chargement, fichiers]
 const DECORS = {
@@ -77,7 +76,6 @@ const DECORS = {
   lucioles: [loadLucioles, ['lucioles']],
   cache: [loadCache, ['cache']],
   pipi: [loadPipi, ['pipi']],
-  page: [loadPage, ['page', 'dalles']],
 };
 const finis = new Set(), enCours = new Map();
 export const prete = (id) => !DECORS[id] || finis.has(id);

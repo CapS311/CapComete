@@ -9,7 +9,7 @@ import { buildPhare, phareReady } from './arenes/phare.js';
 import { buildCouleur, couleurReady } from './arenes/couleur.js';
 import { buildPeinture, peintureReady } from './arenes/peinture.js';
 import { buildProut, proutReady } from './arenes/prout.js';
-import { buildPage, pageReady } from './arenes/page.js';
+import { buildPage } from './arenes/page.js';
 import { buildBoule, bouleReady } from './arenes/boule.js';
 import { buildVent, ventReady } from './arenes/vent.js';
 import { buildVolee, voleeReady } from './arenes/volee.js';
@@ -195,7 +195,7 @@ export function buildArena(id, renderer) {
   if (id === 'couleur' && couleurReady()) return buildCouleur(renderer);
   if (id === 'peinture' && peintureReady()) return buildPeinture(renderer);
   if (id === 'prout' && proutReady()) return buildProut(renderer);
-  if (id === 'page' && pageReady()) return buildPage(renderer);
+  if (id === 'page') return buildPage();
   if (id === 'bain' && bainReady()) return buildBain(renderer);
   if (id === 'pipi') return buildPipi(renderer);
   if (id === 'boule' && bouleReady()) return buildBoule(renderer);
