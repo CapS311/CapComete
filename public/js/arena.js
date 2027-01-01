@@ -32,6 +32,7 @@ import { buildAscenseur, ascenseurReady } from './arenes/ascenseur.js';
 import { buildFromage, fromageReady } from './arenes/fromage.js';
 import { buildFiente, fienteReady } from './arenes/fiente.js';
 import { buildTransat, transatReady } from './arenes/transat.js';
+import { buildCanons, canonsReady } from './arenes/canons.js';
 import { buildNez, nezReady } from './arenes/nez.js';
 import { buildLivraison, livraisonReady } from './arenes/livraison.js';
 import { buildCaddie, caddieReady } from './arenes/caddie.js';
@@ -217,6 +218,7 @@ export function buildArena(id, renderer) {
   if (id === 'fromage' && fromageReady()) return buildFromage(renderer);
   if (id === 'fiente' && fienteReady()) return buildFiente(renderer);
   if (id === 'transat' && transatReady()) return buildTransat(renderer);
+  if (id === 'canons' && canonsReady()) return buildCanons(renderer);
   if (id === 'nez' && nezReady()) return buildNez(renderer);
   if (id === 'livraison' && livraisonReady()) return buildLivraison(renderer);
   if (id === 'beton' && betonReady()) return buildBeton(renderer);

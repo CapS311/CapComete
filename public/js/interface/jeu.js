@@ -4,9 +4,9 @@ import { ffaCoins, TEAM_WIN, BARON_MINI } from '/shared/rules.js';
 import { comet, image } from '../icones.js';
 import { h, medaille, ecrire, montrer, rang, rejouer, couleur, TOUCHES } from './commun.js';
 
-const DEBOUT = ['bousculade', 'dalles', 'rayon', 'couleur', 'boule', 'page', 'carillon', 'canonnier', 'ascenseur', 'transat', 'nez'], POINTS = ['vent', 'volee', 'prout', 'pluie', 'foudre', 'slip', 'moches', 'rot', 'trone', 'perruque', 'fromage', 'fiente', 'peluches', 'crabes', 'mouettes', 'metro'], BUTS = ['lucioles', 'ballon', 'hockey', 'livraison'];
+const DEBOUT = ['bousculade', 'dalles', 'rayon', 'couleur', 'boule', 'page', 'carillon', 'canonnier', 'ascenseur', 'transat', 'nez', 'canons'], POINTS = ['vent', 'volee', 'prout', 'pluie', 'foudre', 'slip', 'moches', 'rot', 'trone', 'perruque', 'fromage', 'fiente', 'peluches', 'crabes', 'mouettes', 'metro', 'canons'], BUTS = ['lucioles', 'ballon', 'hockey', 'livraison'];
 const SANS_RAPPEL = ['prout', 'extincteur', 'cache', 'metro']; // ces mini-jeux montrent déjà leurs touches
-const SANS_BOUGER = ['moches', 'volee', 'foudre', 'haies', 'rameurs', 'pince']; // un seul bouton suffit
+const SANS_BOUGER = ['moches', 'volee', 'foudre', 'haies', 'rameurs', 'pince', 'canons']; // un seul bouton suffit
 const TITRES = { vs: 'VS', duel: 'Duel', baron: 'Épreuve du Baron', objet: 'Case Objet' };
 const gain = (n) => h('span.gagne.num', {}, `+${n}`, h('i.coin'));
 
@@ -36,7 +36,7 @@ export function creerJeu(G) {
     if (genre === 'couleur') { const [n, c] = ZONE_COLORS[s.x.w] ?? ['Attention…', '#8f86c9']; ecrire(C.mot, n); if (C.teinte !== c) { C.teinte = c; C.mot.style.background = C.jauge.style.background = c; rejouer(C.mot, 'saute'); } C.jauge.style.transform = `scaleX(${s.x.s === 1 ? Math.max(0, s.x.l / s.x.m).toFixed(3) : 0})`; }
     if (genre === 'camps') { const n = BUTS.includes(id) || id === 'peinture' ? s.x.n : null; C.buts.forEach((b, t) => { montrer(b, !!n); if (!n) return; const v = id === 'peinture' ? `${n[t]} %` : String(n[t]); if (b.textContent !== v) { ecrire(b, v); if (id !== 'peinture') rejouer(b, 'saute'); } }); if (C.part) C.part.firstChild.style.transform = `scaleX(${(0.5 + 0.5 * (n[0] - n[1]) / Math.max(20, n[0] + n[1])).toFixed(3)})`; }
     const max = genre === 'points' ? Math.max(...s.p.map((q) => q[7] ?? 0)) : 0;
-    for (const q of s.p) { const v = C.n.get(q[0]); if (!v) continue; if (genre === 'points') { ecrire(v.n, q[7] ?? 0); v.el.classList.toggle('mene', max > 0 && (q[7] ?? 0) === max); } if (DEBOUT.includes(id)) v.el.classList.toggle('sorti', !q[5]); }
+    for (const q of s.p) { const v = C.n.get(q[0]); if (!v) continue; if (genre === 'points') { ecrire(v.n, id === 'canons' ? '♥'.repeat(q[7] ?? 0) : q[7] ?? 0); v.el.classList.toggle('mene', id !== 'canons' && max > 0 && (q[7] ?? 0) === max); } if (DEBOUT.includes(id)) v.el.classList.toggle('sorti', !q[5]); }
   }
 
   // ---------- Entraînement ----------

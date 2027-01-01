@@ -13,6 +13,7 @@ import { ascenseur } from './ascenseur.js';
 import { fromage } from './fromage.js';
 import { fiente } from './fiente.js';
 import { transat } from './transat.js';
+import { canons } from './canons.js';
 import { nez } from './nez.js';
 import { livraison } from './livraison.js';
 import { beton } from './beton.js';
@@ -105,6 +106,7 @@ const DEFS = {
   fromage,
   fiente,
   transat,
+  canons,
   nez,
   livraison,
   beton,

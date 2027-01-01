@@ -26,6 +26,7 @@ import { loadAscenseur } from './ascenseur.js';
 import { loadFromage } from './fromage.js';
 import { loadFiente } from './fiente.js';
 import { loadTransat } from './transat.js';
+import { loadCanons } from './canons.js';
 import { loadNez } from './nez.js';
 import { loadLivraison } from './livraison.js';
 import { loadBeton } from './beton.js';
@@ -67,6 +68,7 @@ const DECORS = {
   fromage: [loadFromage, ['fromage']],
   fiente: [loadFiente, ['fiente']],
   transat: [loadTransat, ['transat', 'vent']],
+  canons: [loadCanons, ['canons']],
   nez: [loadNez, ['nez']],
   livraison: [loadLivraison, ['livraison']],
   beton: [loadBeton, ['beton']],
