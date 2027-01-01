@@ -17,6 +17,7 @@ import { loadChat } from './chat.js';
 import { loadFoudre } from './foudre.js';
 import { loadSlip } from './slip.js';
 import { loadLiane } from './liane.js';
+import { loadNeige } from './neige.js';
 import { loadMetro } from './metro.js';
 import { loadMoches } from './moches.js';
 import { loadRot } from './rot.js';
@@ -58,6 +59,7 @@ const DECORS = {
   foudre: [loadFoudre, ['foudre']],
   slip: [loadSlip, ['slip']],
   liane: [loadLiane, ['liane']],
+  neige: [loadNeige, ['neige']],
   metro: [loadMetro, ['metro']],
   moches: [loadMoches, ['moches']],
   rot: [loadRot, ['rot']],
