@@ -9,7 +9,7 @@ import { ecran } from './canons/ecran.js';
 import { son } from './canons/sons.js';
 
 const PI = Math.PI, borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), doux = (k) => { k = borne(k); return k * k * (3 - 2 * k); }, mix = (a, b, k) => a + (b - a) * k, hasard = (l) => l[Math.floor(Math.random() * l.length)];
-const TAILLE = 0.95, ARRIERE = 0.84, SOL = 0.28, CADRE = [1, 1, 0.74, 0.84, 0.88, 0.92, 0.95, 0.98, 1.02]; // place du canonnier sur son plateau ; recul de la caméra selon le nombre de joueurs
+const TAILLE = 0.95, ARRIERE = 0.84, SOL = 0.28, CADRE = [1, 1, 0.76, 0.9, 0.95, 0.99, 1.02, 1.1, 1.17]; // place du canonnier sur son plateau ; recul de la caméra selon le nombre de joueurs
 const FUMEE = ['#ffffff', '#f1f1f4', '#dcdde4'], FEUX = ['#fff3b0', '#ffc83d', '#ff8a1f', '#f2541b'], SUIE = ['#6b625f', '#8a807b', '#55504f'], EAUX = ['#ffffff', '#c4f6f4', '#7fe0ec'], PIERRES = ['#f3d9a8', '#dcb884', '#c99f6a'], CONFETTIS = ['#ff5f95', '#ffd23f', '#29c4c9', '#8f6df0', '#ffffff'];
 // ---------- Gestes du canonnier, debout derrière son canon ----------
 const raz = (m) => { m.body.position.set(0, 0, 0); m.body.rotation.set(0, 0, 0); m.head.rotation.set(0, 0, 0); for (const g of [m.lL, m.lR]) { g.rotation.set(0, 0, 0); g.scale.setScalar(1); } m.aL.rotation.set(0, 0, -0.25); m.aR.rotation.set(0, 0, 0.25); };
@@ -47,11 +47,11 @@ export function buildCanons(renderer) {
 
   // ---------- Caméra ----------
   const film = { eye: V(), look: V(), fov: 38 }, plan = (l) => { film.eye.set(l[0], l[1], l[2]); film.look.set(l[3], l[4], l[5]); return film; }, entre = (a, b, k) => a.map((v, i) => v + (b[i] - v) * doux(k));
-  const large = () => Math.max(1, 1.6 / (monde?.camera.aspect ?? 1.6)) * (CADRE[x?.j.length] ?? 1) * (vraie() ? 1 : 1.08), vue = () => { const w = large(); return [0, 16.6 * w, 12.2 * w, 0, 0, 0.15]; };
+  const large = () => Math.max(1, 1.6 / (monde?.camera.aspect ?? 1.6)) * (CADRE[x?.j.length] ?? 1) * (vraie() ? 1 : 1.08), vue = () => { const w = large(); return [0, 16.6 * w, 12.2 * w - 0.95, 0, 0, -0.65]; };
   const avance = (j, v) => (x.g >= 0 || arrivee >= 0 || x.t === 0 ? j[1] : j[1] + Math.max(0, depuis - j[4]) * tourne(x.t)); // le plateau continue de tourner entre deux messages du serveur
 
   return {
-    id: 'canons', root, modele: true, sansAnneau: true, mist: new THREE.Group(), fov: 38, cam: [0, 16.6, 12.2], vise: [0, 0, 0.15], ombre: 15,
+    id: 'canons', root, modele: true, sansAnneau: true, mist: new THREE.Group(), fov: 38, cam: [0, 16.6, 11.3], vise: [0, 0, -0.8], ombre: 15,
     mood: { sun: '#fff0cc', sunI: 3.1, dir: [-14, 24, 11], sky: '#dcefff', ground: '#ffdca8', hemi: 1.75, env: 0.3, expo: 0.82, bloom: 0, fog: '#bfe6ff', near: 80, far: 300, top: '#2b8ff0', low: '#cdeeff' },
     reset(msg) { vide(); x = msg?.snap?.x ?? null; recu = null; depuis = 0; image = -1; fin = -1; rois = []; vite = false; arrivee = msg?.lead ? 0 : -1; hud.titre(); hud.compte(); uN.value = 0; if (msg?.lead) hud.titre('Quel boulet !', '', 2.8); },
     quitte(world) { for (const p of (world ?? monde)?.people.values() ?? []) { const m = p.h.membres; if (m) raz(m); p.h.root.scale.setScalar(1); p.h.root.position.y = 0; p.h.root.visible = true; const r = p.h.root.rotation; r.order = 'XYZ'; r.set(0, r.y, 0); } vide(); hud.fin(); },
