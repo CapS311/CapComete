@@ -371,7 +371,7 @@ export class World {
       p.kart.humeur = joie ? 'joie' : e === 'bouder' || p.stun ? 'mal' : null; p.kart.avance(dt, speed, (o.rotation.y - cap0) / Math.max(dt, 0.004) * (Math.abs(o.rotation.y - cap0) < 1 ? 1 : 0), p.pente ?? 0, air); p.h.update(dt, { pose: p.kart.pose }); return;
     }
     if (this.fete(p)) return; // voir joueFete
-    p.h.update(dt, { pose: g?.pose ?? null, emote: p.emote ?? pose?.tenue ?? null, speed: porte || (g && g.saut !== null) ? 0 : speed, air, saut, bond, bravo: (this.arena?.id === 'podium' && !p.cheer) || !!g?.bravo, stun: p.stun && !!this.arena && !(this.arena.vol && !p.alive), cheer: g && g.saut !== null ? false : p.cheer || !!g?.cheer || (!!pose?.joie && p.h.demarche) || (!this.arena && this.gains.fete(p.pid)), rush: p.rush, squash: p.squash, coup: p.coup }); p.coup = Math.max(0, (p.coup || 0) - dt); p.rush = Math.max(0, (p.rush || 0) - dt); p.squash = Math.max(0, (p.squash || 0) - dt);
+    p.h.update(dt, { pose: g?.pose ?? pose?.geste ?? null, emote: p.emote ?? pose?.tenue ?? null, speed: porte || (g && g.saut !== null) ? 0 : speed, air, saut, bond, bravo: (this.arena?.id === 'podium' && !p.cheer) || !!g?.bravo, stun: p.stun && !!this.arena && !(this.arena.vol && !p.alive), cheer: g && g.saut !== null ? false : p.cheer || !!g?.cheer || (!!pose?.joie && p.h.demarche) || (!this.arena && this.gains.fete(p.pid)), rush: p.rush, squash: p.squash, coup: p.coup }); p.coup = Math.max(0, (p.coup || 0) - dt); p.rush = Math.max(0, (p.rush || 0) - dt); p.squash = Math.max(0, (p.squash || 0) - dt);
   }
   // Repère au sol des mini-jeux, à la place des pseudos : couleur du joueur, ou de son équipe ; bord blanc pour ceux de cet écran.
   // Bousculade dessine le sien, avec la recharge.

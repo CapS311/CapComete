@@ -4,7 +4,7 @@ import { ffaCoins, TEAM_WIN, BARON_MINI } from '/shared/rules.js';
 import { comet, image } from '../icones.js';
 import { h, medaille, ecrire, montrer, rang, rejouer, couleur, TOUCHES } from './commun.js';
 
-const DEBOUT = ['bousculade', 'dalles', 'rayon', 'couleur', 'boule', 'page', 'carillon', 'canonnier', 'ascenseur', 'transat', 'nez', 'canons'], POINTS = ['vent', 'volee', 'prout', 'pluie', 'foudre', 'slip', 'moches', 'rot', 'trone', 'perruque', 'fromage', 'fiente', 'peluches', 'crabes', 'mouettes', 'metro', 'canons'], BUTS = ['lucioles', 'ballon', 'hockey', 'livraison'];
+const DEBOUT = ['neige', 'bousculade', 'dalles', 'rayon', 'couleur', 'boule', 'page', 'carillon', 'canonnier', 'ascenseur', 'transat', 'nez', 'canons'], POINTS = ['vent', 'volee', 'prout', 'pluie', 'foudre', 'slip', 'moches', 'rot', 'trone', 'perruque', 'fromage', 'fiente', 'peluches', 'crabes', 'mouettes', 'metro', 'canons'], BUTS = ['lucioles', 'ballon', 'hockey', 'livraison'];
 const SANS_RAPPEL = ['prout', 'extincteur', 'cache', 'metro']; // ces mini-jeux montrent déjà leurs touches
 const SANS_BOUGER = ['moches', 'volee', 'foudre', 'haies', 'rameurs', 'pince', 'canons']; // un seul bouton suffit
 const TITRES = { vs: 'VS', duel: 'Duel', baron: 'Épreuve du Baron', objet: 'Case Objet' };

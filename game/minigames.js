@@ -5,6 +5,7 @@ import { foudre } from './foudre.js';
 import { slip } from './slip.js';
 import { liane } from './liane.js';
 import { metro } from './metro.js';
+import { neige } from './neige.js';
 import { moches } from './moches.js';
 import { rot } from './rot.js';
 import { trone } from './trone.js';
@@ -98,6 +99,7 @@ const DEFS = {
   slip,
   liane,
   metro,
+  neige,
   moches,
   rot,
   trone,
